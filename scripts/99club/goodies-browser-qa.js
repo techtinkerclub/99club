@@ -3777,7 +3777,7 @@ if(mode==='prepare'){
     }
     {
       const api=TT99Goodies.angleMeasurement,measurement=TT99Goodies.measurePaperModel,pub=TT99Goodies.publishing;
-      assert(api.types().length===4&&api.types().every(t=>!measurement.types().some(m=>m.id===t.id)),'Angle families are shared without duplicating the global measurement catalogue');
+      assert(api.types().length===6&&api.types().every(t=>!measurement.types().some(m=>m.id===t.id)),'Angle families are shared without duplicating the global measurement catalogue');
       document.querySelector('[data-me-challenge-cat="angle"]').click();
       document.querySelector('[data-me-challenge-type="measure"]').click();
       document.getElementById('me-angle-level').value='hard';document.getElementById('me-angle-level').dispatchEvent(new Event('change',{bubbles:true}));
@@ -3796,6 +3796,22 @@ if(mode==='prepare'){
       TT99Goodies.lessonState.restore('measurement',snapshot);assert(document.querySelector('[data-me-angle-stage]')&&document.getElementById('me-angle-level').value==='hard','Angle challenge survives saved measurement lesson restore');
       document.querySelector('[data-me-challenge-type="reflex"]').click();document.getElementById('me-generate').click();assert(TT99Goodies.lessonState.capture('measurement').model.challenge.angle>180,'Reflex task uses canonical reflex generator');
       document.querySelector('[data-me-challenge-type="estimate"]').click();document.getElementById('me-generate').click();assert(TT99Goodies.lessonState.capture('measurement').model.challenge.choices.length>1&&!document.querySelector('[data-ag-measure="show"]'),'Estimation does not offer a measuring shortcut');
+      for(const type of ['draw','draw-reflex']){
+        document.querySelector('[data-me-challenge-type="'+type+'"]').click();document.getElementById('me-generate').click();
+        const cap=()=>TT99Goodies.lessonState.capture('measurement'),t=cap().model.challenge,box=document.querySelector('[data-me-angle-stage]');
+        assert(t.type===type&&cap().model.angleAttempt===null&&document.querySelector('[data-gd-pupil-check]').disabled,'Shared drawing starts unanswered: '+type);
+        assert(box.querySelector('[data-ag-angle-handle]')&&!box.querySelector('[data-ag-angle-label]'),'Unlabelled moving arm: '+type);
+        const tap=angle=>{const svg=box.querySelector('svg'),r=(t.rotation+angle)*Math.PI/180,p=new DOMPoint(400+190*Math.cos(r),220-190*Math.sin(r)).matrixTransform(svg.getScreenCTM());for(const event of ['pointerdown','pointerup']){const node=event==='pointerdown'?box.querySelector('[data-ag-angle-target]'):box;node.dispatchEvent(new PointerEvent(event,{bubbles:true,cancelable:true,pointerId:71,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))}};
+        tap(t.angle>90?40:140);document.querySelector('[data-gd-pupil-check]').click();assert(document.querySelector('.gd-pupil-feedback').classList.contains('is-wrong'),'Wrong constructed angle rejected: '+type);
+        tap(t.angle);assert(cap().model.angleAttempt===t.angle,'Shared protractor gesture reaches target: '+type);
+        document.querySelector('[data-gd-pupil-check]').click();assert(document.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct constructed angle accepted: '+type);
+        const saved=cap(),d=pub.createDocument();d.addCurrent('measurement',saved.model);
+        assert(d.list()[0].tool==='angles'&&d.list()[0].recipe.type===type&&pub.answerSummary(d.list()[0])===t.answer,'Canonical paper source: '+type);
+        assert(!pub.renderItem(d.list()[0],false).querySelector('[data-ag-moving-arm],[data-ag-angle-handle]'),'Pupil worksheet excludes attempt: '+type);
+        TT99Goodies.lessonState.restore('measurement',saved);assert(cap().model.angleAttempt===t.angle&&document.querySelector('[data-gd-pupil-check]').disabled,'Saved construction attempt restored: '+type);
+        document.getElementById('me-reveal').click();assert(!document.querySelector('[data-ag-angle-handle]'),'Reveal hides interactive construction arm: '+type);
+        document.getElementById('me-reveal').click();assert(cap().model.angleAttempt===t.angle&&document.querySelector('[data-ag-angle-handle]'),'Hide reveal restores pupil attempt: '+type);
+      }
       document.getElementById('me-clear-challenge').click();assert(!document.querySelector('[data-me-angle-stage]'),'Exiting an angle challenge restores ruler setup');
 
     }
