@@ -1035,6 +1035,31 @@ async function run(){
     assert(checked===M.FAMILIES.length,'Every geometry family restored');
     api.remove(fixture.record.id);
   }
+  // A real compass keeps its opening when the sheet is put away. Persist
+  // the exact setting independently of ink and never save a pending gesture.
+  {
+    const id='angles',fixture=await addForSave(id),doc=fixture.doc,win=doc.defaultView,G=win.TT99Goodies,M=G.angles,L=G.lessonState;
+    const cap=()=>L.capture(id),reopen=s=>L.restore(id,JSON.parse(JSON.stringify(s)));
+    const tool=k=>doc.querySelector('[data-ag-tool="'+k+'"]');
+    const tap=p=>{const work=doc.querySelector('.gd-ag-lab-canvas'),v=new win.DOMPoint(...p).matrixTransform(work.getScreenCTM());for(const type of ['pointerdown','pointerup'])work.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:47,button:0,clientX:v.x,clientY:v.y}))};
+    const initial=cap(),st=M.labEmpty(true);st.points=[[200,200],[320.123456,200]];st.names=['A','B'];st.nextName=2;
+    reopen({...initial,model:{...initial.model,task:null,workflow:'build',demo:{...initial.model.demo,mode:'construct',labDrawing:st},freeLab:st}});await tick();
+    const radius=Math.hypot(st.points[1][0]-st.points[0][0],st.points[1][1]-st.points[0][1]);
+    tool('compass').click();tool('compass-pickup').click();tap(st.points[0]);tap(st.points[1]);
+    let saved=cap(),opening=saved.model.demo.labDrawing.compassOpening;
+    assert(opening?.retained===true&&Math.abs(opening.radius-radius)<1e-9,'Picked-up exact opening saved before any circle is drawn');
+    assert(saved.model.demo.labDrawing.circles.length===0,'Picking up a distance adds no ink');
+    reopen(saved);await tick();tool('compass').click();
+    assert(tool('compass-opening').getAttribute('aria-pressed')==='true','Retained setting restored');
+    tap([500,300]);let drawing=cap().model.demo.labDrawing;
+    assert(drawing.circles.length===1&&Math.abs(drawing.circles[0].r-radius)<1e-9,'Reopened compass transfers original unrounded distance');
+    tool('compass-opening').click();saved=cap();assert(saved.model.demo.labDrawing.compassOpening.retained===false,'Explicit Change opening is persisted');
+    reopen(saved);await tick();tool('compass').click();
+    assert(!tool('compass-opening').disabled&&tool('compass-opening').getAttribute('aria-pressed')==='false','Previous exact opening remains available but not locked');
+    tool('compass-opening').click();assert(cap().model.demo.labDrawing.compassOpening.radius===radius,'Keep opening restores previous exact radius');
+    tool('reset').click();assert(!cap().model.demo.labDrawing.compassOpening,'Reset clears saved compass setting');
+    api.remove(fixture.record.id);
+  }
   // Angles: live construction, exact assessment and capture of revealed work.
   {
     const id='angles',fixture=await addForSave(id),doc=fixture.doc,G=doc.defaultView.TT99Goodies,M=G.angles,cap=()=>G.lessonState.capture(id).model;
@@ -2145,7 +2170,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       tool('compass-opening').click();assert(tool('compass-opening').getAttribute('aria-pressed')==='false','Change opening unlocks compass');tap([350,450]);tap([420.48,450]);let d=cap().demo.labDrawing;assert(d.circles.length===3&&Math.abs(d.circles[2].r-70.48)<1e-6&&tool('compass-opening').getAttribute('aria-pressed')==='true','Deliberately different fractional radius remains unrounded and is retained');
       const precision=doc.querySelector('[data-ag-option="precision"]'),oldPrecision=precision.value;precision.value='2';precision.dispatchEvent(new win.Event('change',{bubbles:true}));assert(tool('compass-opening').title.includes('1.76 cm')&&cap().demo.labDrawing.circles[2].r===d.circles[2].r,'Two-decimal display does not alter actual compass opening');precision.value=oldPrecision;precision.dispatchEvent(new win.Event('change',{bubbles:true}));d=cap().demo.labDrawing;
       const prior=JSON.stringify(d);previewPointer('pointerdown',[650,400]);previewPointer('pointermove',[655,405]);previewPointer('pointercancel',[655,405]);assert(JSON.stringify(cap().demo.labDrawing)===prior,'Cancelled retained compass gesture creates no geometry');
-      const before=JSON.stringify(d);tool('compass-pickup').click();tap([200,80]);assert(JSON.stringify(cap().demo.labDrawing)===before&&tool('compass-opening').getAttribute('aria-pressed')==='true','Picking up existing circle makes no marks');tap([650,400]);d=cap().demo.labDrawing;assert(d.circles.length===4&&d.circles[3].r===d.circles[0].r,'Picked-up circle transfers exact original radius');
+      const {compassOpening:previousOpening,...beforeInk}=d;tool('compass-pickup').click();tap([200,80]);const {compassOpening:pickedOpening,...afterInk}=cap().demo.labDrawing;assert(JSON.stringify(afterInk)===JSON.stringify(beforeInk)&&pickedOpening?.radius===d.circles[0].r&&pickedOpening.retained===true&&tool('compass-opening').getAttribute('aria-pressed')==='true','Picking up existing circle changes only the saved compass setting, not ink');tap([650,400]);d=cap().demo.labDrawing;assert(d.circles.length===4&&d.circles[3].r===d.circles[0].r,'Picked-up circle transfers exact original radius');
       tool('compass-pickup').click();tap(c);tap(other);tap([150,450]);d=cap().demo.labDrawing;assert(d.circles.length===5&&d.circles[4].r===Math.hypot(d.points[d.circles[0].i][0]-d.points[d.circles[1].i][0],d.points[d.circles[0].i][1]-d.points[d.circles[1].i][1]),'Exact marked point span transfers without rounding');
       reset();tool('protractor').click();
       const origin=[300,300],base=M.polar(...origin,160,30),aim=M.polar(...origin,180,67);
