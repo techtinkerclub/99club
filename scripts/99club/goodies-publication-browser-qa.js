@@ -86,6 +86,10 @@ if(process.argv[2]==='prepare'){
    const geometryFamilies=P.types('angles',{...P.defaultSettings('angles'),enrichment:true});
    const geometryDefault=P.types('angles',P.defaultSettings('angles'));
    const geometryEvidence=[],enrichmentItems=[];
+   // These tasks deliberately have one fixed set of givens. A second identical
+   // worksheet question is not meaningful variety; verify explicit exhaustion.
+   const fixedGeometry=new Set(['rectangle','build-equilateral','build-square','build-midpoint','build-bisector','build-thirds','build-semicircle','build-golden-section']);
+   const expectExhausted=(action,label)=>{let error;try{action()}catch(e){error=e}assert(error&&String(error.message).startsWith('No different question'),label+' must explicitly report exhausted variants')};
    const geometryIds=new Set(geometryFamilies.map(f=>f.id));
    assert(geometryIds.size===G.angles.FAMILIES.length&&G.angles.FAMILIES.every(f=>geometryIds.has(f[0])),'Publication audit includes every registered geometry family');
    const geometryFinite=(svg,id,kind)=>{assert(svg&&svg.tagName.toLowerCase()==='svg',id+' '+kind+' missing SVG');const [x,y,w,h]=vb(svg);assert([x,y,w,h].every(Number.isFinite)&&w>0&&h>0,id+' '+kind+' invalid viewport');assert(!/\b(?:NaN|Infinity|undefined)\b/.test(svg.outerHTML),id+' '+kind+' invalid SVG content');return svg};
@@ -93,9 +97,17 @@ if(process.argv[2]==='prepare'){
      const id=family.id,settings={...P.defaultSettings('angles'),mode:family.mode,level:'medium',enrichment:true};
      try{
        const batch=P.createDocument(),mixed=P.createDocument(),capture=P.createDocument();
-       batch.generate('angles',settings,2,id,rng);
-       const batchItems=batch.list();assert(batchItems.length===2&&batchItems.every(i=>i.data.type===id&&i.recipe.type===id),'Batch does not preserve family');
-       const batchCards=batchItems.map(i=>geometryFinite(P.renderItem(i,false),id,'batch pupil'));assert(!batchCards[0].isEqualNode(batchCards[1]),'Batch repeats identical pupil card despite distinct data signature');
+       const fixed=fixedGeometry.has(id);
+       if(fixed){
+         expectExhausted(()=>batch.generate('angles',settings,2,id,rng),id+' batch');
+         assert(batch.list().length===0,'Exhausted batch must remain atomic');
+         batch.generate('angles',settings,1,id,rng);
+         const before=JSON.stringify(batch.list());
+         expectExhausted(()=>batch.generate('angles',settings,1,id,rng),id+' append');
+         assert(JSON.stringify(batch.list())===before,'Exhausted append must preserve existing question');
+       }else batch.generate('angles',settings,2,id,rng);
+       const batchItems=batch.list();assert(batchItems.length===(fixed?1:2)&&batchItems.every(i=>i.data.type===id&&i.recipe.type===id),'Batch does not preserve family');
+       const batchCards=batchItems.map(i=>geometryFinite(P.renderItem(i,false),id,'batch pupil'));if(!fixed)assert(!batchCards[0].isEqualNode(batchCards[1]),'Batch repeats identical pupil card');
        const otherTool='sequences',otherSettings=P.defaultSettings(otherTool),otherType=P.types(otherTool,otherSettings)[0].id;
        mixed.generateBlocks([{tool:'angles',settings,types:[id],count:1},{tool:otherTool,settings:otherSettings,types:[otherType],count:1}],rng);
        const original=mixed.list(),item=original[0],other=JSON.stringify(original[1]),frozen=JSON.stringify(item);
@@ -110,11 +122,16 @@ if(process.argv[2]==='prepare'){
        assert(captured.data.revealed===false&&captured.data.answer===item.data.answer,'Current capture retains original givens but clears reveal');
        assert(P.renderItem(captured,false).isEqualNode(pupil),'Previously revealed current task changes pupil paper');
        assert(JSON.stringify(item)===frozen,'Rendering or capture mutated the frozen item');
-       const replaced=mixed.replace(item.id,rng);
-       assert(replaced.id===item.id&&replaced.data.type===id&&JSON.stringify(replaced.recipe)===JSON.stringify(item.recipe)&&JSON.stringify(mixed.list()[1])===other,'Replacement must isolate the selected recipe');
-       assert(!P.renderItem(replaced,false).isEqualNode(pupil),'Replacement repeats identical pupil card despite distinct data signature');
+       if(fixed){
+         expectExhausted(()=>mixed.replace(item.id,rng),id+' replacement');
+         assert(JSON.stringify(mixed.list())===JSON.stringify(original),'Exhausted replacement must preserve both source items');
+       }else{
+         const replaced=mixed.replace(item.id,rng);
+         assert(replaced.id===item.id&&replaced.data.type===id&&JSON.stringify(replaced.recipe)===JSON.stringify(item.recipe)&&JSON.stringify(mixed.list()[1])===other,'Replacement must isolate the selected recipe');
+         assert(!P.renderItem(replaced,false).isEqualNode(pupil),'Replacement repeats identical pupil card');
+       }
        if(!geometryDefault.some(f=>f.id===id))enrichmentItems.push(item);
-       geometryEvidence.push({id,stage:family.year,mode:family.mode,batch:true,current:true,mixed:true,replacement:true,pupil:true,teacher:true,annex:true});
+       geometryEvidence.push({id,stage:family.year,mode:family.mode,batch:fixed?'single; exhaustion verified':true,current:true,mixed:true,replacement:fixed?'exhaustion verified':true,pupil:true,teacher:true,annex:true});
      }catch(err){issues.push('angles/'+id+': '+err.message);geometryEvidence.push({id,error:err.message})}
    }
    for(let start=0;start<enrichmentItems.length;start+=12){
