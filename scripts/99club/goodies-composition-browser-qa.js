@@ -998,6 +998,43 @@ async function run(){
     }
     api.remove(fixture.record.id);
   }
+  // G7: restore every generated family through the real mounted lesson
+  // adapter. Seed the snapshot with a valid pupil attempt, capture the
+  // result, leave the challenge, and restore the captured JSON again.
+  {
+    const id='angles',fixture=await addForSave(id),doc=fixture.doc,G=doc.defaultView.TT99Goodies,M=G.angles,CK=G.challengeKit,L=G.lessonState,P=G.publishing;
+    const initial=L.capture(id),copy=x=>JSON.parse(JSON.stringify(x)),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    let seed=77121,checked=0;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    for(const family of M.types({enrichment:true})){
+      const generated=M.generate({type:family.id,mode:family.mode,level:'medium',enrichment:true},rng);
+      const task=CK.normalise({...generated,geometryMode:generated.mode,mode:'standard',answerMode:'manual',revealed:false});
+      const isBuild=M.labTypes.includes(task.type),isDraw=['draw','draw-reflex'].includes(task.type);
+      const values=isBuild||isDraw?[]:task.parts?task.parts.map(p=>String(p.answer)): [task.answer];
+      const lab=isBuild?M.labSolution(task):null,attempt=isDraw?task.angle:null;
+      const snapshot={...initial,model:{...initial.model,year:'custom',enrichment:true,workflow:'challenge',task,scope:task.type,lab,attempt,pupil:{values,status:'Correct!',correct:true}}};
+      L.restore(id,copy(snapshot));const saved=L.capture(id);
+      assert(equal(saved.model.task,task),'Restored challenge retains givens, prompt and marking: '+task.type);
+      assert(saved.model.workflow==='challenge'&&saved.model.scope===task.type,'Restored challenge retains workflow and scope: '+task.type);
+      assert(saved.model.pupil.correct&&equal(saved.model.pupil.values,values),'Restored correct pupil response: '+task.type);
+      assert(doc.querySelector('#gd-stage .gd-challenge-banner')&&doc.querySelector('#gd-stage svg'),'Restored challenge renders: '+task.type);
+      assert(doc.querySelector('[data-gd-pupil-check]')?.disabled,'Restored checked challenge remains checked: '+task.type);
+      if(isBuild)assert(M.labCheck(saved.model.lab,task).correct,'Restored construction remains correct: '+task.type);
+      if(isDraw)assert(saved.model.attempt===attempt,'Restored angle attempt remains exact: '+task.type);
+      // Compare actual printable pupil card before and after restore, not
+      // incidental SVG layout state in the embedded live workspace.
+      const before=P.createDocument(),after=P.createDocument();
+      before.addCurrent(id,{task});after.addCurrent(id,saved.model);
+      assert(P.renderItem(before.list()[0],false).isEqualNode(P.renderItem(after.list()[0],false)),'Restored worksheet changes original question: '+task.type);
+      L.restore(id,initial);
+      L.restore(id,copy(saved));const reopened=L.capture(id);
+      assert(equal(reopened.model.task,saved.model.task)&&equal(reopened.model.pupil,saved.model.pupil),'Capture / reopen loses task or pupil work: '+task.type);
+      if(isBuild)assert(equal(reopened.model.lab.points,saved.model.lab.points)&&equal(reopened.model.lab.segments,saved.model.lab.segments)&&equal(reopened.model.lab.circles,saved.model.lab.circles),'Reopen changes construction ink: '+task.type);
+      checked++;
+      if(checked%12===0)await tick();
+    }
+    assert(checked===M.FAMILIES.length,'Every geometry family restored');
+    api.remove(fixture.record.id);
+  }
   // Angles: live construction, exact assessment and capture of revealed work.
   {
     const id='angles',fixture=await addForSave(id),doc=fixture.doc,G=doc.defaultView.TT99Goodies,M=G.angles,cap=()=>G.lessonState.capture(id).model;
