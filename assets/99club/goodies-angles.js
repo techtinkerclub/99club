@@ -4362,13 +4362,41 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
 
 // Measurement hosts reuse the canonical geometry task model, diagrams and
 // publication adapter instead of maintaining duplicate angle question families.
+// Shared angle-construction workspace: the attempt stays in the host's
+// lesson state, never in the canonical generated question or paper record.
+function mountAngleDrawing(box,d,{getAttempt=()=>null,setAttempt=()=>{},onChange=()=>{}}={}){
+ const max=d.type==='draw-reflex'?360:180,teacher=!!d.revealed;
+ let drag=null;
+ box.toggleAttribute('data-ag-fit-diagram',true);
+ box.style.touchAction=teacher?'auto':'none';
+ const canvas=document.createElement('div'),row=document.createElement('div');
+ row.className='gd-row';row.style.cssText='justify-content:center;flex-wrap:wrap;padding:8px;gap:8px';
+ box.replaceChildren(canvas);
+ if(!teacher){row.innerHTML='<span>Angle</span><button class="gd-btn" data-ag-adjust="-10">−10°</button><button class="gd-btn" data-ag-adjust="-1">−1°</button><strong id="ag-attempt"></strong><button class="gd-btn" data-ag-adjust="1">+1°</button><button class="gd-btn" data-ag-adjust="10">+10°</button>';box.append(row)}
+ function paint(){
+   const svg=diagram(d,teacher,{attempt:getAttempt(),scale:true,interactive:!teacher,full:max===360});
+   svg.style.cssText='width:100%;height:auto;max-height:560px;display:block;margin:auto';
+   canvas.replaceChildren(svg);const status=row.querySelector('#ag-attempt');if(status)status.textContent=Number.isFinite(getAttempt())?'Arm positioned':'Move the arm';
+ }
+ function update(v){setAttempt(v===null?null:Math.max(0,Math.min(max,Math.round(v))));paint();onChange()}
+ function move(e){if(drag?.id!==e.pointerId)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(drag.inverse);if(Math.hypot(p.x-400,p.y-220)<16)return;const v=snapAngle(Math.atan2(220-p.y,p.x-400)/D-(d.rotation||0),max,getAttempt()??0);if(v!==getAttempt())update(v)}
+ if(!teacher){
+   canvas.addEventListener('pointerdown',e=>{if(drag||e.button!==0||!e.target.closest('[data-ag-angle-target]'))return;const matrix=canvas.querySelector('svg')?.getScreenCTM();if(!matrix)return;drag={id:e.pointerId,inverse:matrix.inverse(),prior:getAttempt()};e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch(_){}move(e)});
+   canvas.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId){e.preventDefault();move(e)}});
+   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(drag?.id!==e.pointerId)return;const prior=drag.prior;if(type==='pointerup')move(e);drag=null;if(type!=='pointerup')update(prior);try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)}catch(_){}});
+   row.querySelectorAll('[data-ag-adjust]').forEach(b=>b.onclick=()=>update((getAttempt()??0)+Number(b.dataset.agAdjust)));
+ }
+ paint();return canvas.querySelector('svg');
+}
 G.angleMeasurement={
- types:()=>types().filter(t=>['measure','reflex','estimate','estimate-reflex'].includes(t.id)),
+ types:()=>types().filter(t=>['measure','reflex','estimate','estimate-reflex','draw','draw-reflex'].includes(t.id)),
  generate:(type,level,rng=Math.random)=>generate({type,level,mode:'angle'},rng),
  record:task=>G.publishing.record(ID,'challenge',{...geometry(task),revealed:false},{...settings(task.cfg||{}),type:task.type}),
  render(task,teacher=false){return paper(this.record(task),teacher)},
- mount(host,task){
-   const d=geometry(task),teacher=!!task.revealed,measuring=['measure','reflex'].includes(d.type)&&!teacher;
+ pupilSpec:geometryPupilSpec,
+ mount(host,task,attemptOptions={}){
+   const d=geometry(task);if(['draw','draw-reflex'].includes(d.type))return mountAngleDrawing(host,d,attemptOptions);
+   const teacher=!!task.revealed,measuring=['measure','reflex'].includes(d.type)&&!teacher;
    const svg=diagram(d,teacher,{scale:teacher&&['measure','reflex'].includes(d.type),measureWorkspace:measuring});
    svg.style.cssText='width:100%;height:auto;max-height:560px;display:block;margin:auto';host.replaceChildren(svg);
    if(measuring)mountAngleMeasurement(host,svg,d);
@@ -4462,6 +4490,8 @@ G.anglesTool=function(){
   const pupil=geometryPupilSpec(task,{getLab:()=>lab,getAttempt:()=>attempt});
   host.innerHTML=(task?CK.bannerHtml(task,{pupil,actions:[{action:'another',label:'Another'},{action:'end',label:'Exit challenge'}]}):'')+'<div class="gd-ag-visual" style="width:100%;max-width:920px;margin:0 auto"></div>';
   const box=q('.gd-ag-visual',host);
+  function bindTaskActions(){q('[data-challenge-action="another"]',host).onclick=()=>{const current=task.type;if(scope==='all')launch('all');else if(scope.startsWith('category:')){const group=scope.slice(9),ids=challengeGroups(cfg).find(g=>g.id===group)?.ids||[];launch(ids.length?pick(Math.random,ids):current)}else launch(current)};q('[data-challenge-action="end"]',host).onclick=()=>{task=null;attempt=null;scope='';workflow='build';render()};const reveal=q('[data-board-action="reveal"]',host);if(reveal)reveal.onclick=()=>{task.revealed=!task.revealed;stage()}}
+  if(draw){mountAngleDrawing(box,d,{getAttempt:()=>attempt,setAttempt:v=>{attempt=v},onChange:()=>CK.refreshModelPupil(task)});bindTaskActions();return}
   let reference=null;
   function syncReferenceTabs(){
     if(!reference)return;
@@ -4618,8 +4648,8 @@ G.anglesTool=function(){
   box.addEventListener('pointerup',endDrag);box.addEventListener('pointercancel',endDrag);box.addEventListener('lostpointercapture',endDrag);
   function setAngle(v){attempt=Math.max(0,Math.min(task?.type==='draw-reflex'?360:180,Math.round(v)));drawSvg();const el=q('#ag-attempt',host);if(el)el.textContent=draw?'Arm positioned':attempt+'°';CK.refreshModelPupil(task)}
   if(build&&!task.revealed){box.style.maxWidth='1200px';mountLab(box,lab,v=>{lab=v;CK.refreshModelPupil(task)},{task,publishMethod})}else if(!task&&demo.mode==='loci'){box.style.maxWidth='none';mountLoci(box,locusState,v=>{locusState=v})}else if(!task&&demo.mode==='free-explore'){box.style.maxWidth='none';mountLab(box,motionLab,v=>{motionLab=v},{free:true,motion:true,publishMethod})}else if(!task&&demo.mode==='construct'){box.style.maxWidth='none';mountLab(box,freeLab,v=>{freeLab=v},{free:true,publishMethod})}else drawSvg();
-  if(draw&&!task.revealed){const row=document.createElement('div');row.className='gd-row';row.style.cssText='justify-content:center;flex-wrap:wrap;padding:8px;gap:8px';row.innerHTML='<span>Angle</span><button class="gd-btn" data-ag-adjust="-10">−10°</button><button class="gd-btn" data-ag-adjust="-1">−1°</button><strong id="ag-attempt">'+(draw?(attempt===null?'Move the arm':'Arm positioned'):(attempt===null?'—':attempt+'°'))+'</strong><button class="gd-btn" data-ag-adjust="1">+1°</button><button class="gd-btn" data-ag-adjust="10">+10°</button>'+(build?'<label>AC (cm) '+select('ag-attempt-length',[['','Choose'],...Array.from({length:7},(_,i)=>[i+1,i+1])],attemptLength??'')+'</label>':'');host.appendChild(row);qa('[data-ag-adjust]',row).forEach(b=>b.onclick=()=>setAngle((attempt??0)+Number(b.dataset.agAdjust)));const l=q('#ag-attempt-length',row);if(l)l.onchange=()=>{attemptLength=l.value===''?null:+l.value;drawSvg();CK.refreshModelPupil(task)}}
-  if(task){q('[data-challenge-action="another"]',host).onclick=()=>{const current=task.type;if(scope==='all')launch('all');else if(scope.startsWith('category:')){const group=scope.slice(9),ids=challengeGroups(cfg).find(g=>g.id===group)?.ids||[];launch(ids.length?pick(Math.random,ids):current)}else launch(current)};q('[data-challenge-action="end"]',host).onclick=()=>{task=null;attempt=null;scope='';workflow='build';render()};const reveal=q('[data-board-action="reveal"]',host);if(reveal)reveal.onclick=()=>{task.revealed=!task.revealed;stage()}}
+
+  if(task)bindTaskActions();
   else {
     const row=document.createElement('div');row.className='gd-row';row.style.cssText='justify-content:center;flex-wrap:wrap;gap:8px';
     const action=(id,label)=>'<button type="button" class="gd-btn" data-ag-action="'+id+'">'+label+'</button>';
