@@ -35,6 +35,12 @@ if(process.argv[2]==='prepare'){
        const corners=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(m));
        const left=Math.min(...corners.map(p=>p.x)),right=Math.max(...corners.map(p=>p.x)),top=Math.min(...corners.map(p=>p.y)),bottom=Math.max(...corners.map(p=>p.y));
        if(text.ownerSVGElement!==svg&&outside({x:left,y:top,width:right-left,height:bottom-top}))clipping.push({tool,kind,text:text.textContent.slice(0,100)});
+       // Centre rules must fit their own diagram, not merely the outer sheet.
+       if(text.hasAttribute('data-ag-centre-rule')){
+         const diagram=text.ownerSVGElement,view=diagram.viewBox.baseVal,local=diagram.getScreenCTM().inverse().multiply(mat);
+         const points=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(local));
+         if(points.some(p=>p.x<view.x-1||p.x>view.x+view.width+1||p.y<view.y-1||p.y>view.y+view.height+1))issues.push(tool+' '+kind+' centre rule outside diagram: '+text.textContent);
+       }
        const scale=Math.hypot(mat.a,mat.b)/Math.hypot(root.a,root.b);
        const size=parseFloat(getComputedStyle(text).fontSize)*scale*182/w*72/25.4;
        if(text.textContent.trim()&&size<7&&!text.hasAttribute('data-gd-paper-brand'))warnings.push({tool,kind,pointSize:Math.round(size*10)/10,text:text.textContent.slice(0,70)});
