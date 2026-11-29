@@ -4369,14 +4369,14 @@ function mountAngleDrawing(box,d,{getAttempt=()=>null,setAttempt=()=>{},onChange
  let drag=null;
  box.toggleAttribute('data-ag-fit-diagram',true);
  box.style.touchAction=teacher?'auto':'none';
- const canvas=document.createElement('div'),row=document.createElement('div');
+ const canvas=box,row=document.createElement('div');
  row.className='gd-row';row.style.cssText='justify-content:center;flex-wrap:wrap;padding:8px;gap:8px';
- box.replaceChildren(canvas);
+ box.replaceChildren();
  if(!teacher){row.innerHTML='<span>Angle</span><button class="gd-btn" data-ag-adjust="-10">−10°</button><button class="gd-btn" data-ag-adjust="-1">−1°</button><strong id="ag-attempt"></strong><button class="gd-btn" data-ag-adjust="1">+1°</button><button class="gd-btn" data-ag-adjust="10">+10°</button>';box.append(row)}
  function paint(){
    const svg=diagram(d,teacher,{attempt:getAttempt(),scale:true,interactive:!teacher,full:max===360});
    svg.style.cssText='width:100%;height:auto;max-height:560px;display:block;margin:auto';
-   canvas.replaceChildren(svg);const status=row.querySelector('#ag-attempt');if(status)status.textContent=Number.isFinite(getAttempt())?'Arm positioned':'Move the arm';
+   const previous=canvas.querySelector(':scope > svg');if(previous)previous.replaceWith(svg);else canvas.prepend(svg);const status=row.querySelector('#ag-attempt');if(status)status.textContent=Number.isFinite(getAttempt())?'Arm positioned':'Move the arm';
  }
  function update(v){setAttempt(v===null?null:Math.max(0,Math.min(max,Math.round(v))));paint();onChange()}
  function move(e){if(drag?.id!==e.pointerId)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(drag.inverse);if(Math.hypot(p.x-400,p.y-220)<16)return;const v=snapAngle(Math.atan2(220-p.y,p.x-400)/D-(d.rotation||0),max,getAttempt()??0);if(v!==getAttempt())update(v)}
