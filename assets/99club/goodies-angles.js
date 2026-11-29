@@ -2146,6 +2146,21 @@ function generate(s={},rng=Math.random){
 if(typeof module==='object'&&module.exports){module.exports=model;return}
 const G=root.TT99Goodies;if(!G)return;G.angles=model;
 const {q,qa,esc,field,btn,setPanels}=G,CK=G.challengeKit;
+ // Shared live assessment contract. Supply getters because the pupil may
+ // change their construction or angle after the challenge banner is rendered.
+ function geometryPupilSpec(task,{getLab=()=>null,getAttempt=()=>null}={}){
+   const draw=['draw','draw-reflex'].includes(task?.type),build=labTypes.includes(task?.type);
+   if(draw||build){
+     const result=()=>labCheck(getLab()||labEmpty(false,task),task);
+     return CK.pupilSpec('model',{
+       hint:draw?'Drag the orange arm to the correct graduation, then check.':'Use the geometry tools to complete the construction, then check.',
+       ready:()=>build?result().ready:Number.isFinite(getAttempt()),
+       check:()=>build?result().correct:Number.isFinite(getAttempt())&&Math.abs(getAttempt()-task.angle)<=1
+     });
+   }
+   return task?.parts?CK.pupilSpec('ordered-parts',{parts:task.parts}):task?.choices?CK.pupilSpec('choice',{choices:task.choices,expected:task.answer}):CK.pupilSpec('number');
+ }
+ G.angles.pupilSpec=geometryPupilSpec;
 function diagram(d,teacher=false,options={}){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=800,H=440,ink='#263e43',teal='#277b70',orange='#b56d2c',shapeFill=!options.paper&&d.type==='diagram'&&d.showFill===true?'#e9f4f0':'none';
  const add=(tag,attrs,t,parent=svg)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(options.paper&&k==='stroke-width'&&Number(v)>0?Math.max(.8,Number(v)*.52):options.paper&&k==='font-size'&&Number(v)>0?Math.max(29,Number(v)):v)));if(t!=null)e.textContent=t;parent.appendChild(e);return e};
@@ -4444,7 +4459,7 @@ G.anglesTool=function(){
  }
  function demoData(){if(demo.mode==='facts'){const f=demo.fact||'straight',a=Math.max(10,Math.min(170,demo.angle));if(TRANSVERSAL_VIEWS.includes(f))return {...demo,type:'transversal',fact:f,angle:Math.max(35,Math.min(145,a))};return {...demo,type:f,angles:f==='straight'?[a,180-a]:f==='point'?[a,90,270-a]:[a,180-a,a,180-a]}}if(demo.mode==='lines')return {...demo,angle:demo.relation==='Parallel'?0:demo.relation==='Perpendicular'?90:Math.max(10,Math.min(80,demo.angle)),relation:demo.relation||'Neither'};if(demo.mode==='loci')return {...demo,locusState:locusState||locusInitial()};if(demo.mode==='free-explore')return {...demo,labDrawing:motionLab||labEmpty(true)};if(demo.mode==='construct')return {...demo,angle:Math.max(10,Math.min(170,demo.angle)),labDrawing:freeLab||labEmpty(true)};return demo}
  function stage(){const host=q('#gd-stage'),draw=['draw','draw-reflex'].includes(task?.type),build=labTypes.includes(task?.type),construct=draw||build,d=task?geometryTask(task):demoData(),teacher=!task||task.revealed;
-  const pupil=construct?CK.pupilSpec('model',{hint:draw?'Drag the orange arm to the correct graduation, then check.':'Use the geometry tools to complete the construction, then check.',ready:()=>build?labCheck(lab||labEmpty(false,task),task).ready:attempt!==null,check:()=>build?labCheck(lab||labEmpty(false,task),task).correct:Math.abs(attempt-task.angle)<=1}):task?.parts?CK.pupilSpec('ordered-parts',{parts:task.parts}):task?.choices?CK.pupilSpec('choice',{choices:task.choices,expected:task.answer}):CK.pupilSpec('number');
+  const pupil=geometryPupilSpec(task,{getLab:()=>lab,getAttempt:()=>attempt});
   host.innerHTML=(task?CK.bannerHtml(task,{pupil,actions:[{action:'another',label:'Another'},{action:'end',label:'Exit challenge'}]}):'')+'<div class="gd-ag-visual" style="width:100%;max-width:920px;margin:0 auto"></div>';
   const box=q('.gd-ag-visual',host);
   let reference=null;
