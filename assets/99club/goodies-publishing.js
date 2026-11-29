@@ -36,7 +36,16 @@ function authoredRecord(tool,capture){
 }
 function uniqueQuestion(tool,recipe,existing,rng=Math.random){
  const a=adapterFor(tool),seen=new Set(existing.map(signature).filter(Boolean));
- for(let i=0;i<100;i++){const q=a.generate(recipe,rng),item=record(tool,'challenge',q,{...recipe,type:q.type});if(!seen.has(signature(item)))return item}
+ // Geometry records contain incidental random defaults as well as actual
+ // question givens. Use the pupil-facing card as the identity for this adapter:
+ // different hidden fields must not produce duplicate printed questions.
+ // Keep the existing data-signature behaviour for other widgets.
+ const visible=tool==='angles'?existing.filter(i=>i.tool===tool&&i.kind==='challenge'&&!i.data.authored).map(i=>renderItem(i,false)):null;
+ for(let i=0;i<100;i++){
+   const q=a.generate(recipe,rng),item=record(tool,'challenge',q,{...recipe,type:q.type});
+   if(visible){const card=renderItem(item,false);if(!visible.some(previous=>previous.isEqualNode(card)))return item}
+   else if(!seen.has(signature(item)))return item;
+ }
  throw Error('No different question is available with these settings. Try a wider range or fewer questions.');
 }
 function createDocument(){

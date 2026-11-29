@@ -2642,7 +2642,14 @@ function diagram(d,teacher=false,options={}){
  function triangleCentreFrame(extent,kind,reveal,classification=null,rule=TRIANGLE_CENTRE_RULES[kind]){
    const xs=extent.map(p=>p[0]),ys=extent.map(p=>p[1]),x=Math.min(65,Math.min(...xs)-68),right=Math.max(735,Math.max(...xs)+68),y=Math.min(0,Math.min(...ys)-68),bottom=Math.max(380,Math.max(...ys)+68),width=right-x,centre=x+width/2;
    let base=bottom;if(classification){base+=28;text(centre,base,classification,22,{'data-ag-triangle-classification':'1'})}
-   if(reveal){base+=34;text(centre,base,TRIANGLE_CENTRE_NAMES[kind],23,{'data-ag-centre-name':'1'});base+=30;text(centre,base,rule,17,{'data-ag-centre-rule':'1'})}
+   if(reveal){
+     base+=34;text(centre,base,TRIANGLE_CENTRE_NAMES[kind],23,{'data-ag-centre-name':'1'});
+     // Paper rendering promotes small labels to 29 units. Wrap against that
+     // actual font size rather than letting a long rule escape the viewBox.
+     const ruleSize=options.paper?29:17,ruleStep=options.paper?36:24;
+     const ruleLines=G.exportTools.wrapPaperText(rule,width-48,ruleSize);
+     for(const ruleLine of ruleLines){base+=ruleStep;text(centre,base,ruleLine,ruleSize,{'data-ag-centre-rule':'1'})}
+   }
    return frame(x,y,width,base+30-y)
  }
  if(mode==='polygon'&&type==='euler-ratio'){
