@@ -153,6 +153,60 @@ if(process.argv[2]==='prepare'){
      }catch(err){issues.push(title+': '+err.message)}
    }
    results.push({tool:'angles-all-families',families:geometryEvidence.map(e=>e.id),audited:geometryEvidence.length,enrichment:enrichmentItems.length,evidence:geometryEvidence});
+   // G7: exercise the exact response contract used by the live geometry
+   // challenge banner, independently of the publication random sequence.
+   const assessmentEvidence=[];let assessmentSeed=90172;
+   const assessmentRng=()=>((assessmentSeed=(Math.imul(assessmentSeed,1664525)+1013904223)>>>0)/4294967296);
+   const M=G.angles,CK=G.challengeKit;
+   for(const family of geometryFamilies){
+     const evidence={id:family.id,cases:0,positive:0,negative:0,route:null};
+     try{
+       for(const [level] of M.LEVELS)for(let k=0;k<4;k++){
+         const t=M.generate({type:family.id,mode:family.mode,level,enrichment:true},assessmentRng);
+         let lab=null,attempt=null;
+         const spec=M.pupilSpec(t,{getLab:()=>lab,getAttempt:()=>attempt});
+         const expectedRoute=M.labTypes.includes(t.type)||['draw','draw-reflex'].includes(t.type)?'model':t.parts?'ordered-parts':t.choices?'choice':'number';
+         assert(spec.kind===expectedRoute,'Unexpected assessment route '+spec.kind);evidence.route=spec.kind;
+         const correct=values=>CK.pupilAnswerCorrect(spec,values,t.answer);
+         const positive=values=>{assert(correct(values),'Correct response rejected: '+JSON.stringify(values)+'; expected '+t.answer);evidence.positive++};
+         const negative=values=>{assert(!correct(values),'Incorrect response accepted: '+JSON.stringify(values)+'; expected '+t.answer);evidence.negative++};
+         if(spec.kind==='model'){
+           assert(!spec.ready(),'Blank construction is ready');negative([]);
+           if(M.labTypes.includes(t.type)){
+             lab=M.labSolution(t);
+             assert(spec.ready(),'Solved construction is not ready');positive([]);
+             // Reverting to the actual starting geometry must invalidate a
+             // previously accepted response, including immutable givens.
+             lab=M.labEmpty(false,t);negative([]);
+           }else{
+             attempt=t.angle;assert(spec.ready(),'Drawn angle not ready');positive([]);
+             attempt=t.angle+1;positive([]);
+             attempt=t.angle+3;negative([]);
+             attempt=t.angle-3;negative([]);
+             attempt=null;assert(!spec.ready(),'Cleared angle remains ready');negative([]);
+           }
+         }else if(spec.kind==='choice'){
+           positive([t.answer]);negative(['']);
+           assert(t.choices.some(v=>v!==t.answer),'Choice has no distractor');
+           for(const v of t.choices.filter(v=>v!==t.answer))negative([v]);
+         }else if(spec.kind==='ordered-parts'){
+           const values=t.parts.map(p=>String(p.answer));positive(values);negative([]);
+           for(let i=0;i<values.length;i++){
+             const wrong=values.slice();wrong[i]=String(Number(wrong[i])+1);negative(wrong);
+             const missing=values.slice();missing[i]='';negative(missing);
+           }
+           negative(values.slice(0,-1));
+         }else{
+           assert(Number.isFinite(Number(t.answer)),'Numeric route has non-numeric expected answer: '+t.answer);
+           positive([t.answer]);positive([String(Number(t.answer))]);
+           negative(['']);negative(['not a number']);negative([String(Number(t.answer)+1)]);
+         }
+         evidence.cases++;
+       }
+     }catch(err){evidence.error=err.message;issues.push('assessment/'+family.id+': '+err.message)}
+     assessmentEvidence.push(evidence);
+   }
+   results.push({tool:'angles-assessment',audited:assessmentEvidence.length,cases:assessmentEvidence.reduce((n,e)=>n+e.cases,0),evidence:assessmentEvidence});
    // Audit every statistics representation rather than only its default table.
    for(const view of ['tally','pictogram','block','bar','line','pie','timetable']){
      const settings={...P.defaultSettings('statistics-table'),view};
