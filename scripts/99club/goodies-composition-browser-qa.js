@@ -1673,10 +1673,19 @@ async function run(){
       assert(cap().lab.points.length===beforePoints&&cap().lab.segments.some(e=>e.includes(1)&&e.includes(2)),'Explicit B marker tap reuses the given vertex despite a nearby auxiliary vertex');
       assert(!doc.querySelector('[data-gd-pupil-check]').disabled,'Renamed point still connects the triangle and enables Check');
       doc.querySelector('[data-gd-pupil-check]').click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Geometry assessment accepts renamed vertex');
+      assert(doc.querySelector('.gd-pupil-feedback').textContent.includes('verified to 0.01'),'Live construction response distinguishes exact success');
+      tool('reset').click();const W=[C[0],C[1]+16];tool('segment').click();tap(A);tap(W);tap(W);tap(B);doc.querySelector('[data-gd-pupil-check]').click();assert(doc.querySelector('.gd-pupil-feedback').textContent.includes('lengths and distances'),'Live failed check identifies length issue');tool('undo').click();assert(!doc.querySelector('.gd-pupil-feedback').textContent,'Editing clears stale check feedback');
     }
     {
       const model=win.TT99Goodies.angles;
       for(const type of model.labTypes){for(let i=0;i<12;i++){const task=model.generate({type,enrichment:true}),empty=model.labReadiness(model.labEmpty(false,task),task),solved=model.labReadiness(model.labSolution(task),task);assert(!empty.ready&&empty.message.length>8,'Every empty construction has useful readiness guidance: '+type);assert(solved.ready&&solved.message==='Drawing ready to check.','All valid model constructions are ready without answer leakage: '+type)}}
+      // Verify diagnostic wording independently of display rounding.
+      const target=model.generate({type:'build-right'},()=>.5),exact=model.labSolution(target),wrong=JSON.parse(JSON.stringify(exact)),approx=JSON.parse(JSON.stringify(exact));
+      wrong.points[2][1]+=16;approx.points[2][1]+=.8;
+      assert(model.labCheckFeedback(exact,target).includes('verified to 0.01'),'Exact construction is distinguished from approximate success');
+      assert(model.labCheck(approx,target).correct&&!model.labCheck(approx,target).precise&&model.labCheckFeedback(approx,target).includes('practice tolerance'),'Accepted approximation is not presented as exact geometry');
+      const diagnostic=model.labCheckFeedback(wrong,target);
+      assert(!model.labCheck(wrong,target).correct&&diagnostic.includes('lengths and distances')&&!/\d/.test(diagnostic),'Wrong length yields a qualitative diagnostic without numerical solution');
       const mixedConstruction=[];
       for(const type of model.labTypes){
         const task=model.generate({type,enrichment:true}),item=P.record(id,'challenge',task);
