@@ -1429,11 +1429,13 @@ async function run(){
       for(const type of ['pointerdown','pointerup'])labSvg.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:11,pointerType:'touch',button:0,buttons:type==='pointerup'?0:1,clientX:p.x,clientY:p.y}));
     }
     const [cx,cy]=M.polar(340,302,labTask.length*40,labTask.angle);
-    tapLab(340,302);tapLab(cx,cy);tapLab(580,302);tapLab(cx,cy);await tick();
+    const readiness=()=>doc.querySelector('[data-ag-construction-readiness]');assert(readiness()?.textContent.includes('third vertex')&&readiness().dataset.ready==='false','Empty construction explains what is missing');
+    tapLab(340,302);tapLab(cx,cy);assert(readiness().textContent.includes('Join B'),'Incomplete triangle gives specific missing connection');tapLab(580,302);tapLab(cx,cy);await tick();
+    assert(readiness().dataset.ready==='true'&&readiness().textContent==='Drawing ready to check.','Completed drawing indicates readiness without revealing correctness');
     assert(M.labCheck(cap().lab,labTask).correct,'Illustrated ruler remains functional and shares geometric assessment');
     assert(!doc.querySelector('[data-gd-pupil-check]').disabled,'Completed triangle enables Check');
     tray.querySelector('[data-ag-tool="undo"]').click();await tick();
-    assert(!M.labCheck(cap().lab,labTask).ready,'Illustrated Undo removes the last segment');
+    assert(!M.labCheck(cap().lab,labTask).ready,'Illustrated Undo removes the last segment');assert(readiness().dataset.ready==='false'&&readiness().textContent.includes('Join B'),'Undo updates readiness feedback');
     assert(labSvg.querySelectorAll('[data-ag-dimension]').length===1,'Only given baseline dimension is shown in pupil construction');
     const fixedPoints=JSON.stringify(cap().lab.points);
     tray.querySelector('[data-ag-tool="compass"]').click();tapLab(340,302);
@@ -1674,6 +1676,7 @@ async function run(){
     }
     {
       const model=win.TT99Goodies.angles;
+      for(const type of model.labTypes){for(let i=0;i<12;i++){const task=model.generate({type,enrichment:true}),empty=model.labReadiness(model.labEmpty(false,task),task),solved=model.labReadiness(model.labSolution(task),task);assert(!empty.ready&&empty.message.length>8,'Every empty construction has useful readiness guidance: '+type);assert(solved.ready&&solved.message==='Drawing ready to check.','All valid model constructions are ready without answer leakage: '+type)}}
       const mixedConstruction=[];
       for(const type of model.labTypes){
         const task=model.generate({type,enrichment:true}),item=P.record(id,'challenge',task);
