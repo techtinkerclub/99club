@@ -683,6 +683,9 @@ async function run(){
     assert(pupil.querySelectorAll('[data-ge-paper-pin]').length===121&&teacher.querySelectorAll('[data-ge-paper-pin]').length===121,'11 by 11 grid renders exactly 121 pins');
     assert(!pupil.querySelector('[data-ge-paper-shape]')&&teacher.querySelector('[data-ge-paper-shape]'),'Construction pupil grid is blank and teacher diagram is solved');
     assert(G.area(G.solution(build.data))===build.data.challenge.targetArea,'Teacher example has the target area');
+    const both=items.find(item=>item.data.type==='perimeter-area'),bothPaper=P.renderItem(both,false);
+    assert(bothPaper.querySelectorAll('[data-worksheet-response-field]').length===2,'Printed perimeter and area task has two separate boxes');
+    assert([...bothPaper.querySelectorAll('text')].some(t=>t.textContent==='Perimeter')&&[...bothPaper.querySelectorAll('text')].some(t=>t.textContent==='Area'),'Printed answer boxes are individually labelled');
     assert(P.answerNote(build).includes('only one example'),'Geoboard marking accepts other correct polygons');
     const equal=items.find(item=>item.data.type==='equal-area-rectangle'),ref=equal.data.challenge.referencePts,answer=G.solution(equal.data),N=equal.data.diagram.gridSize;
     assert(P.renderItem(equal,false).querySelector('[data-ge-reference]')&&!P.renderItem(equal,false).querySelector('[data-ge-paper-shape]'),'Equivalent area pupil card shows only fixed reference');
@@ -703,6 +706,7 @@ async function run(){
       if(id==='build-area')assert(G.area(pts)===d.challenge.targetArea,'Every target area has a valid example');
       if(id==='find-length')assert(parseFloat(d.challenge.answer)===G.length(pts),'Segment length is exact');
       if(id==='find-area')assert(parseFloat(d.challenge.answer)===G.area(pts),'Area is exact');
+      if(id==='find-perimeter'||id==='perimeter-area')assert(pts.every((p,i)=>p.x===pts[(i+1)%pts.length].x||p.y===pts[(i+1)%pts.length].y),'Primary grid perimeter never requires an unlabelled diagonal length');
       if(id==='find-perimeter')assert(parseFloat(d.challenge.answer)===G.perimeter(pts),'Perimeter uses integer side lengths');
     }
   }
