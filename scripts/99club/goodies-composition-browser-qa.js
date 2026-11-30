@@ -4066,6 +4066,14 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       doc.querySelector('[data-ag-teaching-tab="area-comparison"]').click();await tick();
       const cmp=doc.querySelector('[data-ag-area-comparison]'),cs=cmp.querySelector('[data-ag-area-comparison-kind]'),cr=cmp.querySelector('[data-ag-area-comparison-value]'),revealCmp=cmp.querySelector('[data-ag-area-comparison-reveal]');
       assert(!cmp.hidden&&cmp.querySelectorAll('[data-ag-area-comparison-shape]').length===2,'Two shapes compared at common scale');
+      cs.value='base-height';cs.dispatchEvent(new win.Event('change',{bubbles:true}));
+      cr.click();const entry=doc.querySelector('.gd-touch-keypad');assert(entry&&!entry.querySelector('[data-gd-touch-check]'),'Area comparison offers a signed decimal teaching keypad');
+      for(const k of ['Clear','−','1','.','2','5'])entry.querySelector('[data-gd-touch-key="'+k+'"]').click();
+      assert(cr.value==='-1.25'&&cap().demo.areaComparisonValue!==-1.25,'Keypad preserves intermediate numeric entry without premature redraw');
+      entry.querySelector('[data-gd-touch-done]').click();
+      assert(cap().demo.areaComparisonValue===-1.25&&Number(cr.value)===-1.25,'Done commits exact signed fractional apex offset');
+      assert(!doc.querySelector('.gd-touch-keypad'),'Teaching keypad closes after committing');
+      cr.value='invalid';cr.dispatchEvent(new win.Event('change',{bubbles:true}));assert(Number(cr.value)===-1.25&&cap().demo.areaComparisonValue===-1.25,'Invalid input restores previous valid value');
       for(const [kind,value] of cases){
         cs.value=kind;cs.dispatchEvent(new win.Event('change',{bubbles:true}));cr.value=value;cr.dispatchEvent(new win.Event('change',{bubbles:true}));
         assert(cmp.querySelector('[data-ag-area-comparison-area="1"]').textContent!=='Area = ?','Measurements visible by default');
