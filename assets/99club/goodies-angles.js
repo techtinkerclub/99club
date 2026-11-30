@@ -4371,8 +4371,8 @@ function mountAngleDrawing(box,d,{getAttempt=()=>null,setAttempt=()=>{},onChange
  box.style.touchAction=teacher?'auto':'none';
  const canvas=box,row=document.createElement('div');
  row.className='gd-row';row.style.cssText='justify-content:center;flex-wrap:wrap;padding:8px;gap:8px';
- box.replaceChildren();
- if(!teacher){row.innerHTML='<span>Angle</span><button class="gd-btn" data-ag-adjust="-10">−10°</button><button class="gd-btn" data-ag-adjust="-1">−1°</button><strong id="ag-attempt"></strong><button class="gd-btn" data-ag-adjust="1">+1°</button><button class="gd-btn" data-ag-adjust="10">+10°</button>';box.append(row)}
+ box.nextElementSibling?.matches('[data-ag-drawing-controls]')&&box.nextElementSibling.remove();box.replaceChildren();row.dataset.agDrawingControls='1';
+ if(!teacher){row.innerHTML='<span>Angle</span><button class="gd-btn" data-ag-adjust="-10">−10°</button><button class="gd-btn" data-ag-adjust="-1">−1°</button><strong id="ag-attempt"></strong><button class="gd-btn" data-ag-adjust="1">+1°</button><button class="gd-btn" data-ag-adjust="10">+10°</button>';box.after(row)}
  function paint(){
    const svg=diagram(d,teacher,{attempt:getAttempt(),scale:true,interactive:!teacher,full:max===360});
    svg.style.cssText='width:100%;height:auto;max-height:560px;display:block;margin:auto';
