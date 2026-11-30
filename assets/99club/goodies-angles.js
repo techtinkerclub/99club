@@ -10,8 +10,8 @@ function constructionMethodGraphic(method,step=-1){
  svg.setAttribute('viewBox',method.graphics.viewBox.join(' '));svg.setAttribute('role','img');svg.setAttribute('aria-label',method.title+(step<0?' — starting geometry':' — step '+(step+1)));svg.dataset.agMethodGraphic='1';svg.style.cssText='display:block;width:100%;height:auto;max-height:230px;background:#fff;border-radius:6px';
  const items=constructionFrame(method,step),style=k=>k==='result'?{stroke:'#16796c','stroke-width':2.5}:k==='construction'?{stroke:'#996c36','stroke-width':1.45,'stroke-dasharray':'5 3'}:{stroke:'#31434a','stroke-width':1.8};
  for(const o of items.filter(o=>o.kind!=='point')){const attrs={fill:'none',...style(o.style),'data-ag-method-primitive':o.kind};if(o.kind==='line')add('line',{x1:o.a[0],y1:o.a[1],x2:o.b[0],y2:o.b[1],...attrs});else if(o.kind==='circle')add('circle',{cx:o.center[0],cy:o.center[1],r:o.radius,...attrs});else if(o.kind==='arc'){const at=t=>[o.center[0]+o.radius*Math.cos(t*Math.PI/180),o.center[1]+o.radius*Math.sin(t*Math.PI/180)],a=at(o.start),b=at(o.end);add('path',{d:'M '+a.join(' ')+' A '+o.radius+' '+o.radius+' 0 '+(o.end-o.start>180?1:0)+' 1 '+b.join(' '),...attrs})}}
- for(const o of items.filter(o=>o.kind==='point')){add('circle',{cx:o.at[0],cy:o.at[1],r:3,fill:o.style==='result'?'#16796c':'#31434a','data-ag-method-primitive':'point'});add('text',{x:o.at[0]+8,y:o.at[1]-8,'font-size':13,fill:'#31434a',stroke:'#fff','stroke-width':3,'paint-order':'stroke'},o.label)}
- return svg
+ for(const o of items.filter(o=>o.kind==='point')){add('circle',{cx:o.at[0],cy:o.at[1],r:3,fill:o.style==='result'?'#16796c':'#31434a','data-ag-method-primitive':'point'});add('text',{x:o.at[0]+15,y:o.at[1]-15,'font-size':13,'text-anchor':'middle','dominant-baseline':'central',fill:'#31434a',stroke:'#fff','stroke-width':3,'paint-order':'stroke','data-ag-point-label':o.label,'data-ag-label-anchor':o.at.join(' ')},o.label)}
+ settlePointLabels(svg);return svg
 }
 const CONSTRUCTION_METHODS_BY_TASK={'shape-build':'triangle-sas','build-sss':'triangle-sss','build-equilateral':'triangle-equilateral','build-right':'triangle-right-legs','build-rectangle':'rectangle-sides','build-square':'square-on-side','build-midpoint':'midpoint','build-perpendicular':'perpendicular-at-point','build-circle':'circle-given-radius','build-asa':'triangle-asa','build-bisector':'midpoint','build-rhombus':'rhombus-side-angle','build-thirds':'divide-segment-thirds','build-parallelogram':'parallelogram-sas','build-hypotenuse':'right-triangle-hypotenuse','build-semicircle':'angle-in-semicircle','build-angle-bisector':'angle-bisector','build-golden-section':'golden-section','build-tangent':'tangent-at-point','build-inscribed-square':'square-in-circle','build-inscribed-hexagon':'regular-hexagon','build-inscribed-octagon':'regular-octagon','build-centroid':'triangle-centroid','build-circumcircle':'triangle-circumcircle','build-incircle':'triangle-incircle','build-orthocentre':'triangle-orthocentre','build-external-tangents':'tangents-external-point','build-inscribed-pentagon':'regular-pentagon','build-find-circle-centre':'circle-centre','build-two-distance-locus':'two-distance-locus','build-equidistant-locus':'equidistant-fixed-radius-locus','build-perpendicular-from-point':'perpendicular-from-point','build-parallel-through-point':'parallel-through-point','build-isosceles-trapezium':'isosceles-trapezium','build-copy-angle':'copy-angle','build-common-external-tangents':'common-external-tangents','build-common-internal-tangents':'common-internal-tangents'};
 // Challenge-specific guidance is generated from the same dimensions as assessment.
@@ -2161,13 +2161,82 @@ const {q,qa,esc,field,btn,setPanels}=G,CK=G.challengeKit;
    return task?.parts?CK.pupilSpec('ordered-parts',{parts:task.parts}):task?.choices?CK.pupilSpec('choice',{choices:task.choices,expected:task.answer}):CK.pupilSpec('number');
  }
  G.angles.pupilSpec=geometryPupilSpec;
+// Reconcile automatic point names with the actual rendered font and finished
+// geometry. Paper labels are enlarged for legibility; a screen-sized offset
+// must not be reused blindly. Only anchored automatic labels are moved.
+function settlePointLabels(svg){
+ const labels=[...svg.querySelectorAll('text[data-ag-label-anchor]')];
+ if(!labels.length)return svg;
+ const [x,y,w,h]=svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+ const bounds=[x+2,y+2,x+w-2,y+h-2],lines=[],occupied=[];
+ const vec=(n,a,b)=>[Number(n.getAttribute(a)),Number(n.getAttribute(b))];
+ const segment=(a,b)=>{if([...a,...b].every(Number.isFinite))lines.push([a,b])};
+ for(const n of svg.children){
+   if(n.hasAttribute('data-ag-grid')||n.getAttribute('stroke')==='none')continue;
+   const tag=n.localName;
+   if(tag==='line')segment(vec(n,'x1','y1'),vec(n,'x2','y2'));
+   else if(tag==='polygon'||tag==='polyline'){
+     if(!n.hasAttribute('stroke'))continue;
+     const raw=(n.getAttribute('points')||'').trim().split(/[ ,]+/).map(Number),pts=[];
+     for(let i=0;i+1<raw.length;i+=2)pts.push(raw.slice(i,i+2));
+     for(let i=1;i<pts.length;i++)segment(pts[i-1],pts[i]);
+     if(tag==='polygon'&&pts.length>2)segment(pts.at(-1),pts[0]);
+   }else if(tag==='circle'){
+     const p=vec(n,'cx','cy'),r=Number(n.getAttribute('r'));
+     if(!Number.isFinite(r)||r<=0)continue;
+     if(r<=8){segment(p,p);continue}
+     if(!n.hasAttribute('stroke'))continue;
+     const count=Math.min(180,Math.max(36,Math.ceil(r*.6)));
+     for(let i=0;i<count;i++)segment(exactPolar(...p,r,360*i/count),exactPolar(...p,r,360*(i+1)/count));
+   }else if(tag==='path'&&n.hasAttribute('stroke')&&typeof n.getTotalLength==='function'){
+     try{const len=n.getTotalLength(),count=Math.min(240,Math.max(1,Math.ceil(len/4)));
+       if(Number.isFinite(len))for(let i=0;i<count;i++){const a=n.getPointAtLength(len*i/count),b=n.getPointAtLength(len*(i+1)/count);segment([a.x,a.y],[b.x,b.y])}
+     }catch(e){/* Unsupported detached path metrics do not block publication. */}
+   }
+ }
+ function textCentre(n,size){const p=vec(n,'x','y'),anchor=n.getAttribute('text-anchor'),baseline=n.getAttribute('dominant-baseline');
+   if(anchor==='start'||!anchor)p[0]+=String(n.textContent).length*size*.29;
+   if(anchor==='end')p[0]-=String(n.textContent).length*size*.29;
+   if(baseline!=='central'&&baseline!=='middle')p[1]-=size*.33;
+   return p;
+ }
+ for(const n of svg.querySelectorAll('text:not([data-ag-label-anchor])')){
+   const size=Number(n.getAttribute('font-size'))||16,p=textCentre(n,size);
+   const angle=Number((n.getAttribute('transform')||'').match(/rotate\(([-.\d]+)/)?.[1]||0);
+   if(p.every(Number.isFinite))occupied.push(labelBox(p,angle,n.textContent,size));
+ }
+ for(const n of labels){
+   const p=n.getAttribute('data-ag-label-anchor').split(' ').map(Number),size=Number(n.getAttribute('font-size'))||16,preferred=textCentre(n,size);
+   if(p.length!==2||!p.every(Number.isFinite)||!preferred.every(Number.isFinite))continue;
+   const dir=labAngle(p,preferred),valid=b=>labelCorners(b).every(q=>q[0]>=bounds[0]&&q[0]<=bounds[2]&&q[1]>=bounds[1]&&q[1]<=bounds[3])&&!labelIntersectsLine(b,p,p)&&!lines.some(([a,z])=>labelIntersectsLine(b,a,z))&&!occupied.some(q=>boxesOverlap(b,q));
+   let box=labelBox(preferred,0,n.textContent,size);
+   if(!valid(box)){
+     box=null;
+     for(let r=Math.max(20,size*.9);r<=Math.max(115,size*4);r+=6){
+       for(const delta of [0,15,-15,30,-30,45,-45,60,-60,90,-90,120,-120,150,-150,180]){
+         const q=exactPolar(...p,r,dir+delta),candidate=labelBox(q,0,n.textContent,size);
+         if(valid(candidate)){box=candidate;break}
+       }
+       if(box)break;
+     }
+   }
+   if(!box){n.setAttribute('data-ag-label-layout','unresolved');occupied.push(labelBox(preferred,0,n.textContent,size));continue}
+   n.setAttribute('x',box.p[0]);n.setAttribute('y',box.p[1]);n.setAttribute('text-anchor','middle');n.setAttribute('dominant-baseline','central');n.setAttribute('data-ag-label-layout','clear');occupied.push(box);
+ }
+ return svg;
+}
 function diagram(d,teacher=false,options={}){
+ const svg=diagramRaw(d,teacher,options);
+ // Do not override deliberate user-authored label offsets in a saved drawing.
+ return options.paper&&!d.labDrawing?settlePointLabels(svg):svg;
+}
+function diagramRaw(d,teacher=false,options={}){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=800,H=440,ink='#263e43',teal='#277b70',orange='#b56d2c',shapeFill=!options.paper&&d.type==='diagram'&&d.showFill===true?'#e9f4f0':'none';
  const add=(tag,attrs,t,parent=svg)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(options.paper&&k==='stroke-width'&&Number(v)>0?Math.max(.8,Number(v)*.52):options.paper&&k==='font-size'&&Number(v)>0?Math.max(29,Number(v)):v)));if(t!=null)e.textContent=t;parent.appendChild(e);return e};
  Object.entries({viewBox:'0 0 '+W+' '+H,xmlns:ns,role:'img','aria-label':'Geometry diagram'}).forEach(([k,v])=>svg.setAttribute(k,v));
  const text=(x,y,v,size=21,extra={})=>add('text',{x,y,fill:ink,'font-family':'Arial,sans-serif','font-size':size,'text-anchor':'middle',...extra},v);
  const dimensions=[];
- const dimension=(a,b,value,{size=16,offset=20,outside=null,lines=[],bounds=null,manualOffset=null,independent=false}={})=>{const q=dimensionPlacement(a,b,value,{size,offset,outside,lines,bounds,manualOffset,occupied:dimensions});if(!q)return;dimensions.push(q.box);if(independent)add('path',{d:distanceGuide(a,b,q),fill:'none',stroke:teal,'stroke-width':1.2,'data-ag-distance-guide':'1'});text(q.p[0],q.p[1],value,size,{'dominant-baseline':'central',transform:'rotate('+q.angle+' '+q.p.join(' ')+')','data-ag-dimension':'1'})};
+ const dimension=(a,b,value,{size=16,offset=20,outside=null,lines=[],bounds=null,manualOffset=null,independent=false}={})=>{const actual=options.paper?Math.max(29,size):size,opts={offset,outside,lines,bounds,manualOffset,occupied:dimensions},clear=dimensionPlacement(a,b,value,{...opts,size:actual}),q=clear||dimensionPlacement(a,b,value,{...opts,size});if(!q)return;dimensions.push(labelBox(q.p,q.angle,value,actual));if(independent)add('path',{d:distanceGuide(a,b,q),fill:'none',stroke:teal,'stroke-width':1.2,'data-ag-distance-guide':'1'});text(q.p[0],q.p[1],value,size,{'dominant-baseline':'central',transform:'rotate('+q.angle+' '+q.p.join(' ')+')','data-ag-dimension':'1','data-ag-dimension-layout':clear?'clear':'fallback'})};
  const line=(a,b,stroke=ink,width=5,extra={})=>add('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke,'stroke-width':width,'stroke-linecap':'round',...extra});
  const path=(p,extra={})=>add('path',{d:p,fill:'none',stroke:teal,'stroke-width':3,...extra});
  const circle=(p,r,fill=teal)=>add('circle',{cx:p[0],cy:p[1],r,fill});
@@ -2221,11 +2290,11 @@ function diagram(d,teacher=false,options={}){
      add('circle',{cx:x,cy:y,r:r+25,fill:'transparent','data-ag-angle-target':'1',style:'cursor:grab;touch-action:none'});
    }
    const named=[[polar(x,y,r+5,start),'B',start],[polar(x,y,r+5,start+shown),'C',start+shown]];
-   const vertex=options.interactive&&!full?{p:polar(x,y,24,start+225),box:labelBox(polar(x,y,24,start+225),0,'A',13),external:false}:angleVertexPlacement([x,y],start,shown);
+   const vertex=options.interactive&&!full?{p:polar(x,y,24,start+225),box:labelBox(polar(x,y,24,start+225),0,'A',13),external:false}:angleVertexPlacement([x,y],start,shown,'A',options.paper?29:13);
    if(vertex.external){const v=labSub(vertex.p,[x,y]),len=Math.hypot(...v);line(labAt([x,y],v,6/len),labAt([x,y],v,1-13/len),'#829793',1,{'stroke-dasharray':'3 4','data-ag-point-leader':'A'})}
    text(vertex.p[0],vertex.p[1],'A',13,{'dominant-baseline':'central','data-ag-point-label':'A','paint-order':'stroke',stroke:'#fff','stroke-width':3});
    if(!options.measureWorkspace&&!full){const corners=labelCorners(vertex.box),lx=Math.min(minX,...corners.map(q=>q[0]-3)),ly=Math.min(minY,...corners.map(q=>q[1]-3)),rx=Math.max(maxX,...corners.map(q=>q[0]+3)),by=Math.max(maxY+targetH,...corners.map(q=>q[1]+3));frame(lx,ly,rx-lx,by-ly)}
-   for(const [p,name,dir] of named.slice(0,blank||shown===0?1:2)){const q=options.interactive&&name==='C'?polar(x,y,r+9+21,dir):polar(...p,13,dir);text(q[0],q[1],name,13,{'data-ag-point-label':name,'paint-order':'stroke',stroke:'#fff','stroke-width':3})}
+   for(const [p,name,dir] of named.slice(0,blank||shown===0?1:2)){const q=options.interactive&&name==='C'?polar(x,y,r+9+21,dir):polar(...p,options.paper?35:13,dir);text(q[0],q[1],name,13,{'data-ag-label-anchor':p.join(' '),'data-ag-point-label':name,'paint-order':'stroke',stroke:'#fff','stroke-width':3})}
    return svg
  }
  if(mode==='facts'){
@@ -2273,8 +2342,8 @@ function diagram(d,teacher=false,options={}){
      outline.setAttribute('data-ag-region-boundary',JSON.stringify(points));outline.setAttribute('data-ag-region-points',JSON.stringify(regionPoints));outline.setAttribute('data-ag-region-names',JSON.stringify(names));
      for(const region of (d.regionsByShape?.[key]||[])){if(validRegion(regionPoints,region.ids))add('polygon',{points:region.ids.map(i=>regionPoints[i].join(',')).join(' '),fill:REGION_COLOURS[region.colour]||REGION_COLOURS[0],'fill-opacity':.28,stroke:'none','data-ag-region':'1'})}
    }
-   points.forEach((p,i)=>{const pos=vertexLabel(p,points[(i+points.length-1)%points.length],points[(i+1)%points.length],22);circle(p,3,ink);text(pos[0],pos[1]+5,names[i],16,{'data-ag-point-label':names[i],'paint-order':'stroke',stroke:'#fff','stroke-width':3})});
-   if(regionPoints.length>points.length){const p=regionPoints.at(-1);circle(p,3,ink);text(p[0]+13,p[1]-10,'O',16,{'data-ag-point-label':'O','paint-order':'stroke',stroke:'#fff','stroke-width':3})}
+   points.forEach((p,i)=>{const pos=vertexLabel(p,points[(i+points.length-1)%points.length],points[(i+1)%points.length],options.paper?34:22);circle(p,3,ink);text(pos[0],pos[1]+5,names[i],16,{'data-ag-label-anchor':p.join(' '),'data-ag-point-label':names[i],'paint-order':'stroke',stroke:'#fff','stroke-width':3})});
+   if(regionPoints.length>points.length){const p=regionPoints.at(-1);circle(p,3,ink);text(p[0]+13,p[1]-10,'O',16,{'data-ag-label-anchor':p.join(' '),'data-ag-point-label':'O','paint-order':'stroke',stroke:'#fff','stroke-width':3})}
  }
  function corner(points,i,label){const p=points[i],prev=points[(i+points.length-1)%points.length],next=points[(i+1)%points.length],dir=v=>mod(Math.atan2(p[1]-v[1],v[0]-p[0])/D);let start=dir(prev),v=mod(dir(next)-start);if(v>180){start=dir(next);v=360-v}labelArc(...p,Math.min(38,Math.hypot(next[0]-p[0],next[1]-p[1])*.22,Math.hypot(prev[0]-p[0],prev[1]-p[1])*.22),start,v,label)}
  function fit(points){const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),s=Math.min(540/Math.max(1,maxX-minX),300/Math.max(1,maxY-minY));return points.map(([x,y])=>[400+(x-(minX+maxX)/2)*s,210+(y-(minY+maxY)/2)*s])}
@@ -2293,7 +2362,7 @@ function diagram(d,teacher=false,options={}){
    for(const d of labIndependentDimensions(st)){const [i,j]=d.ids;dimension(st.points[i],st.points[j],d.value,{size:14,offset:30,lines:dimLines,bounds:[ox,oy,ox+ww,oy+hh],manualOffset:d.offset,independent:true})}
    annotationPlan.renderNotation((d,k)=>path(d,{stroke:teal,'stroke-width':1.8,'stroke-dasharray':k==='symmetry'?'8 4 2 4':'','data-ag-notation':k}),(p,v)=>text(p[0],p[1],v,13,{'data-ag-annotation-value':'1','paint-order':'stroke',stroke:'#fff','stroke-width':3}));
    annotationPlan.renderAutomatic((d,p,v)=>{path(d,{stroke:teal,'stroke-width':1.8,'data-ag-angle-mark':'1'});text(p[0],p[1],v,12,{'data-ag-angle-value':'1','paint-order':'stroke',stroke:'#fff','stroke-width':3})});
-    st.points.forEach((p,i)=>{if(key&&d.type==='build-circle'&&i!==0)return;circle(p,3,ink);const pos=labLabel(st,i);text(pos[0],pos[1]+4,['build-tangent','build-external-tangents'].includes(d.type)&&i>=2&&i<4?['T','U'][i-2]:inscribedSides(d.type)&&i>=2&&i<2+inscribedSides(d.type)?String.fromCharCode(80+i-2):commonTangentChallenge(d.type)&&i>=2&&i<6?['T1','U1','T2','U2'][i-2]:externalPointChallenge(d.type)&&i===2?'P':externalPointChallenge(d.type)&&i===3?(d.type==='build-perpendicular-from-point'?'F':'Q'):d.type==='build-find-circle-centre'&&i===3?'O':d.type==='build-two-distance-locus'&&i>=2&&i<4?['P','Q'][i-2]:d.type==='build-equidistant-locus'&&i>=2&&i<5?['M','P','Q'][i-2]:centreChallenge(d.type)&&i===3?centreChallenge(d.type).label:d.type==='build-golden-section'&&i===2?'G':d.type==='build-semicircle'&&i===2?'T':['build-hypotenuse','build-semicircle'].includes(d.type)&&i===3?'M':d.type==='build-thirds'&&i===2?'P':d.type==='build-thirds'&&i===3?'Q':d.type==='build-midpoint'&&i===2?'M':d.type==='build-bisector'&&i===4?'M':labPointText(st,i)+(free&&datumState(st).coordinates?' '+datumCoordinateText(st,p):''),16,{'data-ag-point-label':st.names[i],'paint-order':'stroke',stroke:'#fff','stroke-width':3})});
+    st.points.forEach((p,i)=>{if(key&&d.type==='build-circle'&&i!==0)return;circle(p,3,ink);const pos=labLabel(st,i);text(pos[0],pos[1]+4,['build-tangent','build-external-tangents'].includes(d.type)&&i>=2&&i<4?['T','U'][i-2]:inscribedSides(d.type)&&i>=2&&i<2+inscribedSides(d.type)?String.fromCharCode(80+i-2):commonTangentChallenge(d.type)&&i>=2&&i<6?['T1','U1','T2','U2'][i-2]:externalPointChallenge(d.type)&&i===2?'P':externalPointChallenge(d.type)&&i===3?(d.type==='build-perpendicular-from-point'?'F':'Q'):d.type==='build-find-circle-centre'&&i===3?'O':d.type==='build-two-distance-locus'&&i>=2&&i<4?['P','Q'][i-2]:d.type==='build-equidistant-locus'&&i>=2&&i<5?['M','P','Q'][i-2]:centreChallenge(d.type)&&i===3?centreChallenge(d.type).label:d.type==='build-golden-section'&&i===2?'G':d.type==='build-semicircle'&&i===2?'T':['build-hypotenuse','build-semicircle'].includes(d.type)&&i===3?'M':d.type==='build-thirds'&&i===2?'P':d.type==='build-thirds'&&i===3?'Q':d.type==='build-midpoint'&&i===2?'M':d.type==='build-bisector'&&i===4?'M':labPointText(st,i)+(free&&datumState(st).coordinates?' '+datumCoordinateText(st,p):''),16,{'data-ag-label-anchor':p.join(' '),'data-ag-point-label':st.names[i],'paint-order':'stroke',stroke:'#fff','stroke-width':3})});
    if(!free&&['shape-build','build-right','build-perpendicular','build-asa','build-rhombus','build-parallelogram'].includes(d.type))labelArc(...st.points[0],38,0,d.angle,d.angle+'°');
    if(key&&d.type==='build-asa')labelArc(...st.points[1],38,180-d.rightAngle,d.rightAngle,d.rightAngle+'°');
    if(key&&d.type==='build-circle'){const p=st.points[0],q=polar(...p,40*d.length,120);line(p,q,orange,2,{'data-ag-radius-line':'1'});dimension(p,q,d.length+' cm',{size:18,offset:24,outside:[p[0]-100,p[1]-100]})}
@@ -2354,9 +2423,9 @@ function diagram(d,teacher=false,options={}){
  }
  if(mode==='construct'&&labTypes.includes(d.type)&&!teacher){
    add('rect',{x:24,y:24,width:752,height:552,fill:'#fff',stroke:'#c4d3cf','stroke-width':1.5,'stroke-dasharray':'5 5','data-ag-pupil-working':'1'});
-   if(d.type==='build-copy-angle'){const st=labEmpty(false,d),pts=st.points.map(p=>[p[0],p[1]+90]);line(pts[0],pts[1],ink,2);line(pts[0],pts[2],ink,2);for(let i=0;i<3;i++){circle(pts[i],3,ink);text(pts[i][0],pts[i][1]+(i===2?-12:20),['A','B','C'][i],16,{'data-ag-given-point':'1'})}}
-   if(externalPointChallenge(d.type)){const st=labEmpty(false,d),pts=st.points.map(p=>[p[0],p[1]+45]);line(pts[0],pts[1],ink,2);for(let i=0;i<3;i++){circle(pts[i],3,ink);text(pts[i][0],pts[i][1]+(i===2?-12:20),['A','B','P'][i],16,{'data-ag-given-point':'1'})}}
-   if(d.type==='build-find-circle-centre'){const st=labEmpty(false,d),g=st.givenCircle;add('circle',{cx:g.o[0],cy:g.o[1]+90,r:g.r,fill:'none',stroke:ink,'stroke-width':2,'data-ag-given-circle':'1'});const pts=st.points.map(p=>[p[0],p[1]+90]);line(pts[0],pts[1],ink,2);for(let i=0;i<2;i++){circle(pts[i],3,ink);text(pts[i][0],pts[i][1]+20,['A','B'][i],16,{'data-ag-given-point':'1'})}}
+   if(d.type==='build-copy-angle'){const st=labEmpty(false,d),pts=st.points.map(p=>[p[0],p[1]+90]);line(pts[0],pts[1],ink,2);line(pts[0],pts[2],ink,2);for(let i=0;i<3;i++){circle(pts[i],3,ink);text(pts[i][0],pts[i][1]+(i===2?-12:20),['A','B','C'][i],16,{'data-ag-label-anchor':pts[i].join(' '),'data-ag-given-point':'1'})}}
+   if(externalPointChallenge(d.type)){const st=labEmpty(false,d),pts=st.points.map(p=>[p[0],p[1]+45]);line(pts[0],pts[1],ink,2);for(let i=0;i<3;i++){circle(pts[i],3,ink);text(pts[i][0],pts[i][1]+(i===2?-12:20),['A','B','P'][i],16,{'data-ag-label-anchor':pts[i].join(' '),'data-ag-given-point':'1'})}}
+   if(d.type==='build-find-circle-centre'){const st=labEmpty(false,d),g=st.givenCircle;add('circle',{cx:g.o[0],cy:g.o[1]+90,r:g.r,fill:'none',stroke:ink,'stroke-width':2,'data-ag-given-circle':'1'});const pts=st.points.map(p=>[p[0],p[1]+90]);line(pts[0],pts[1],ink,2);for(let i=0;i<2;i++){circle(pts[i],3,ink);text(pts[i][0],pts[i][1]+20,['A','B'][i],16,{'data-ag-label-anchor':pts[i].join(' '),'data-ag-given-point':'1'})}}
    return frame(0,0,800,600);
  }
  if(mode==='construct'){
@@ -2416,7 +2485,7 @@ function diagram(d,teacher=false,options={}){
    if(sector)path('M '+O.join(' ')+' L '+A.join(' ')+' A '+R+' '+R+' 0 '+(span>180?1:0)+' 0 '+B.join(' ')+' Z',{fill:'#dcefe8',stroke:'none','data-ag-circle-sector':'1'});
    if(segment)path(arcPath+' Z',{fill:'#f4e0be',stroke:'none','data-ag-circle-segment':'1'});
    add('circle',{cx:O[0],cy:O[1],r:R,fill:'none',stroke:ink,'stroke-width':3,'data-ag-circle-outline':'1'});
-   const mark=(p,label,offset)=>{circle(p,3,ink);text(p[0]+offset[0],p[1]+offset[1],label,18,{'data-ag-point-label':label,'paint-order':'stroke',stroke:'#fff','stroke-width':3})};
+   const mark=(p,label,offset)=>{circle(p,3,ink);text(p[0]+offset[0],p[1]+offset[1],label,18,{'data-ag-label-anchor':p.join(' '),'data-ag-point-label':label,'paint-order':'stroke',stroke:'#fff','stroke-width':3})};
    line(O,A,teal,2,{'data-ag-circle-radius':'A'});mark(O,'O',[-20,25]);
    if(tangent){
      const T=[A[0],A[1]-R*Math.tan(d.tangentAngle*D)];
@@ -2447,7 +2516,7 @@ function diagram(d,teacher=false,options={}){
    add('circle',{cx:O[0],cy:O[1],r:R,fill:'none',stroke:ink,'stroke-width':3,'data-ag-circle-outline':'1'});
    line(O,A,teal,2.2);line(O,B,teal,2.2);line(A,P,orange,2.8,{'data-ag-equal-tangent':'PA'});line(B,P,orange,2.8,{'data-ag-equal-tangent':'PB'});line(O,P,ink,1.6,{'stroke-dasharray':'5 5','data-ag-tangent-bisector':'1'});
    markRight(A,O,P);markRight(B,O,P);tick(A,P);tick(B,P);
-   for(const [name,p] of Object.entries({O,A,B,P})){const q=name==='O'?[p[0]-16,p[1]+14]:name==='P'?[p[0]+23,p[1]+5]:exactPolar(...O,R+24,labAngle(O,p));circle(p,5,teal);text(q[0],q[1]+4,name,18,{'data-ag-point-label':name,'paint-order':'stroke',stroke:'#fff','stroke-width':3})}
+   for(const [name,p] of Object.entries({O,A,B,P})){const q=name==='O'?[p[0]-16,p[1]+14]:name==='P'?[p[0]+23,p[1]+5]:exactPolar(...O,R+24,labAngle(O,p));circle(p,5,teal);text(q[0],q[1]+4,name,18,{'data-ag-label-anchor':p.join(' '),'data-ag-point-label':name,'paint-order':'stroke',stroke:'#fff','stroke-width':3})}
    if(!options.paper)add('circle',{cx:P[0],cy:P[1],r:23,fill:'transparent',stroke:'none','data-ag-circle-handle':'P',cursor:'grab','aria-label':'Move external point P'});
    text(400,400,'Tangents drawn from the same external point are equal.',19,{'data-ag-circle-theorem':'equal-tangents'});
    text(400,430,'PA = PB = '+fmt(m.PA)+' cm',22,{'data-ag-theorem-equation':'1'});
@@ -2464,10 +2533,10 @@ function diagram(d,teacher=false,options={}){
    if(central){line(O,A,orange,2.2);line(O,B,orange,2.2);labelArc(...O,35,start,span,fmt(span),{labelSize:18,labelRadius:57,color:orange,shade:!options.paper})}
    const mark=(p,value)=>{const a=labAngle(p,A),b=labAngle(p,B),sweep=mod(b-a),st=sweep<=180?a:b;labelArc(...p,Math.min(26,R*.22),st,Math.min(sweep,360-sweep),fmt(value),{labelSize:17,labelRadius:Math.min(51,R*.44),color:cyclic&&p===Q?orange:teal,shade:!options.paper})};
    mark(C,m.Cangle);if(same||cyclic)mark(Q,m.Dangle);
-   if(alternate){line(m.U,m.T,orange,2.8,{'data-ag-theorem-tangent':'1'});const t=labAngle(A,m.T),b=labAngle(A,B),s=mod(b-t);labelArc(...A,24,s<=180?t:b,Math.min(s,360-s),fmt(m.tangentAngle),{labelSize:17,labelRadius:46});const q=exactPolar(...m.T,15,t);text(q[0],q[1],'T',17,{'data-ag-point-label':'T','paint-order':'stroke',stroke:'#fff','stroke-width':3})}
-   if(central||semi){circle(O,4,ink);text(O[0],O[1]+19,'O',17,{'data-ag-point-label':'O','paint-order':'stroke',stroke:'#fff','stroke-width':3})}
+   if(alternate){line(m.U,m.T,orange,2.8,{'data-ag-theorem-tangent':'1'});const t=labAngle(A,m.T),b=labAngle(A,B),s=mod(b-t);labelArc(...A,24,s<=180?t:b,Math.min(s,360-s),fmt(m.tangentAngle),{labelSize:17,labelRadius:46});const q=exactPolar(...m.T,15,t);text(q[0],q[1],'T',17,{'data-ag-label-anchor':m.T.join(' '),'data-ag-point-label':'T','paint-order':'stroke',stroke:'#fff','stroke-width':3})}
+   if(central||semi){circle(O,4,ink);text(O[0],O[1]+19,'O',17,{'data-ag-label-anchor':O.join(' '),'data-ag-point-label':'O','paint-order':'stroke',stroke:'#fff','stroke-width':3})}
    for(const name of ['A','B','C',...(same||cyclic?['D']:[])]){
-     const p=m[name],q=exactPolar(...O,R+25,angles[name]);circle(p,5,teal);text(q[0],q[1]+5,name,18,{'data-ag-point-label':name,'paint-order':'stroke',stroke:'#fff','stroke-width':3});
+     const p=m[name],q=exactPolar(...O,R+25,angles[name]);circle(p,5,teal);text(q[0],q[1]+5,name,18,{'data-ag-label-anchor':p.join(' '),'data-ag-point-label':name,'paint-order':'stroke',stroke:'#fff','stroke-width':3});
      if(!options.paper&&['C','D'].includes(name))add('circle',{cx:p[0],cy:p[1],r:23,fill:'transparent',stroke:'none','data-ag-circle-handle':name,cursor:'grab','aria-label':'Move circle point '+name});
    }
    const rule=central?'The centre angle is twice the angle at the edge.':semi?'A triangle across a diameter always has a right angle.':same?'Angles looking at the same chord from the same side are equal.':alternate?'The tangent–chord angle equals the angle in the opposite segment.':'Opposite angles of a cyclic quadrilateral add to 180°.';
@@ -2491,13 +2560,13 @@ function diagram(d,teacher=false,options={}){
    if(view==='chord'){
      for(const [p,q] of [[A,M],[M,B]]){const mid=labAt(p,labSub(q,p),.5),angle=labAngle(p,q);line(exactPolar(...mid,7,angle+90),exactPolar(...mid,7,angle-90),orange,2.7,{'data-ag-chord-equal-mark':'1'})}
      if(labDist(O,M)>1e-6){line(O,M,teal,2,{'stroke-dasharray':'5 4','data-ag-circle-chord-bisector':'1'});const a=labAngle(M,O),b=labAngle(M,A);let st=a;if(mod(b-a)>180)st=b;labelArc(...M,14,st,90,null)}
-     circle(M,4,ink);const out=labSub(M,O),len=Math.hypot(...out),normal=len>1e-6?out.map(x=>x/len):[Math.sin(start*D),Math.cos(start*D)],mp=labAt(M,normal,paper?35:24);text(...mp,'M',16,{'data-ag-point-label':'M','paint-order':'stroke',stroke:'#fff','stroke-width':3});
+     circle(M,4,ink);const out=labSub(M,O),len=Math.hypot(...out),normal=len>1e-6?out.map(x=>x/len):[Math.sin(start*D),Math.cos(start*D)],mp=labAt(M,normal,paper?35:24);text(...mp,'M',16,{'data-ag-label-anchor':M.join(' '),'data-ag-point-label':'M','paint-order':'stroke',stroke:'#fff','stroke-width':3});
    }
    if(tangentView){line(U,T,orange,3,{'data-ag-circle-tangent':'1'});labelArc(...A,17,mod(start+90),90,null);text(T[0]+12,T[1]+14,'t',18,{'paint-order':'stroke',stroke:'#fff','stroke-width':3})}
    else if(view==='sector'||view==='segment')labelArc(...O,Math.min(33,R*.35),start,span,span.toFixed(2)+'°',{labelSize:17});
-   circle(O,4,ink);text(O[0]-13,O[1]+20,'O',16,{'data-ag-circle-centre':'1','data-ag-point-label':'O','paint-order':'stroke',stroke:'#fff','stroke-width':3});
+   circle(O,4,ink);text(O[0]-13,O[1]+20,'O',16,{'data-ag-label-anchor':O.join(' '),'data-ag-circle-centre':'1','data-ag-point-label':'O','paint-order':'stroke',stroke:'#fff','stroke-width':3});
    for(const [name,p,a] of [['A',A,start],...(!tangentView?[['B',B,start+span]]:[])]){
-     const q=exactPolar(...O,R+24,a);circle(p,5,teal);text(q[0],q[1]+5,name,19,{'data-ag-point-label':name,'paint-order':'stroke',stroke:'#fff','stroke-width':3});
+     const q=exactPolar(...O,R+24,a);circle(p,5,teal);text(q[0],q[1]+5,name,19,{'data-ag-label-anchor':p.join(' '),'data-ag-point-label':name,'paint-order':'stroke',stroke:'#fff','stroke-width':3});
      if(!paper)add('circle',{cx:p[0],cy:p[1],r:22,fill:'transparent',stroke:'none','data-ag-circle-handle':name,cursor:'grab','aria-label':'Move circle point '+name});
    }
    const names={chord:'A perpendicular from the centre cuts a chord in half.',sector:'A sector is bounded by two radii and an arc.',segment:'A segment is bounded by a chord and its arc.',tangent:'A tangent touches the circle at one point, at 90° to the radius.'};
@@ -2566,7 +2635,7 @@ function diagram(d,teacher=false,options={}){
    else pts=fit([[0,0],[320,0],polar(320,0,180,65),polar(0,0,180,65)]);
    polygon(pts);
    if(type==='rectangle-length'){pts.forEach((p,i)=>{corner(pts,i,null);const q=pts[(i+1)%4],m=labAt(p,labSub(q,p),.5);dimension(p,q,i===d.missingSide&&!teacher?'x':(i%2?d.height:d.width)+' cm',{outside:labAt(m,labSub(m,[400,210]),1),lines:pts.map((p,i)=>[p,pts[(i+1)%4]]),size:16,offset:25})})}
-   else if(type.startsWith('diagonal-')){line(pts[0],pts[2],teal,3,{'stroke-dasharray':'7 4'});line(pts[1],pts[3],orange,3,{'stroke-dasharray':'7 4'});const u=labSub(pts[2],pts[0]),v=labSub(pts[3],pts[1]),o=labAt(pts[0],u,labCross(labSub(pts[1],pts[0]),v)/labCross(u,v));add('circle',{cx:o[0],cy:o[1],r:3,fill:ink,'data-ag-inspect-point':'O'});text(o[0]+13,o[1]-10,'O',15,{'data-ag-point-label':'O'});if(teacher){const yes=d.answer==='Yes';text(400,410,yes?({'diagonal-equal':'Equal diagonals','diagonal-bisect':'Diagonals bisect each other','diagonal-perpendicular':'Perpendicular diagonals'}[type]):({'diagonal-equal':'Diagonals are not always equal','diagonal-bisect':'Diagonals do not always bisect each other','diagonal-perpendicular':'Diagonals are not always perpendicular'}[type]),18);return frame(70,0,660,440)}}
+   else if(type.startsWith('diagonal-')){line(pts[0],pts[2],teal,3,{'stroke-dasharray':'7 4'});line(pts[1],pts[3],orange,3,{'stroke-dasharray':'7 4'});const u=labSub(pts[2],pts[0]),v=labSub(pts[3],pts[1]),o=labAt(pts[0],u,labCross(labSub(pts[1],pts[0]),v)/labCross(u,v));add('circle',{cx:o[0],cy:o[1],r:3,fill:ink,'data-ag-inspect-point':'O'});text(o[0]+13,o[1]-10,'O',15,{'data-ag-label-anchor':o.join(' '),'data-ag-point-label':'O'});if(teacher){const yes=d.answer==='Yes';text(400,410,yes?({'diagonal-equal':'Equal diagonals','diagonal-bisect':'Diagonals bisect each other','diagonal-perpendicular':'Perpendicular diagonals'}[type]):({'diagonal-equal':'Diagonals are not always equal','diagonal-bisect':'Diagonals do not always bisect each other','diagonal-perpendicular':'Diagonals are not always perpendicular'}[type]),18);return frame(70,0,660,440)}}
    return polygonFrame(pts,80)
  }
 
