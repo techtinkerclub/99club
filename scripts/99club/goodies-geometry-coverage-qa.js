@@ -29,6 +29,21 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(['linked-annulus','linked-similar-rectangles'].includes(id)){
+   const m=M.linkedGeometry(t),ans=t.parts.map(p=>p.answer),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+   let expected;
+   if(id==='linked-annulus'){
+     const [outer,inner]=m.circles.map(c=>c.radius);
+     assert(outer>inner&&inner>0&&near(dist(m.points[0],m.points[1]),2*outer),'Concentric ring has positive inner radius and correct outer diameter');
+     expected=[inner,Number((3.14*outer**2-3.14*inner**2).toFixed(2)),Number((3.14*2*outer+3.14*2*inner).toFixed(2))];
+   }else{
+     const a=m.points.slice(0,4),b=m.points.slice(4),k=dist(b[0],b[1])/dist(a[0],a[1]);
+     assert(k>1&&a.every((p,i)=>near(dist(b[i],b[(i+1)%4]),k*dist(p,a[(i+1)%4]))),'Corresponding sides share scale factor');
+     assert(near(M.polygonArea(b),M.polygonArea(a)*k*k),'Area scales by square of length factor');
+     expected=[k,dist(b[1],b[2]),M.polygonArea(b)];
+   }
+   assert(ans.length===3&&ans.every((v,i)=>near(v,expected[i])),'Linked geometry agrees with independent geometry: '+id);
+  }
   if(['linked-joined-squares','linked-rhombus-diagonals','linked-square-circle'].includes(id)){
    const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(q=>q.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7,perimeter=p.reduce((sum,a,i)=>sum+dist(a,p[(i+1)%p.length]),0);
    let expected;
