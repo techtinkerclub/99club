@@ -2106,7 +2106,7 @@ function generate(s={},rng=Math.random){
    }
    if(d.type==='linked-similar-rectangles'){
      const w=d.width,h=d.height,k=d.factor,W=w*k,H=h*k,A=W*H,gap=w*.45+1;
-     return {points:[[0,0],[w,0],[w,-h],[0,-h],[w+gap,0],[w+gap+W,0],[w+gap+W,-H],[w+gap,-H]],parts:[part('a) Scale factor',k,''),part('b) Larger height',H,'cm'),part('c) Larger area',A,'cm²')],prompt:'The two rectangles are similar. The smaller rectangle measures '+w+' cm by '+h+' cm. The larger rectangle is '+W+' cm wide. Find (a) the enlargement scale factor from small to large, (b) the larger height and (c) the larger area. Show your working.',note:'Scale factor = '+W+' ÷ '+w+' = '+k+'. Larger height = '+h+' × '+k+' = '+H+' cm. Larger area = '+W+' × '+H+' = '+A+' cm² (also '+w*h+' × '+k+'²).'};
+     return {points:[[0,0],[w,0],[w,-h],[0,-h],[w+gap,0],[w+gap+W,0],[w+gap+W,-H],[w+gap,-H]],parts:[part('a) Scale factor',k,'×'),part('b) Larger height',H,'cm'),part('c) Larger area',A,'cm²')],prompt:'The two rectangles are similar. The smaller rectangle measures '+w+' cm by '+h+' cm. The larger rectangle is '+W+' cm wide. Find (a) the enlargement scale factor from small to large, (b) the larger height and (c) the larger area. Show your working.',note:'Scale factor = '+W+' ÷ '+w+' = '+k+'. Larger height = '+h+' × '+k+' = '+H+' cm. Larger area = '+W+' × '+H+' = '+A+' cm² (also '+w*h+' × '+k+'²).'};
    }
    if(d.type==='linked-square-circle'){
      const R=d.length,L=d.width,A=Number((L*L-3.14*R*R).toFixed(2));
@@ -3062,9 +3062,9 @@ function diagramRaw(d,teacher=false,options={}){
      circle(o,3,ink);
      const a=[o[0]-R,o[1]],b=[o[0]+R,o[1]],q=[o[0],o[1]-r],p=[o[0],o[1]-R];
      line(a,b,teal,1.8,{'stroke-dasharray':'5 4'});
-     dimension(a,b,2*d.width+' cm',{outside:[400,440],lines:[[a,b]],offset:R+24});
+     dimension(a,b,2*d.width+' cm',{outside:[400,440],lines:[[a,b]],offset:R+32,independent:true});
      line(q,p,teal,2.5);
-     dimension(q,p,(d.width-d.length)+' cm',{outside:[570,100],lines:[[a,b],[q,p]],offset:Math.sqrt(Math.max(0,R*R-(r+R)**2/4))+24});
+     dimension(q,p,(d.width-d.length)+' cm',{outside:[620,100],lines:[[a,b],[q,p]],offset:R+32,independent:true});
      if(teacher){text(400,420,'Inner radius = '+d.length+' cm',20,{'data-ag-linked-answer':'1'});text(400,452,'Shaded area = '+m.parts[1].answer.toFixed(2)+' cm²',20,{'data-ag-linked-answer':'1'});text(400,484,'Total boundary = '+m.parts[2].answer.toFixed(2)+' cm',20,{'data-ag-linked-answer':'1'})}
      return frame(90,5,650,teacher?510:410);
    }
