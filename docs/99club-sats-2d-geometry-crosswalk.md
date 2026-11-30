@@ -136,6 +136,16 @@ Initial totals: 42 partial, 14 direct candidate, 32 gap candidate, 5 cross-widge
 - `square-arrangement-length` → `linked-square-arrangement` (Squares in a row: missing side and length, advisory Y6). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
 - `isosceles-perimeter-ambiguous` → `linked-isosceles-two-cases` (Isosceles perimeter: two possible triangles, advisory Y6). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
 
+## Implementation batch 4 — new generated candidates
+
+- `triangle-in-rectangle-angles` → `linked-triangle-in-rectangle` (Triangle inside a rectangle: missing angles, advisory Y6). Authored source-structure variants; original diagram and mark-scheme inspection and classroom acceptance still pending.
+- `segment-ratio` → `linked-segment-ratio` (Divide a line in a given ratio, advisory Y6). Authored source-structure variants; original diagram and mark-scheme inspection and classroom acceptance still pending.
+- `strip-composite-length` → `linked-strip-length` (Joined strips: repeated lengths, advisory Y6). Authored source-structure variants; original diagram and mark-scheme inspection and classroom acceptance still pending.
+- `arc-fraction-length` → `linked-arc-fraction-length` (Arc length from a given circumference, advisory Y6). Authored source-structure variants; original diagram and mark-scheme inspection and classroom acceptance still pending.
+- `area-difference-two-tiles` → `linked-rectangle-square-difference` (Rectangle and square: difference of areas, advisory Y6). Authored source-structure variants; original diagram and mark-scheme inspection and classroom acceptance still pending.
+- `equal-perimeter-different-area` → `linked-equal-perimeter-shapes` (Equal perimeter: triangle and square, advisory Y6). Authored source-structure variants; original diagram and mark-scheme inspection and classroom acceptance still pending.
+- `nested-perimeter` → `linked-nested-perimeter` (Inscribed rectangle: enclosing square perimeter, advisory Y6). Authored source-structure variants; original diagram and mark-scheme inspection and classroom acceptance still pending.
+
 ## Open-ended polygon construction batch
 
 - `area-perimeter-dual-draw` → `geoboard:build-area-perimeter`: both independent metrics required, arbitrary simple polygon accepted.
