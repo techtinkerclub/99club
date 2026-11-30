@@ -3285,7 +3285,7 @@ function diagramRaw(d,teacher=false,options={}){
      line(o,q,ink,1.5,{'stroke-dasharray':'5 4'});line(o,p,ink,1.5,{'stroke-dasharray':'5 4'});circle(o,3,ink);
      const middle=exactPolar(...o,r*.66,a/2);text(...middle,d.part+'/'+d.n,20);
      text(400,30,'Circumference = '+d.length+' cm',19,{'data-ag-linked-given':'1'});
-     if(teacher)text(400,405,'Highlighted arc = '+val(0)+'; remaining arc = '+val(1),20,{'data-ag-linked-answer':'1'});
+     if(teacher){text(400,395,'Highlighted arc = '+val(0),20,{'data-ag-linked-answer':'1'});text(400,425,'Remaining arc = '+val(1),20,{'data-ag-linked-answer':'1'})}
      return frame(150,0,500,teacher?445:385);
    }
    if(type==='linked-rectangle-square-difference'){
