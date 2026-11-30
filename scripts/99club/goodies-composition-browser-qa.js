@@ -1130,6 +1130,31 @@ async function run(){
 
     
     doc.querySelector('[data-ag-workflow="challenge"]').click();await tick();
+    doc.querySelector('[data-ag-challenge-mode="right-count"]').click();await tick();
+    {
+      const stage=doc.getElementById('gd-stage'),frame=fixture.frame,id=fixture.record.id,object=()=>api.objects().find(x=>x.id===id);
+      const verifyFit=()=>{
+        const bar=stage.querySelector('.gd-ag-inspect-tools').getBoundingClientRect(),svg=stage.querySelector('.gd-ag-visual > svg').getBoundingClientRect(),bounds=stage.getBoundingClientRect();
+        assert(svg.height>0&&svg.top>=bar.bottom-2&&svg.bottom<=bounds.bottom+2,'Inspection diagram fully fits beneath toolbar and question');
+      };
+      const dragHeight=async dy=>{
+        const handle=frame.querySelector('[data-board-resize]'),r=handle.getBoundingClientRect();
+        pointer(handle,'pointerdown',r.left+4,r.top+4,68);
+        pointer(document,'pointermove',r.left+4,r.top+4+dy,68);
+        pointer(document,'pointerup',r.left+4,r.top+4+dy,68);await tick(100);
+      };
+      const before=object(),beforeTask=JSON.stringify(cap().task);
+      await dragHeight(100);
+      const after=object();
+      assert(after.baseW===before.baseW&&after.scale===before.scale&&after.baseH>before.baseH,'Geometry corner drag grows logical height without scaling controls');
+      assert(JSON.stringify(cap().task)===beforeTask,'Viewport resize preserves challenge givens');
+      verifyFit();
+      const max=frame.querySelector('[data-board-maximise]');max.click();await tick(100);
+      assert(frame.style.getPropertyValue('--gd-board-scale')==='1'&&stage.querySelector('.gd-challenge-banner').getBoundingClientRect().height>0,'Maximised challenge uses actual viewport and retains prompt');
+      verifyFit();
+      max.click();await tick(80);
+      assert(object().baseH===after.baseH&&object().scale===after.scale,'Restore preserves resized geometry widget');
+    }
     doc.querySelector('[data-ag-challenge-mode="classify"]').click();await tick();
     const namedAngle=doc.querySelector('.gd-ag-visual>svg'),namedTask=cap().task,vertexName=namedAngle.querySelector('[data-ag-point-label="A"]');
     assert(vertexName,'Angle challenge names its vertex');
