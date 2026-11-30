@@ -1745,6 +1745,75 @@ function generate(s={},rng=Math.random){
    });
    return {...row,examples};
  }
+ // Check actual drawn witnesses, not the reference illustration or point names.
+ // The choice and the mathematical drawing are independent of the written proof.
+ function reasoningDrawingTask(task){return ['quad-reasoning','geometry-reasoning'].includes(task?.type)}
+ function reasoningDrawingCheck(st,task){
+   const id=task?.quadStatement||task?.reasoningId,row=[...QUAD_REASONING,...GEOMETRY_REASONING].find(r=>r.id===id);
+   if(!row)return {supported:false,complete:false,message:'No drawing assessment is defined.'};
+   if(['three-right','two-obtuse','triangle-three-right'].includes(id))return {supported:true,manual:true,complete:false,message:'Use your drawing to support your explanation. This statement requires a general angle-sum argument, not a drawing that proves impossibility.'};
+   if(!st?.points?.length)return {supported:true,complete:false,message:'Draw and close at least one relevant polygon using straight segments.'};
+   const pts=st.points,adj=pts.map(()=>new Set()),polys=[],seen=new Set(),maxSides=['equal-side-regular','concave-reflex'].includes(id)?12:4;
+   for(const e of st.segments||[]){const [a,b]=e;if(a!==b&&pts[a]&&pts[b]&&labVisible(st,'segments',e)&&!labConstruction(st,'segments',e)){adj[a].add(b);adj[b].add(a)}}
+   // Enumerate bounded simple cycles, including an outer polygon with its
+   // diagonals drawn. Stop safely in exceptionally dense diagrams.
+   let budget=25000;
+   function walk(start,path){
+     if(--budget<0)return;
+     const end=path.at(-1);
+     if(path.length>=3&&adj[end].has(start)&&path[1]<end){
+       const p=path.map(i=>pts[i]),key=path.join(',');
+       if(!seen.has(key)&&validRegion(pts,path)){const m=polygonProperties(p);if(m){seen.add(key);polys.push({ids:path.slice(),p,m})}}
+     }
+     if(path.length>=maxSides)return;
+     for(const j of adj[end])if(j>start&&!path.includes(j)&&budget>0)walk(start,[...path,j]);
+   }
+   for(let i=0;i<pts.length&&budget>0;i++)walk(i,[i]);
+   const lengthTol=LAB_LENGTH_TOLERANCE_CM*LAB_UNIT,angleTol=LAB_ANGLE_TOLERANCE_DEG,eq=(a,b)=>Math.abs(a-b)<=lengthTol+1e-9,ae=(a,b)=>Math.abs(a-b)<=angleTol+1e-9,opening=(u,v)=>Math.atan2(Math.abs(labCross(u,v)),labDot(u,v))/D;
+   function properties(o){
+     const {p,m}=o,l=m.lengths,ang=m.angles,n=p.length,edges=p.map((a,i)=>labSub(p[(i+1)%n],a)),allEqual=l.every(a=>eq(a,l[0])),regular=m.convex&&allEqual&&ang.every(a=>ae(a,ang[0])),iso=n===3&&l.some((a,i)=>l.slice(i+1).some(b=>eq(a,b))),right=ang.filter(a=>ae(a,90)).length;
+     let parallel=0,diagEqual=false,diagPerp=false,diagBisect=false,kite=false;
+     if(n===4){
+       parallel=[0,1].filter(i=>{const a=opening(edges[i],edges[i+2]);return ae(Math.min(a,180-a),0)}).length;
+       const u=labSub(p[2],p[0]),v=labSub(p[3],p[1]);diagEqual=eq(Math.hypot(...u),Math.hypot(...v));diagPerp=ae(opening(u,v),90);diagBisect=labDist(labAt(p[0],u,.5),labAt(p[1],v,.5))<=lengthTol+1e-9;
+       kite=m.convex&&((eq(l[0],l[1])&&eq(l[2],l[3]))||(eq(l[0],l[3])&&eq(l[1],l[2])));
+     }
+     const rectangle=n===4&&m.convex&&right===4&&parallel===2,rhombus=n===4&&m.convex&&allEqual&&parallel===2;
+     return {...o,n,allEqual,regular,iso,right,parallel,diagEqual,diagPerp,diagBisect,kite,rectangle,rhombus,square:rectangle&&rhombus,area:polygonArea(p),perimeter:l.reduce((a,b)=>a+b,0)};
+   }
+   const shapes=polys.map(properties),hits=new Set();
+   function test(a){
+     switch(id){
+       case 'square-rectangle':return a.square?a.rectangle:null;
+       case 'rectangle-rhombus':return a.rectangle?a.rhombus:null;
+       case 'rhombus-equal-diagonals':return a.rhombus?a.diagEqual:null;
+       case 'parallelogram-bisect':return a.n===4&&a.m.convex&&a.parallel===2?a.diagBisect:null;
+       case 'rectangle-perp':return a.rectangle?a.diagPerp:null;
+       case 'one-pair-square':return a.n===4&&a.parallel===1?a.square:null;
+       case 'equal-diagonals-rectangle':return a.n===4&&a.m.convex&&a.diagEqual?a.rectangle:null;
+       case 'kite-parallel':return a.kite?a.parallel===2:null;
+       case 'concave-square':return a.n===4&&!a.m.convex?a.square:null;
+       case 'isosceles-right':return a.iso?a.right===1:null;
+       case 'equilateral-rotation':return a.n===3&&a.allEqual?a.regular:null;
+       case 'equal-side-regular':return a.allEqual?a.regular:null;
+       case 'concave-reflex':return !a.m.convex?a.m.angles.some(v=>v>180+angleTol):null;
+       default:return null;
+     }
+   }
+   if(['perimeter-area','area-perimeter'].includes(id)){
+     const rectangles=shapes.filter(a=>a.rectangle);
+     // Area tolerance in SVG square units, equivalent to 0.01 cm².
+     const areaEq=(a,b)=>Math.abs(a-b)<=.01*LAB_UNIT*LAB_UNIT+1e-9;
+     for(let i=0;i<rectangles.length;i++)for(let j=i+1;j<rectangles.length;j++){
+       const a=rectangles[i],b=rectangles[j];if(a.ids.some(k=>b.ids.includes(k)))continue;
+       if(id==='perimeter-area'&&eq(a.perimeter,b.perimeter))hits.add(areaEq(a.area,b.area));
+       if(id==='area-perimeter'&&areaEq(a.area,b.area))hits.add(eq(a.perimeter,b.perimeter));
+     }
+   }else for(const a of shapes){const result=test(a);if(result!==null)hits.add(result)}
+   const complete=row.answer==='Sometimes'?hits.has(true)&&hits.has(false):row.answer==='Always'?hits.has(true):hits.has(false);
+   const message=complete?'Drawing evidence accepted. Explain your conclusion using mathematical properties. A drawing alone is not a general proof.':!hits.size?'No relevant closed example found. Use actual straight sides (not hidden or construction lines), and check the required lengths and angles.':row.answer==='Sometimes'?'One kind of evidence found. Draw another relevant example to demonstrate the other outcome.':'The drawing does not establish the required evidence. Check the stated shape properties.';
+   return {supported:true,complete,examples:hits.size,limited:budget<=0,message:budget<=0&&!complete?'Drawing is too complex to check reliably. Simplify the example or ask your teacher to review it.':message};
+ }
  const QUAD_FAMILY_DEFINITIONS={
    Quadrilateral:'A simple polygon with four sides.',
    Trapezium:'A convex quadrilateral with at least one pair of parallel opposite sides.',
@@ -2328,7 +2397,7 @@ function generate(s={},rng=Math.random){
    }finally{n.at=p.slice()}
    return true;
  }
- const model={basicAreaProgress,basicAreaGraphic,measurementEnrichment,transformationInvestigation,shapeMeasureProgress,shapeMeasureModel,shapeMeasureGraphic,shapeMeasureNote,shapeReferenceGraphic,linkedGeometry,basicAreaModel,geometryReasoning,GEOMETRY_REASONING,areaComparison,pythagorasProof,polygonFormulaProof,circleTheoremModel,circleTheoremMove,triangleFamilyModel,triangleFamilyExample,quadrilateralFamilyModel,reflectionInvestigation,rotationInvestigation,shapeAreaProof,shapeTeachingReference,shapeSymmetry,transversalModel,protractorReading,utensilAlignment,squareGeometry,isLabArc,labArcContains,labCircleExtents,labContentBounds,locusFitBounds,customBounds,fitGeometryBounds,INDEPENDENT_METHOD_DIMENSIONS,INDEPENDENT_METHOD_ROLES,independentConstructionCheck,challengeConstructionMethod,CONSTRUCTION_METHODS_BY_TASK,loadConstructionLibrary,constructionFrame,constructionMethodGraphic,CUSTOM_OPERATIONS,customInitial,customName,customResolve,customAppend,customMove,customLineCircle,tangentContacts,circleContacts,LOCUS_PRESETS,LOCUS_PARAMETERS,locusParameters,locusPreset,labNotation,labLineMarks,labSetLineMark,labAngleAnnotation,labSameAngle,labAngleArms,labAngleSectors,labAnglePair,labSectorMark,labSectorPreview,labDimensionText,labRulerTargets,labIndependentDimensions,labSquareBaseReferences,labSquareComparison,labParallelMarkPlan,labSquareSlideSnap,labMeasurementTarget,labApplyMeasurement,labAngleText,labProtractorDirection,labAngleGraphics,labAnnotationPlan,boxesOverlap,labelBox,labFaces,labFaceAt,labRegionShapes,labMarks,labRayAngle,labRayDefinition,labAbsoluteRay,labDirectRay,labReferenceArm,labRelativeRay,labDetachReferences,labStraightEnds,rayEnd,labLabel,labPointText,labConstruction,labVisible,labStyleKey,labOutside,workspaceSize,workspaceState,workspaceFits,datumState,datumCoordinates,datumPoint,datumSnap,datumDirection,datumGridStart,datumGraphic,locusInitial,locusProject,locusPoints,locusTraceMove,traceParts,traceAdd,traceToggle,shapeGeometry,freeTrianglePoints,triangleComparison,triangleComparisonResult,triangleCriterion,TRIANGLE_CRITERIA,triangleInequality,inequalitySettings,triangleProperties,triangleCentres,eulerLineModel,quadrilateralProperties,freeQuadrilateralPoints,circleInvestigation,circleInvestigationMove,CIRCLE_VIEWS,polygonProperties,freePolygonPoints,polygonInvestigationExamples,polygonInvestigationTurns,QUAD_REASONING,quadReasoningPoints,angleVertexPlacement,labelCorners,dimensionPlacement,labelIntersectsLine,angleLabelPlacement,validRegion,polygonArea,vertexLabel,labEmpty,labSnap,labIntersections,labIntersectionSettings,labNewIntersections,labCheck,labSolution,labTypes,MODES,LEVELS,YEARS,FAMILIES,settings,types,challengeGroups,generate,polar,classify,polyInterior,polyExterior,trianglePoints};
+ const model={basicAreaProgress,basicAreaGraphic,measurementEnrichment,transformationInvestigation,shapeMeasureProgress,shapeMeasureModel,shapeMeasureGraphic,shapeMeasureNote,shapeReferenceGraphic,linkedGeometry,basicAreaModel,geometryReasoning,reasoningDrawingTask,reasoningDrawingCheck,GEOMETRY_REASONING,areaComparison,pythagorasProof,polygonFormulaProof,circleTheoremModel,circleTheoremMove,triangleFamilyModel,triangleFamilyExample,quadrilateralFamilyModel,reflectionInvestigation,rotationInvestigation,shapeAreaProof,shapeTeachingReference,shapeSymmetry,transversalModel,protractorReading,utensilAlignment,squareGeometry,isLabArc,labArcContains,labCircleExtents,labContentBounds,locusFitBounds,customBounds,fitGeometryBounds,INDEPENDENT_METHOD_DIMENSIONS,INDEPENDENT_METHOD_ROLES,independentConstructionCheck,challengeConstructionMethod,CONSTRUCTION_METHODS_BY_TASK,loadConstructionLibrary,constructionFrame,constructionMethodGraphic,CUSTOM_OPERATIONS,customInitial,customName,customResolve,customAppend,customMove,customLineCircle,tangentContacts,circleContacts,LOCUS_PRESETS,LOCUS_PARAMETERS,locusParameters,locusPreset,labNotation,labLineMarks,labSetLineMark,labAngleAnnotation,labSameAngle,labAngleArms,labAngleSectors,labAnglePair,labSectorMark,labSectorPreview,labDimensionText,labRulerTargets,labIndependentDimensions,labSquareBaseReferences,labSquareComparison,labParallelMarkPlan,labSquareSlideSnap,labMeasurementTarget,labApplyMeasurement,labAngleText,labProtractorDirection,labAngleGraphics,labAnnotationPlan,boxesOverlap,labelBox,labFaces,labFaceAt,labRegionShapes,labMarks,labRayAngle,labRayDefinition,labAbsoluteRay,labDirectRay,labReferenceArm,labRelativeRay,labDetachReferences,labStraightEnds,rayEnd,labLabel,labPointText,labConstruction,labVisible,labStyleKey,labOutside,workspaceSize,workspaceState,workspaceFits,datumState,datumCoordinates,datumPoint,datumSnap,datumDirection,datumGridStart,datumGraphic,locusInitial,locusProject,locusPoints,locusTraceMove,traceParts,traceAdd,traceToggle,shapeGeometry,freeTrianglePoints,triangleComparison,triangleComparisonResult,triangleCriterion,TRIANGLE_CRITERIA,triangleInequality,inequalitySettings,triangleProperties,triangleCentres,eulerLineModel,quadrilateralProperties,freeQuadrilateralPoints,circleInvestigation,circleInvestigationMove,CIRCLE_VIEWS,polygonProperties,freePolygonPoints,polygonInvestigationExamples,polygonInvestigationTurns,QUAD_REASONING,quadReasoningPoints,angleVertexPlacement,labelCorners,dimensionPlacement,labelIntersectsLine,angleLabelPlacement,validRegion,polygonArea,vertexLabel,labEmpty,labSnap,labIntersections,labIntersectionSettings,labNewIntersections,labCheck,labSolution,labTypes,MODES,LEVELS,YEARS,FAMILIES,settings,types,challengeGroups,generate,polar,classify,polyInterior,polyExterior,trianglePoints};
 if(typeof module==='object'&&module.exports){module.exports=model;return}
 const G=root.TT99Goodies;if(!G)return;G.angles=model;
 const {q,qa,esc,field,btn,setPanels}=G,CK=G.challengeKit;
@@ -4832,12 +4901,31 @@ G.anglesTool=function(){
   const ad=q('#ag-add',host);if(ad)ad.onclick=()=>publish(false);const ba=q('#ag-batch',host);if(ba)ba.onclick=()=>publish(true);const re=q('#ag-review',host);if(re)re.onclick=()=>{const P=G.publishing;if(P){draft=draft||P.createDocument();P.openEditor(draft)}};
  }
  function demoData(){if(demo.mode==='facts'){const f=demo.fact||'straight',a=Math.max(10,Math.min(170,demo.angle));if(TRANSVERSAL_VIEWS.includes(f))return {...demo,type:'transversal',fact:f,angle:Math.max(35,Math.min(145,a))};return {...demo,type:f,angles:f==='straight'?[a,180-a]:f==='point'?[a,90,270-a]:[a,180-a,a,180-a]}}if(demo.mode==='lines')return {...demo,angle:demo.relation==='Parallel'?0:demo.relation==='Perpendicular'?90:Math.max(10,Math.min(80,demo.angle)),relation:demo.relation||'Neither'};if(demo.mode==='loci')return {...demo,locusState:locusState||locusInitial()};if(demo.mode==='free-explore')return {...demo,labDrawing:motionLab||labEmpty(true)};if(demo.mode==='construct')return {...demo,angle:Math.max(10,Math.min(170,demo.angle)),labDrawing:freeLab||labEmpty(true)};return demo}
- function stage(){const host=q('#gd-stage'),draw=['draw','draw-reflex'].includes(task?.type),build=labTypes.includes(task?.type),construct=draw||build,d=task?geometryTask(task):demoData(),teacher=!task||task.revealed;
+ function stage(){const host=q('#gd-stage'),draw=['draw','draw-reflex'].includes(task?.type),build=labTypes.includes(task?.type),reasoning=reasoningDrawingTask(task),construct=draw||build,d=task?geometryTask(task):demoData(),teacher=!task||task.revealed;
   const pupil=geometryPupilSpec(task,{getLab:()=>lab,getAttempt:()=>attempt});
   host.innerHTML=(task?CK.bannerHtml(task,{pupil,actions:[{action:'another',label:'Another'},{action:'end',label:'Exit challenge'}]}):'')+'<div class="gd-ag-visual" style="width:100%;max-width:920px;margin:0 auto"></div>';
   const box=q('.gd-ag-visual',host);
   function bindTaskActions(){q('[data-challenge-action="another"]',host).onclick=()=>{const current=task.type;if(scope==='all')launch('all');else if(scope.startsWith('category:')){const group=scope.slice(9),ids=challengeGroups(cfg).find(g=>g.id===group)?.ids||[];launch(ids.length?pick(Math.random,ids):current)}else launch(current)};q('[data-challenge-action="end"]',host).onclick=()=>{task=null;attempt=null;scope='';workflow='build';render()};const reveal=q('[data-board-action="reveal"]',host);if(reveal)reveal.onclick=()=>{task.revealed=!task.revealed;stage()}}
   if(draw){mountAngleDrawing(box,d,{getAttempt:()=>attempt,setAttempt:v=>{attempt=v},onChange:()=>CK.refreshModelPupil(task)});bindTaskActions();return}
+  if(reasoning){
+    box.style.maxWidth='none';
+    if(!task.revealed){
+      const note=document.createElement('p');note.className='gd-help';note.textContent='Draw an example or counterexample with the geometry tools. For a sometimes statement, show both outcomes. Check the drawing separately from your choice.';
+      const evidence=document.createElement('section');evidence.dataset.agReasoningEvidence='1';evidence.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0';
+      const check=document.createElement('button');check.type='button';check.className='gd-btn';check.dataset.agCheckReasoningDrawing='1';check.textContent='Check drawing';
+      const result=document.createElement('span');result.dataset.agReasoningDrawingResult='1';result.setAttribute('role','status');result.textContent='Drawing not checked yet.';
+      evidence.append(check,result);
+      const explanation=document.createElement('label');explanation.style.cssText='display:block;margin:8px 0';explanation.textContent='Explain your reasoning (teacher review)';
+      const input=document.createElement('textarea');input.dataset.agReasoningExplanation='1';input.rows=3;input.placeholder='Use shape properties, angle facts or measurements to explain your answer.';input.value=task.reasoningExplanation||'';input.style.cssText='display:block;width:100%;box-sizing:border-box;resize:vertical;font:inherit;padding:8px;margin-top:5px;border:1px solid #abc6bd;border-radius:6px';input.oninput=()=>{task.reasoningExplanation=input.value};explanation.append(input);
+      mountLab(box,lab||labEmpty(true),v=>{lab=v;result.textContent='Drawing changed — check again.';delete result.dataset.agEvidenceComplete;},{free:true,motion:true,publishMethod});
+      box.prepend(note);box.append(evidence,explanation);
+      check.onclick=()=>{const checked=reasoningDrawingCheck(lab,task);result.textContent=checked.message;result.dataset.agEvidenceComplete=checked.manual?'manual':String(checked.complete)};
+    }else{
+      const svg=diagram(d,true);svg.style.cssText='width:100%;height:auto;max-height:560px;display:block;margin:auto';box.append(svg);
+      if(task.reasoningExplanation){const p=document.createElement('p');p.dataset.agReasoningSavedExplanation='1';p.textContent='Your explanation: '+task.reasoningExplanation;box.append(p)}
+    }
+    bindTaskActions();return;
+  }
   let reference=null;
   function syncReferenceTabs(){
     if(!reference)return;
