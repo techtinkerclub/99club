@@ -1277,7 +1277,7 @@ try {
    if(!model.labCheck(reflected,task).correct||!model.labCheck(reflected,task).precise)throw Error('Reflected solution rejected: '+type);
    if(type==='build-golden-section'||type==='build-midpoint')solution.points=solution.points.slice(0,2);
    else if(type==='build-thirds')solution.points=solution.points.slice(0,3);
-   else if(type==='build-circle')solution.circles=[];
+   else if(['build-circle','build-circle-chord-radius'].includes(type))solution.circles=[];
    else if(['build-two-distance-locus','build-equidistant-locus'].includes(type)){solution.points=solution.points.slice(0,2);solution.circles=[];}
    else solution.segments=[];
    const incomplete=model.labCheck(solution,task);
