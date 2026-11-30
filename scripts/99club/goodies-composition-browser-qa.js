@@ -1193,7 +1193,7 @@ async function run(){
     const svg=()=>doc.querySelector('#gd-stage svg'),bounds=()=>svg().getAttribute('viewBox').split(' ').map(Number);
     assert(bounds()[2]<=550&&bounds()[3]<=310,'Default semicircular protractor uses a tight content viewBox');
     const scaleLabels=[...svg().querySelectorAll('text')].filter(el=>/^[0-9]+$/.test(el.textContent));
-    assert(scaleLabels.length>=19&&scaleLabels.every(el=>+el.getAttribute('font-size')>=17),'Protractor numerals remain legible on both scales');
+    assert(scaleLabels.length>=19&&scaleLabels.every(el=>{const r=Number(el.closest('[data-me-protractor-radius]')?.getAttribute('data-me-protractor-radius'));const f=Number(el.getAttribute('font-size'));return r>0&&f/r>=13/247-1e-8&&f/r<=14/247+1e-8}),'Protractor numerals use the compact proportional scale');
     const rot=doc.getElementById('ag-rotation');rot.value='90';rot.dispatchEvent(new doc.defaultView.Event('change',{bubbles:true}));await tick();
     assert(bounds()[2]<=310&&bounds()[3]<=550,'Rotated semicircle frames its geometry without clipping');
     const value=doc.getElementById('ag-value');value.value='270';value.dispatchEvent(new doc.defaultView.Event('change',{bubbles:true}));await tick();
@@ -4321,6 +4321,9 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
         assert(Number(t.answer)===(type==='perimeter-same-area'?b.perimeter:b.area),'Generated comparison answer agrees with model');
         const key=type==='perimeter-same-area'?'perimeter':'area',selector='[data-ag-area-comparison-'+key+'="1"]';
         assert(pupil.querySelector(selector).textContent.includes('?')&&!teacher.querySelector(selector).textContent.includes('?'),'Pupil unknown separated from teacher result');
+        const given=type==='perimeter-same-area'?'area':type==='area-same-perimeter'?'perimeter':null;
+        if(given){const q=i=>'[data-ag-area-comparison-'+given+'="'+i+'"]';assert(pupil.querySelector(q(0)).textContent===pupil.querySelector(q(1)).textContent&&!pupil.querySelector(q(1)).textContent.includes('?'),'Both shapes explicitly display the shared given measurement: '+type);assert(pupil.querySelector('[data-ag-area-comparison-height-label="1"]').textContent==='h = ?','Intermediate height stays unknown');}
+        else assert(!pupil.querySelector('[data-ag-area-comparison-perimeter]'),'Triangle area challenge omits irrelevant perimeter figures');
       }
       const reasoningRows=[...M.GEOMETRY_REASONING,...M.QUAD_REASONING];
       for(const row of reasoningRows){

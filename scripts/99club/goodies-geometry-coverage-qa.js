@@ -29,6 +29,29 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(['linked-axes-complement','linked-right-isosceles-exterior','linked-shaded-triangle-hole','linked-rhombus-packing'].includes(id)){
+   const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(q=>q.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
+   const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
+   let expected;
+   if(id==='linked-axes-complement'){
+     assert(near(angle(p[1],m.origin,p[4]),t.angle),'Given angle from positive y-axis');
+     expected=[angle(p[0],m.origin,p[4]),angle(p[2],m.origin,p[5])];
+   }else if(id==='linked-right-isosceles-exterior'){
+     assert(near(dist(p[0],p[2]),dist(p[1],p[2]))&&near(angle(p[0],p[2],p[1]),t.linkedApex),'Isosceles triangle matches given apex');
+     expected=[angle(p[1],p[0],p[2]),180-angle(p[0],p[1],p[2])];
+   }else if(id==='linked-shaded-triangle-hole'){
+     assert(m.hole.every(q=>q[0]>0&&q[0]<t.width&&q[1]<0&&q[1]>-t.height),'Triangle completely inside rectangle');
+     assert(near(angle(m.hole[1],m.hole[0],m.hole[2]),90),'Right angle in removed triangle');
+     const a=M.polygonArea(p),h=M.polygonArea(m.hole);expected=[a,h,a-h];
+   }else{
+     const pieces=m.pieces.map(indices=>indices.map(i=>p[i])),rh=pieces[4],sides=q=>q.map((v,i)=>dist(v,q[(i+1)%q.length])).sort((a,b)=>a-b),base=sides(pieces[0]);
+     assert(pieces.slice(0,4).every(q=>sides(q).every((v,i)=>near(v,base[i]))&&near(angle(q[0],q[1],q[2])+angle(q[1],q[2],q[3]),180)),'Four congruent parallelograms');
+     assert(sides(rh).every(v=>near(v,base[0])),'Central rhombus has four equal sloping sides');
+     assert(near(angle(pieces[1][2],pieces[1][3],pieces[1][0]),t.angle),'Given angle matches lower-left parallelogram');
+     expected=[angle(pieces[0][3],pieces[0][0],pieces[0][1]),angle(rh[3],rh[0],rh[1])];
+   }
+   assert(ans.length===expected.length&&ans.every((v,i)=>near(v,expected[i])),'SATs reasoning answers agree with actual figure: '+id);
+  }
   if(['linked-cyclic-angles','linked-intersecting-chords','linked-regular-polygon-reverse'].includes(id)){
    const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(q=>q.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
    const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
