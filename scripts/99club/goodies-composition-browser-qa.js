@@ -1121,6 +1121,26 @@ async function run(){
       t.parts.forEach((p,i)=>put(i,p.answer+(i===1?1:0)));assert(!check.disabled,'Check enabled when all parts attempted');
       check.click();assert(doc.querySelector('.gd-pupil-feedback').textContent.includes('2 of 3 correct'),'Partial correctness feedback');
       put(1,t.parts[1].answer);check.click();assert(doc.querySelector('.gd-pupil-feedback').textContent.includes('Correct'),'All three correct answers pass');
+      const working=()=>doc.querySelector('[data-ag-linked-view="working"]'),question=()=>doc.querySelector('[data-ag-linked-view="diagram"]');
+      assert(question().getAttribute('aria-pressed')==='true','Linked challenge begins on the question diagram');
+      working().click();await tick();
+      assert(doc.querySelector('[data-ag-linked-drawing] [data-ag-free-workspace]'),'Working tab mounts the shared drawing workspace');
+      const textField=doc.querySelector('[data-ag-linked-working-text]');textField.value='My angle calculation.';textField.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+      const tap=p=>{const work=doc.querySelector('.gd-ag-lab-canvas'),v=new doc.defaultView.DOMPoint(...p).matrixTransform(work.getScreenCTM());for(const type of ['pointerdown','pointerup'])work.dispatchEvent(new doc.defaultView.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:219,button:0,clientX:v.x,clientY:v.y}))};
+      doc.querySelector('[data-ag-tool="segment"]').click();tap([100,100]);tap([300,100]);
+      assert(cap().lab.segments.length===1,'Pupil can sketch in linked working space');
+      question().click();assert(doc.querySelector('[data-ag-linked-work-panel] svg')&&!doc.querySelector('[data-ag-linked-drawing]'),'Question diagram restored without scratchpad overlay');
+      assert(inputs.every((input,i)=>Number(input.value)===t.parts[i].answer),'Switching working tabs retains entered answers');
+      working().click();assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.'&&cap().lab.segments.length===1,'Scratch drawing and written work survive tab changes');
+      const savedWorking=G.lessonState.capture(id);G.lessonState.restore(id,savedWorking);await tick();
+      assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.'&&cap().lab.segments.length===1,'Working survives lesson restore');
+      const worksheet=G.publishing.createDocument();worksheet.addCurrent(id,cap());const item=worksheet.list()[0];
+      assert(!Object.hasOwn(item.data,'workingText')&&!Object.hasOwn(item.data,'workingView'),'Published question excludes private pupil working');
+      doc.querySelector('[data-board-action="reveal"]').click();await tick();
+      assert(doc.querySelector('[data-ag-linked-saved-working]').textContent.includes('My angle calculation.')&&cap().lab.segments.length===1,'Teacher answer preserves pupil working');
+      doc.querySelector('[data-board-action="reveal"]').click();await tick();working().click();
+      assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.'&&cap().lab.segments.length===1,'Hiding teacher answer restores scratch work');
+
     }
     for(const type of ['measure','reflex']){
       doc.querySelector('[data-ag-challenge-mode="'+type+'"]').click();await tick();
