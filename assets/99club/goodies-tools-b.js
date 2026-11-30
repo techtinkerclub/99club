@@ -4446,7 +4446,7 @@ const GE_TEMPLATES=[
     {id:'find-area',category:'measure',title:'Find the area',desc:'Work out the area enclosed by the shown shape.'},
     {id:'perimeter-area',category:'measure',title:'Perimeter and area',desc:'Find both measurements from one shape.'},
     {id:'build-area',category:'construct',title:'Build a target area',desc:'Create any polygon with the requested area.'},
-    {id:'equal-area-rectangle',category:'construct',title:'Draw a rectangle with equal area',desc:'Draw a rectangle with the same area as a fixed shaded parallelogram.'},
+    {id:'equal-area-rectangle',category:'construct',title:'Draw a rectangle with equal area',desc:'Draw a rectangle with the same area as a fixed shaded triangle, parallelogram or pentagon.'},
     {id:'area-perimeter-units',category:'reason',title:'Same number, same measure?',desc:'Reason about area and perimeter when their numerical values match.'}
   ];
 const GE_GRID_SIZES=[5,7,9,11,13];
@@ -4481,8 +4481,26 @@ function geGenerate(type,settings={},rng=Math.random){
    const [w,h]=pick(dimensions);pts=rectangle(w,h);
    prompt='Find both the perimeter and the area of this shape.';answer='Perimeter '+geMetric(gePerimeter(pts))+' units; area '+geMetric(geArea(pts))+' square units';extra={hiddenMetrics:['perimeter','area']};
  }else if(type==='equal-area-rectangle'){
-   const w=r(3,max-2),h=r(2,Math.floor((max-1)/2)),s=r(1,Math.min(2,max-w)),x=r(0,max-w-s),y=max-h,referencePts=[{x,y},{x:x+w,y},{x:x+w+s,y:y+h},{x:x+s,y:y+h}],area=w*h;
-   prompt='Draw a rectangle below the shaded parallelogram on the same square grid. Your rectangle must have the same area as the parallelogram.';answer='For example, a '+w+' × '+h+' rectangle; area '+area+' square units.';extra={referencePts,targetArea:area,solutionSize:[w,h],hiddenMetrics:['area','perimeter']};
+   const referenceKind=pick(['parallelogram','triangle','pentagon']),h=r(2,Math.floor((max-1)/2));
+   let referencePts,referenceHeight=h;
+   if(referenceKind==='parallelogram'){
+     const w=r(3,max-2),s=r(1,Math.min(2,max-w)),x=r(0,max-w-s),y=max-h;
+     referencePts=[{x,y},{x:x+w,y},{x:x+w+s,y:y+h},{x:x+s,y:y+h}];
+   }else if(referenceKind==='triangle'){
+     const w=2*r(2,Math.floor(max/2)),x=r(0,max-w),y=max-h;
+     referencePts=[{x,y},{x:x+w,y},{x:x+r(1,w-1),y:y+h}];
+   }else{
+     // A clipped rectangle forms a genuine pentagon. Choose only cases
+     // with an integer-factor rectangle fitting below the reference.
+     const candidates=[];
+     for(let W=3;W<=max;W++)for(let H=3;H<=Math.floor((max-1)/2);H++){
+       const A=W*H-2;if(dimensions.some(([w,h])=>w*h===A&&h<max-H))candidates.push([W,H]);
+     }
+     const [w,H]=pick(candidates),x=r(0,max-w),y=max-H;referenceHeight=H;
+     referencePts=[{x,y},{x:x+w,y},{x:x+w,y:y+H-2},{x:x+w-2,y:y+H},{x,y:y+H}];
+   }
+   const area=geArea(referencePts),solutions=dimensions.filter(([w,h])=>w*h===area&&h<max-referenceHeight),[w,sh]=pick(solutions);
+   prompt='Draw a rectangle below the shaded '+referenceKind+' on the same square grid. Your rectangle must have the same area as the '+referenceKind+'.';answer='For example, a '+w+' × '+sh+' rectangle; area '+area+' square units.';extra={referencePts,referenceKind,targetArea:area,solutionSize:[w,sh],hiddenMetrics:['area','perimeter']};
  }else if(type==='build-area'){
    // Every generated target has an integer-sided rectangle that fits the chosen grid.
    const [w,h]=pick(dimensions.filter(([w,h])=>h>=2));const area=w*h;
