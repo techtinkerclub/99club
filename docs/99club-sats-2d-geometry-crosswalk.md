@@ -135,3 +135,11 @@ Initial totals: 42 partial, 14 direct candidate, 32 gap candidate, 5 cross-widge
 - `shaded-square-subtraction` → `linked-nested-squares` (Nested squares: shaded area, advisory Y6). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
 - `square-arrangement-length` → `linked-square-arrangement` (Squares in a row: missing side and length, advisory Y6). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
 - `isosceles-perimeter-ambiguous` → `linked-isosceles-two-cases` (Isosceles perimeter: two possible triangles, advisory Y6). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
+
+## Open-ended polygon construction batch
+
+- `area-perimeter-dual-draw` → `geoboard:build-area-perimeter`: both independent metrics required, arbitrary simple polygon accepted.
+- `construct-triangle-property` → `geoboard:build-triangle-property`: right, acute, obtuse, isosceles and scalene alternatives, exact integer-grid predicates.
+- `construct-quadrilateral-property` → `geoboard:build-quad-three-acute`: four genuine vertices and exactly three acute angles; alternative shapes accepted.
+
+These are authored grid variants; source diagram and mark scheme checks and classroom acceptance remain pending.
