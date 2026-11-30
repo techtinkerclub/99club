@@ -1005,6 +1005,36 @@ async function run(){
     const id='angles',fixture=await addForSave(id),doc=fixture.doc,G=doc.defaultView.TT99Goodies,M=G.angles,CK=G.challengeKit,L=G.lessonState,P=G.publishing;
     const initial=L.capture(id),copy=x=>JSON.parse(JSON.stringify(x)),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     let seed=77121,checked=0;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    // Audit every native family at real iframe viewport sizes, not CSS
+    // transforms of one fixed layout. Scrolling on a compact screen is
+    // acceptable; inaccessible clipped controls or zero-size diagrams are not.
+    const iframe=fixture.frame.querySelector('iframe'),layoutFailures=[],layoutCounts={};
+    function viewportSize(w,h){iframe.style.width=w+'px';iframe.style.height=h+'px';}
+    function auditLayout(type,size){
+      const stage=doc.getElementById('gd-stage'),visual=stage.querySelector('.gd-ag-visual'),svg=visual?.querySelector('svg'),banner=stage.querySelector('.gd-challenge-banner'),win=doc.defaultView;
+      const key=size.join('x'),stats=layoutCounts[key]||=( {checked:0,scroll:0} );stats.checked++;
+      const fail=message=>layoutFailures.push(type+' @ '+key+': '+message);
+      if(!visual||!svg||!banner){fail('Missing challenge content');return}
+      const s=stage.getBoundingClientRect(),v=visual.getBoundingClientRect(),g=svg.getBoundingClientRect(),b=banner.getBoundingClientRect();
+      if(g.width<=0||g.height<=0)fail('Zero-size SVG');
+      if(v.top<b.bottom-3)fail('Question overlaps workspace');
+      if(stage.scrollWidth>stage.clientWidth+4)fail('Horizontal overflow '+stage.scrollWidth+'/'+stage.clientWidth);
+      if(stage.scrollHeight>stage.clientHeight+4){
+        stats.scroll++;
+        if(!['auto','scroll'].includes(win.getComputedStyle(stage).overflowY))fail('Vertical overflow is inaccessible');
+      }
+      const controls=[...banner.querySelectorAll('button,input,select,textarea'),...visual.querySelectorAll('button,input,select,textarea')].filter(n=>n.getClientRects().length&&win.getComputedStyle(n).visibility!=='hidden'&&!n.closest('[hidden]'));
+      for(const control of controls){
+        // Floating overlays manage their own clipping/positioning.
+        if(control.closest('.gd-ag-local-instrument,.gd-ag-full-panel'))continue;
+        const q=control.getBoundingClientRect();
+        if(q.width<=0||q.height<=0)continue;
+        if(q.left<s.left-4||q.right>s.right+4)fail('Control outside viewport: '+(control.getAttribute('aria-label')||control.textContent||control.placeholder||control.tagName).trim().slice(0,65));
+        if(q.bottom-s.top+stage.scrollTop>stage.scrollHeight+6)fail('Control below reachable stage');
+      }
+      stage.scrollTop=0;
+    }
+
     for(const family of M.types({enrichment:true})){
       const generated=M.generate({type:family.id,mode:family.mode,level:'medium',enrichment:true},rng);
       const task=CK.normalise({...generated,geometryMode:generated.mode,mode:'standard',answerMode:'manual',revealed:false});
@@ -1012,7 +1042,12 @@ async function run(){
       const values=isBuild||isDraw?[]:task.parts?task.parts.map(p=>String(p.answer)): [task.answer];
       const lab=isBuild?M.labSolution(task):null,attempt=isDraw?task.angle:null;
       const snapshot={...initial,model:{...initial.model,year:'custom',enrichment:true,workflow:'challenge',task,scope:task.type,lab,attempt,pupil:{values,status:'Correct!',correct:true}}};
+      viewportSize(1000,760);
       L.restore(id,copy(snapshot));const saved=L.capture(id);
+      auditLayout(task.type,[1000,760]);
+      viewportSize(620,480);
+      auditLayout(task.type,[620,480]);
+      viewportSize(1000,760);
       assert(equal(saved.model.task,task),'Restored challenge retains givens, prompt and marking: '+task.type);
       assert(saved.model.workflow==='challenge'&&saved.model.scope===task.type,'Restored challenge retains workflow and scope: '+task.type);
       assert(saved.model.pupil.correct&&equal(saved.model.pupil.values,values),'Restored correct pupil response: '+task.type);
@@ -1033,6 +1068,10 @@ async function run(){
       if(checked%12===0)await tick();
     }
     assert(checked===M.FAMILIES.length,'Every geometry family restored');
+    assert(Object.values(layoutCounts).every(s=>s.checked===M.FAMILIES.length),'Every family audited at both viewport sizes');
+    console.log('Geometry viewport audit: '+JSON.stringify(layoutCounts));
+    assert(!layoutFailures.length,'Geometry viewport audit: '+layoutFailures.slice(0,40).join('; '));
+    iframe.style.removeProperty('width');iframe.style.removeProperty('height');
     api.remove(fixture.record.id);
   }
   // User-reported semicircle construction: visible names differ from
