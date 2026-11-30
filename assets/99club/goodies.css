@@ -2891,3 +2891,39 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>[data-ag-circle-explorer]>svg{
 .gd-touch-keypad--text .gd-touch-actions{grid-template-columns:1fr 1fr;margin-top:8px}
 @media(max-width:360px){.gd-touch-keypad--text .gd-touch-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media(max-height:540px){.gd-touch-keypad--text .gd-touch-grid button{min-height:32px}.gd-touch-keypad--text .gd-touch-actions button{min-height:32px}}
+
+
+/* Native online geometry challenges: the iframe is a viewport, not a
+   poster. Reserve natural space for controls, then fit the question or
+   drawing in the remaining width AND height. On very small frames keep
+   every control reachable by scrolling rather than silently clipping. */
+html.gd-embed-page #tt99-goodies-root #gd-stage:has(>.gd-challenge-banner + .gd-ag-visual){
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:flex-start!important;gap:6px!important;
+  overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin!important;
+}
+html.gd-embed-page #tt99-goodies-root #gd-stage:has(>.gd-challenge-banner + .gd-ag-visual)::-webkit-scrollbar{display:block!important;width:8px}
+html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual{
+  flex:1 0 0!important;min-height:min-content!important;height:auto!important;
+  width:100%!important;max-width:none!important;box-sizing:border-box;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:flex-start!important;gap:4px;
+}
+
+html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual>:not(svg):not([data-ag-linked-work-panel]):not(.gd-ag-sheet-viewport),
+html.gd-embed-page #tt99-goodies-root [data-ag-linked-work-panel]>:not(svg):not([data-ag-linked-drawing]),
+html.gd-embed-page #tt99-goodies-root [data-ag-linked-drawing]>:not(svg):not(.gd-ag-sheet-viewport){flex:0 0 auto}
+html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual>svg,
+html.gd-embed-page #tt99-goodies-root [data-ag-linked-work-panel]>svg{
+  flex:1 1 0!important;min-height:120px!important;width:100%!important;height:0!important;
+  max-width:none!important;max-height:none!important;display:block;margin:0 auto!important;
+}
+html.gd-embed-page #tt99-goodies-root [data-ag-linked-work-panel],
+html.gd-embed-page #tt99-goodies-root [data-ag-linked-drawing]{
+  display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:min-content;flex:1 0 0;gap:4px;
+}
+
+html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual .gd-ag-sheet-viewport{
+  flex:1 1 0!important;min-height:120px!important;max-height:none!important;
+  width:100%;height:0!important;
+}

@@ -1130,6 +1130,31 @@ async function run(){
 
     
     doc.querySelector('[data-ag-workflow="challenge"]').click();await tick();
+    doc.querySelector('[data-ag-challenge-mode="right-count"]').click();await tick();
+    {
+      const stage=doc.getElementById('gd-stage'),frame=fixture.frame,id=fixture.record.id,object=()=>api.objects().find(x=>x.id===id);
+      const verifyFit=()=>{
+        const bar=stage.querySelector('.gd-ag-inspect-tools').getBoundingClientRect(),svg=stage.querySelector('.gd-ag-visual > svg').getBoundingClientRect(),bounds=stage.getBoundingClientRect();
+        assert(svg.height>0&&svg.top>=bar.bottom-2&&svg.bottom<=bounds.bottom+2,'Inspection diagram fully fits beneath toolbar and question');
+      };
+      const dragHeight=async dy=>{
+        const handle=frame.querySelector('[data-board-resize]'),r=handle.getBoundingClientRect();
+        pointer(handle,'pointerdown',r.left+4,r.top+4,68);
+        pointer(document,'pointermove',r.left+4,r.top+4+dy,68);
+        pointer(document,'pointerup',r.left+4,r.top+4+dy,68);await tick(100);
+      };
+      const before=object(),beforeTask=JSON.stringify(cap().task);
+      await dragHeight(100);
+      const after=object();
+      assert(after.baseW===before.baseW&&after.scale===before.scale&&after.baseH>before.baseH,'Geometry corner drag grows logical height without scaling controls');
+      assert(JSON.stringify(cap().task)===beforeTask,'Viewport resize preserves challenge givens');
+      verifyFit();
+      const max=frame.querySelector('[data-board-maximise]');max.click();await tick(100);
+      assert(frame.style.getPropertyValue('--gd-board-scale')==='1'&&stage.querySelector('.gd-challenge-banner').getBoundingClientRect().height>0,'Maximised challenge uses actual viewport and retains prompt');
+      verifyFit();
+      max.click();await tick(80);
+      assert(object().baseH===after.baseH&&object().scale===after.scale,'Restore preserves resized geometry widget');
+    }
     doc.querySelector('[data-ag-challenge-mode="classify"]').click();await tick();
     const namedAngle=doc.querySelector('.gd-ag-visual>svg'),namedTask=cap().task,vertexName=namedAngle.querySelector('[data-ag-point-label="A"]');
     assert(vertexName,'Angle challenge names its vertex');
@@ -1155,6 +1180,21 @@ async function run(){
       question().click();assert(doc.querySelector('[data-ag-linked-work-panel] svg')&&!doc.querySelector('[data-ag-linked-drawing]'),'Question diagram restored without scratchpad overlay');
       assert(inputs.every((input,i)=>Number(input.value)===t.parts[i].answer),'Switching working tabs retains entered answers');
       working().click();assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.'&&cap().lab.segments.length===1,'Scratch drawing and written work survive tab changes');
+      // Resize/maximise the real working tab, not the free drawing demo.
+      {
+        const frame=fixture.frame,object=()=>api.objects().find(x=>x.id===fixture.record.id),before=object(),beforeInk=JSON.stringify(cap().lab),handle=frame.querySelector('[data-board-resize]'),r=handle.getBoundingClientRect();
+        pointer(handle,'pointerdown',r.left+4,r.top+4,69);
+        pointer(document,'pointermove',r.left+84,r.top+4,69);
+        pointer(document,'pointerup',r.left+84,r.top+4,69);await tick(100);
+        const after=object();
+        assert(after.baseW>before.baseW&&after.baseH===before.baseH&&after.scale===before.scale,'Linked working tab gains width without scaling challenge controls');
+        assert(JSON.stringify(cap().lab)===beforeInk&&doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.','Working viewport resize preserves exact pupil ink and text');
+        const max=frame.querySelector('[data-board-maximise]');max.click();await tick(100);
+        assert(!frame.classList.contains('is-geometry-board')&&frame.style.getPropertyValue('--gd-board-scale')==='1'&&doc.querySelector('.gd-challenge-banner').getBoundingClientRect().height>0,'Maximised linked drawing retains challenge interface');
+        assert(JSON.stringify(cap().lab)===beforeInk&&working().getAttribute('aria-pressed')==='true','Maximising does not replace working paper or switch tabs');
+        max.click();await tick(80);
+        assert(object().baseW===after.baseW&&JSON.stringify(cap().lab)===beforeInk,'Restoring linked challenge preserves width and drawing');
+      }
       const savedWorking=G.lessonState.capture(id);G.lessonState.restore(id,savedWorking);await tick();
       assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.'&&cap().lab.segments.length===1,'Working survives lesson restore');
       const worksheet=G.publishing.createDocument();worksheet.addCurrent(id,cap());const item=worksheet.list()[0];
@@ -1620,7 +1660,7 @@ async function run(){
         }else if(family==='build-common-external-tangents'||family==='build-common-internal-tangents'){
           const R=t.length*40,r=t.rightLength*40,internal=family==='build-common-internal-tangents',a=internal?R+r:R-r,mid=[(A[0]+B[0])/2,A[1]],nx=a/d(A,B),ny=Math.sqrt(1-nx*nx);
           const exactCircle=(o,rad)=>{select('compass');if(tool('compass-opening').getAttribute('aria-pressed')==='true')tool('compass-opening').click();set('length-graduation',.01);tap(o);snap(false);tap(polar(o,rad+.09,90));snap(true);assert(Math.abs(cap().lab.circles.at(-1).r-rad)<1e-7,'Specified exact compass opening')};
-          exactCircle(A,R);exactCircle(B,r);point(mid);const m=cap().lab.points.find(p=>near(p,mid));assert(m,'Midpoint of circle centres');exactCircle(m,120);exactCircle(A,a);
+          exactCircle(A,R);exactCircle(B,r);point(mid);const m=cap().lab.points.find(p=>near(p,mid));assert(m,'Midpoint of circle centres: '+JSON.stringify({family,mid,points:cap().lab.points,circles:cap().lab.circles,scale:Math.hypot(svg.getScreenCTM().a,svg.getScreenCTM().b)}));exactCircle(m,120);exactCircle(A,a);
           for(const sign of [-1,1]){
             const x=[A[0]+a*nx,A[1]+sign*a*ny],p=[A[0]+R*nx,A[1]+sign*R*ny],q=[B[0]+(internal?-r:r)*nx,B[1]+(internal?-r:r)*sign*ny];
             point([x[0]+.6,x[1]-.6]);const hit=cap().lab.points.find(v=>near(v,x));assert(hit,'Auxiliary tangent contact snaps to exact circle crossing');
