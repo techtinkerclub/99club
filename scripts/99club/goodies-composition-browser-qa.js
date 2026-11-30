@@ -1290,6 +1290,8 @@ async function run(){
         if(type==='build-parallelogram')expected.push('AD = '+cm(t.length),'Angle BAD = '+deg(t.angle));
         if(type==='build-rhombus')expected.push('All four sides = 6 cm','Angle BAD = '+deg(t.angle));
         if(['build-square-diagonal','build-rhombus-diagonals','build-kite-diagonals'].includes(type)){expected.push('CD = '+cm(t.length));if(type==='build-kite-diagonals')expected.push('AM = '+cm(t.offset))}
+        if(type==='build-rectangle-diagonal')expected.push('One side = '+cm(t.rightLength));
+        if(type==='build-parallelogram-diagonals')expected.push('CD = '+cm(t.length),'Acute angle between diagonals = '+deg(t.angle));
         assert(JSON.stringify(m.given)===JSON.stringify(expected)&&m.objective===t.prompt,'Method givens and task prompt agree: '+type);
         if(type==='build-midpoint'||type==='build-bisector')assert(m.title===(type==='build-midpoint'?'Construct the midpoint of AB':'Construct the perpendicular bisector of AB'),'Shared technique has challenge-specific title');
         const verification=model.labCheck(sol,t);
@@ -1750,6 +1752,8 @@ async function run(){
             const targets={};
             for(const [key] of model.INDEPENDENT_METHOD_DIMENSIONS[methodId]||[]){
               if(['AB','AC','BC','AD','CD'].includes(key))targets[key]=d(p[key[0]],p[key[1]])/40;
+              else if(key==='side')targets[key]=d(p.A,p.C)/40;
+              else if(key==='angleDiagonals'){const m=p.A.map((v,i)=>(v+p.B[i])/2),a=angle(p.B,m,p.C);targets[key]=Math.min(a,180-a)}
               else if(key==='AM')targets[key]=d(p.A,p.C.map((v,i)=>(v+p.D[i])/2))/40;
               else if(key==='angleA')targets[key]=angle(p.B,p.A,p.D||p.C);
               else if(key==='angleB')targets[key]=angle(p.A,p.B,p.C);
