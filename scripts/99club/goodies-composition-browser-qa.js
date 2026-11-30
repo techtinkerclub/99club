@@ -1011,7 +1011,7 @@ async function run(){
     const iframe=fixture.frame.querySelector('iframe'),layoutFailures=[],layoutCounts={};
     function viewportSize(w,h){iframe.style.width=w+'px';iframe.style.height=h+'px';}
     function auditLayout(type,size){
-      const stage=doc.getElementById('gd-stage'),visual=stage.querySelector('.gd-ag-visual'),svg=visual?.querySelector('svg'),banner=stage.querySelector('.gd-challenge-banner'),win=doc.defaultView;
+      const stage=doc.getElementById('gd-stage'),visual=stage.querySelector('.gd-ag-visual'),svg=visual?.querySelector('svg.gd-ag-lab-canvas, :scope > svg, [data-ag-linked-work-panel] > svg'),banner=stage.querySelector('.gd-challenge-banner'),win=doc.defaultView;
       const key=size.join('x'),stats=layoutCounts[key]||=( {checked:0,scroll:0} );stats.checked++;
       const fail=message=>layoutFailures.push(type+' @ '+key+': '+message);
       if(!visual||!svg||!banner){fail('Missing challenge content');return}
@@ -1072,6 +1072,21 @@ async function run(){
     console.log('Geometry viewport audit: '+JSON.stringify(layoutCounts));
     assert(!layoutFailures.length,'Geometry viewport audit: '+layoutFailures.slice(0,40).join('; '));
     iframe.style.removeProperty('width');iframe.style.removeProperty('height');
+    // Switch between an already maximised explorer and a linked working tab.
+    // The iframe must never enter the free-drawing full-board mode simply
+    // because the challenge happens to contain a scratch drawing.
+    L.restore(id,initial);await tick();
+    const max=fixture.frame.querySelector('[data-board-maximise]');
+    max.click();await tick(80);
+    const linked=M.generate({type:'linked-isosceles',enrichment:true},rng);
+    const linkedTask=CK.normalise({...linked,geometryMode:linked.mode,mode:'standard',answerMode:'manual',revealed:false,workingView:'working'});
+    L.restore(id,{...initial,model:{...initial.model,workflow:'challenge',task:linkedTask,scope:linkedTask.type,lab:M.labEmpty(true)}});
+    await tick(100);
+    assert(fixture.frame.classList.contains('is-geometry-teaching-max')&&!fixture.frame.classList.contains('is-geometry-board'),'Switching maximised geometry into linked working mode retains responsive challenge frame');
+    assert(doc.querySelector('.gd-challenge-banner')?.getBoundingClientRect().height>0&&doc.querySelector('[data-ag-linked-drawing] [data-ag-free-workspace]'),'Maximised linked challenge retains prompt and drawing');
+    L.restore(id,initial);await tick(80);
+    assert(!fixture.frame.classList.contains('is-geometry-teaching-max')||doc.querySelector('#gd-stage > .gd-ag-shape-reference'),'Leaving a maximised challenge restores the explorer layout');
+    max.click();await tick();
     api.remove(fixture.record.id);
   }
   // User-reported semicircle construction: visible names differ from
