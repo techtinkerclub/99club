@@ -29,6 +29,43 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(["linked-straight-right","linked-vertical-quadrilateral","linked-linear-gaps","linked-cut-square","linked-nested-squares","linked-square-arrangement","linked-isosceles-two-cases"].includes(id)){
+    const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(x=>x.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
+    const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
+    let expected;
+    if(id==='linked-straight-right'){
+      assert(near(angle(p[0],p[1],p[2]),180)&&near(angle(p[2],p[1],p[3]),90)&&near(angle(p[2],p[1],p[4]),t.angle),'Straight/right givens');
+      expected=[angle(p[3],p[1],p[4]),angle(p[0],p[1],p[4])];
+    }else if(id==='linked-vertical-quadrilateral'){
+      assert(near(angle(p[3],p[0],p[1]),90)&&near(angle(p[0],p[1],p[2]),90),'Two right angles');
+      const C=p[2],ext=q=>C.map((v,i)=>2*v-q[i]);
+      assert(near(angle(ext(p[1]),C,ext(p[3])),t.angle),'External opposite given matches the figure');
+      expected=[angle(p[1],C,p[3]),angle(C,p[3],p[0])];
+    }else if(id==='linked-linear-gaps'){
+      assert(m.blocks.length===t.n&&m.blocks.every(q=>near(dist(q[0],q[1]),t.width)),'Identical blocks');
+      const gaps=m.blocks.slice(1).map((q,i)=>dist(m.blocks[i][1],q[0])),total=dist(p[0],p[1]);
+      assert(gaps.every(g=>near(g,gaps[0]))&&near(total,t.n*t.width+gaps.reduce((a,b)=>a+b,0)),'All gaps equal and fill span');
+      expected=[m.blocks.reduce((a,q)=>a+dist(q[0],q[1]),0),gaps[0]];
+    }else if(id==='linked-cut-square'){
+      const w=dist(p[0],p[1]);assert(p.every((q,i)=>near(dist(q,p[(i+1)%4]),w)),'Original square');
+      const a=p[0].map((v,i)=>(v+p[3][i])/2),b=p[1].map((v,i)=>(v+p[2][i])/2),q=[p[0],p[1],b,a];
+      assert(near(M.polygonArea(q),M.polygonArea(p)/2),'Cut halves area');expected=[w,q.reduce((a,v,i)=>a+dist(v,q[(i+1)%4]),0)];
+    }else if(id==='linked-nested-squares'){
+      const w=dist(p[0],p[1]),l=dist(m.hole[0],m.hole[1]);
+      assert(near(w/l,t.factor)&&m.hole.every(q=>q[0]>0&&q[0]<w&&q[1]<0&&q[1]>-w),'Nested square and ratio');
+      expected=[l,M.polygonArea(p)-M.polygonArea(m.hole)];
+    }else if(id==='linked-square-arrangement'){
+      assert(m.pieces.every(q=>q.every((v,i)=>near(dist(v,q[(i+1)%4]),dist(q[0],q[1])))),'Three genuine squares');
+      assert(near(m.pieces.reduce((a,q)=>a+M.polygonArea(q),0),M.polygonArea(p)),'Pieces exactly cover outer shape');
+      expected=[dist(m.pieces[1][0],m.pieces[1][1]),M.polygonArea(p)];
+    }else{
+      const [a,b]=m.pieces,perimeter=q=>q.reduce((sum,v,i)=>sum+dist(v,q[(i+1)%3]),0);
+      assert(near(dist(a[0],a[1]),t.length)&&near(dist(b[0],b[2]),t.length)&&near(perimeter(a),perimeter(b))&&M.polygonArea(a)>0&&M.polygonArea(b)>0,'Two distinct valid isosceles cases');
+      assert(!near(dist(a[0],a[1]),dist(b[0],b[1]))&&near(dist(a[0],a[2]),dist(a[1],a[2]))&&near(dist(b[0],b[2]),dist(b[1],b[2])),'Both isosceles solutions have different bases');
+      expected=[dist(a[0],a[2]),dist(b[0],b[1])];
+    }
+    assert(ans.length===expected.length&&ans.every((x,i)=>near(x,expected[i])),'Independent figure verifies answers: '+id);
+  }
   if(["linked-rectangle-diagonal-angles","linked-right-triangle-exterior","linked-circle-fraction-angle","linked-tiled-rectangle","linked-packed-circles","linked-isosceles-perimeter-ratio"].includes(id)){
     const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(x=>x.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
     const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};

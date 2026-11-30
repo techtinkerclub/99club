@@ -125,3 +125,13 @@ Initial totals: 42 partial, 14 direct candidate, 32 gap candidate, 5 cross-widge
 - `tiles-large-rectangle` → `linked-tiled-rectangle` (Tiled rectangle: dimensions, area and perimeter, advisory Y6). New authored variants based on the extracted problem structure; original diagram/mark scheme inspection and classroom acceptance remain pending.
 - `circle-packing-diameter` → `linked-packed-circles` (Packed circles: missing diameter, advisory Y6). New authored variants based on the extracted problem structure; original diagram/mark scheme inspection and classroom acceptance remain pending.
 - `isosceles-side-ratio` → `linked-isosceles-perimeter-ratio` (Isosceles triangle: sides from perimeter and ratio, advisory Y6). New authored variants based on the extracted problem structure; original diagram/mark scheme inspection and classroom acceptance remain pending.
+
+## Implementation batch 3 — new generated candidates
+
+- `straight-plus-right` → `linked-straight-right` (Straight line with a right angle, advisory Y5). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
+- `vertical-angle-quad` → `linked-vertical-quadrilateral` (Vertically opposite angles and quadrilateral sum, advisory Y6). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
+- `linear-gap` → `linked-linear-gaps` (Equal gaps between objects, advisory Y6). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
+- `cut-square-perimeter` → `linked-cut-square` (Cut a square in half: new perimeter, advisory Y5). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
+- `shaded-square-subtraction` → `linked-nested-squares` (Nested squares: shaded area, advisory Y6). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
+- `square-arrangement-length` → `linked-square-arrangement` (Squares in a row: missing side and length, advisory Y6). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
+- `isosceles-perimeter-ambiguous` → `linked-isosceles-two-cases` (Isosceles perimeter: two possible triangles, advisory Y6). Authored source-structure variants; source diagram and mark-scheme fidelity and classroom acceptance still pending.
