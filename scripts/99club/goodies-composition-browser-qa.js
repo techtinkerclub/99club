@@ -1102,8 +1102,10 @@ async function run(){
     await tick(100);
     assert(fixture.frame.classList.contains('is-geometry-teaching-max')&&!fixture.frame.classList.contains('is-geometry-board'),'Switching maximised geometry into linked working mode retains responsive challenge frame');
     assert(doc.querySelector('.gd-challenge-banner')?.getBoundingClientRect().height>0&&doc.querySelector('[data-ag-linked-drawing] [data-ag-free-workspace]'),'Maximised linked challenge retains prompt and drawing');
-    L.restore(id,initial);await tick(80);
-    assert(!fixture.frame.classList.contains('is-geometry-teaching-max')||doc.querySelector('#gd-stage > .gd-ag-shape-reference'),'Leaving a maximised challenge restores the explorer layout');
+    L.restore(id,initial);
+    const restoredFrame=()=>!fixture.frame.classList.contains('is-geometry-teaching-max')||!!doc.querySelector('#gd-stage > .gd-ag-shape-reference');
+    for(let i=0;i<20&&!restoredFrame();i++)await tick(25);
+    assert(restoredFrame(),'Leaving a maximised challenge restores the explorer layout: '+fixture.frame.className+'; mode='+L.capture(id).model.demo.mode+'; challenge='+!!doc.querySelector('.gd-challenge-banner'));
     max.click();await tick();
     api.remove(fixture.record.id);
   }
