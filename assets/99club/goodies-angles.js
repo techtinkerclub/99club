@@ -1550,6 +1550,37 @@ function generate(s={},rng=Math.random){
    const practice=labPracticeCheck(s,target),precision=labPrecisionCheck(s,target);
    return {...practice,precise:precision.correct,precisionReady:precision.ready,precisionChecks:precision.checks};
  }
+ // Readiness is about the presence of required objects, not whether the
+ // construction is correct. Never show target coordinates or calculated answers.
+ function labReadiness(s,target,result=labCheck(s,target)){
+   const type=target.type,points=s.points||[],segments=s.segments||[],circles=s.circles||[],given=s.givenCount||2,linked=(i,j)=>segments.some(e=>e.includes(i)&&e.includes(j)),extra=points.length-given;
+   if(result.ready&&result.precisionReady)return {ready:true,message:'Drawing ready to check.'};
+   if(type==='build-midpoint')return {ready:false,message:'Mark the midpoint on AB using the Point tool.'};
+   if(type==='build-circle')return {ready:false,message:'Draw a complete circle using the Compass tool.'};
+   if(['shape-build','build-right','build-sss','build-equilateral','build-asa','build-hypotenuse','build-semicircle'].includes(type)){
+     if(extra<=0)return {ready:false,message:'Mark the third vertex or draw the first new side.'};
+     const candidates=points.map((_,i)=>i).slice(given),a=candidates.filter(i=>linked(0,i)),b=candidates.filter(i=>linked(1,i));
+     if(a.length&&b.length&&!a.some(i=>b.includes(i)))return {ready:false,message:'The two new sides end at different points. Join both given vertices to the same third vertex.'};
+     if(a.length&&!b.length)return {ready:false,message:'Join B to the same third vertex.'};
+     if(b.length&&!a.length)return {ready:false,message:'Join A to the same third vertex.'};
+     if(!a.length&&!b.length)return {ready:false,message:'Use the ruler to join the third vertex to A and B.'};
+   }
+   if(type==='build-perpendicular')return {ready:false,message:'Draw the required segment from A.'};
+   if(type==='build-bisector')return {ready:false,message:'Draw the straight bisector, not just compass arcs.'};
+   if(type==='build-thirds')return {ready:false,message:'Mark both division points on AB.'};
+   if(type==='build-golden-section')return {ready:false,message:'Mark the division point on AB.'};
+   if(['build-rectangle','build-square','build-rhombus','build-parallelogram','build-isosceles-trapezium','build-offset-trapezium'].includes(type)||diagonalChallenge(type))return {ready:false,message:'Complete all required sides with shared corner points'+(diagonalChallenge(type)?' and draw the specified diagonal.':'.')};
+   if(type==='build-angle-bisector')return {ready:false,message:'Draw the given angle arm and the bisecting segment.'};
+   if(type==='build-circle-chord-radius')return {ready:false,message:'Mark a centre and draw the required complete circle.'};
+   if(type==='build-copy-angle')return {ready:false,message:'Draw the new angle arm at B.'};
+   if(type==='build-find-circle-centre')return {ready:false,message:'Mark the centre and complete the required chord construction.'};
+   if(locusChallenge(type))return {ready:false,message:'Mark both required intersection points and complete the circle construction.'};
+   if(centreChallenge(type))return {ready:false,message:'Complete the triangle and mark the required centre.'};
+   if(inscribedSides(type))return {ready:false,message:'Draw the required circle and close the polygon with shared vertices.'};
+   if(type==='build-tangent'||type==='build-external-tangents'||commonTangentChallenge(type))return {ready:false,message:'Complete the circle and required tangent segments.'};
+   if(externalPointChallenge(type))return {ready:false,message:'Draw the required straight segment or ray through P.'};
+   return {ready:false,message:'Complete the points and objects requested in the question.'};
+ }
  function labSolution(d){
   const st=labEmpty(false,d),A=st.points[0],B=st.points[1];
   if(diagonalChallenge(d.type)){const p=diagonalVertices(A,B,d);st.points.push(...p);st.segments.push([0,2],[2,1],[1,3],[3,0],[2,3]);return st}
@@ -2450,7 +2481,7 @@ function generate(s={},rng=Math.random){
    }finally{n.at=p.slice()}
    return true;
  }
- const model={basicAreaProgress,basicAreaGraphic,measurementEnrichment,transformationInvestigation,shapeMeasureProgress,shapeMeasureModel,shapeMeasureGraphic,shapeMeasureNote,shapeReferenceGraphic,linkedGeometry,basicAreaModel,geometryReasoning,reasoningDrawingTask,reasoningDrawingCheck,GEOMETRY_REASONING,areaComparison,pythagorasProof,polygonFormulaProof,circleTheoremModel,circleTheoremMove,triangleFamilyModel,triangleFamilyExample,quadrilateralFamilyModel,reflectionInvestigation,rotationInvestigation,shapeAreaProof,shapeTeachingReference,shapeSymmetry,transversalModel,protractorReading,utensilAlignment,squareGeometry,isLabArc,labArcContains,labCircleExtents,labContentBounds,locusFitBounds,customBounds,fitGeometryBounds,INDEPENDENT_METHOD_DIMENSIONS,INDEPENDENT_METHOD_ROLES,independentConstructionCheck,challengeConstructionMethod,CONSTRUCTION_METHODS_BY_TASK,loadConstructionLibrary,constructionFrame,constructionMethodGraphic,CUSTOM_OPERATIONS,customInitial,customName,customResolve,customAppend,customMove,customLineCircle,tangentContacts,circleContacts,LOCUS_PRESETS,LOCUS_PARAMETERS,locusParameters,locusPreset,labNotation,labLineMarks,labSetLineMark,labAngleAnnotation,labSameAngle,labAngleArms,labAngleSectors,labAnglePair,labSectorMark,labSectorPreview,labDimensionText,labRulerTargets,labIndependentDimensions,labSquareBaseReferences,labSquareComparison,labParallelMarkPlan,labSquareSlideSnap,labMeasurementTarget,labApplyMeasurement,labAngleText,labProtractorDirection,labAngleGraphics,labAnnotationPlan,boxesOverlap,labelBox,labFaces,labFaceAt,labRegionShapes,labMarks,labRayAngle,labRayDefinition,labAbsoluteRay,labDirectRay,labReferenceArm,labRelativeRay,labDetachReferences,labStraightEnds,rayEnd,labLabel,labPointText,labConstruction,labVisible,labStyleKey,labOutside,workspaceSize,workspaceState,workspaceFits,datumState,datumCoordinates,datumPoint,datumSnap,datumDirection,datumGridStart,datumGraphic,locusInitial,locusProject,locusPoints,locusTraceMove,traceParts,traceAdd,traceToggle,shapeGeometry,freeTrianglePoints,triangleComparison,triangleComparisonResult,triangleCriterion,TRIANGLE_CRITERIA,triangleInequality,inequalitySettings,triangleProperties,triangleCentres,eulerLineModel,quadrilateralProperties,freeQuadrilateralPoints,circleInvestigation,circleInvestigationMove,CIRCLE_VIEWS,polygonProperties,freePolygonPoints,polygonInvestigationExamples,polygonInvestigationTurns,QUAD_REASONING,quadReasoningPoints,angleVertexPlacement,labelCorners,dimensionPlacement,labelIntersectsLine,angleLabelPlacement,validRegion,polygonArea,vertexLabel,labEmpty,labSnap,labIntersections,labIntersectionSettings,labNewIntersections,labCheck,labSolution,labTypes,MODES,LEVELS,YEARS,FAMILIES,settings,types,challengeGroups,generate,polar,classify,polyInterior,polyExterior,trianglePoints};
+ const model={basicAreaProgress,basicAreaGraphic,measurementEnrichment,transformationInvestigation,shapeMeasureProgress,shapeMeasureModel,shapeMeasureGraphic,shapeMeasureNote,shapeReferenceGraphic,linkedGeometry,basicAreaModel,geometryReasoning,reasoningDrawingTask,reasoningDrawingCheck,GEOMETRY_REASONING,areaComparison,pythagorasProof,polygonFormulaProof,circleTheoremModel,circleTheoremMove,triangleFamilyModel,triangleFamilyExample,quadrilateralFamilyModel,reflectionInvestigation,rotationInvestigation,shapeAreaProof,shapeTeachingReference,shapeSymmetry,transversalModel,protractorReading,utensilAlignment,squareGeometry,isLabArc,labArcContains,labCircleExtents,labContentBounds,locusFitBounds,customBounds,fitGeometryBounds,INDEPENDENT_METHOD_DIMENSIONS,INDEPENDENT_METHOD_ROLES,independentConstructionCheck,challengeConstructionMethod,CONSTRUCTION_METHODS_BY_TASK,loadConstructionLibrary,constructionFrame,constructionMethodGraphic,CUSTOM_OPERATIONS,customInitial,customName,customResolve,customAppend,customMove,customLineCircle,tangentContacts,circleContacts,LOCUS_PRESETS,LOCUS_PARAMETERS,locusParameters,locusPreset,labNotation,labLineMarks,labSetLineMark,labAngleAnnotation,labSameAngle,labAngleArms,labAngleSectors,labAnglePair,labSectorMark,labSectorPreview,labDimensionText,labRulerTargets,labIndependentDimensions,labSquareBaseReferences,labSquareComparison,labParallelMarkPlan,labSquareSlideSnap,labMeasurementTarget,labApplyMeasurement,labAngleText,labProtractorDirection,labAngleGraphics,labAnnotationPlan,boxesOverlap,labelBox,labFaces,labFaceAt,labRegionShapes,labMarks,labRayAngle,labRayDefinition,labAbsoluteRay,labDirectRay,labReferenceArm,labRelativeRay,labDetachReferences,labStraightEnds,rayEnd,labLabel,labPointText,labConstruction,labVisible,labStyleKey,labOutside,workspaceSize,workspaceState,workspaceFits,datumState,datumCoordinates,datumPoint,datumSnap,datumDirection,datumGridStart,datumGraphic,locusInitial,locusProject,locusPoints,locusTraceMove,traceParts,traceAdd,traceToggle,shapeGeometry,freeTrianglePoints,triangleComparison,triangleComparisonResult,triangleCriterion,TRIANGLE_CRITERIA,triangleInequality,inequalitySettings,triangleProperties,triangleCentres,eulerLineModel,quadrilateralProperties,freeQuadrilateralPoints,circleInvestigation,circleInvestigationMove,CIRCLE_VIEWS,polygonProperties,freePolygonPoints,polygonInvestigationExamples,polygonInvestigationTurns,QUAD_REASONING,quadReasoningPoints,angleVertexPlacement,labelCorners,dimensionPlacement,labelIntersectsLine,angleLabelPlacement,validRegion,polygonArea,vertexLabel,labEmpty,labSnap,labIntersections,labIntersectionSettings,labNewIntersections,labCheck,labReadiness,labSolution,labTypes,MODES,LEVELS,YEARS,FAMILIES,settings,types,challengeGroups,generate,polar,classify,polyInterior,polyExterior,trianglePoints};
 if(typeof module==='object'&&module.exports){module.exports=model;return}
 const G=root.TT99Goodies;if(!G)return;G.angles=model;
 const {q,qa,esc,field,btn,setPanels}=G,CK=G.challengeKit;
@@ -2462,7 +2493,7 @@ const {q,qa,esc,field,btn,setPanels}=G,CK=G.challengeKit;
      const result=()=>labCheck(getLab()||labEmpty(false,task),task);
      return CK.pupilSpec('model',{
        hint:draw?'Drag the orange arm to the correct graduation, then check.':'Use the geometry tools to complete the construction, then check.',
-       ready:()=>build?result().ready:Number.isFinite(getAttempt()),
+       ready:()=>build?labReadiness(getLab()||labEmpty(false,task),task,result()).ready:Number.isFinite(getAttempt()),
        check:()=>build?result().correct:Number.isFinite(getAttempt())&&Math.abs(getAttempt()-task.angle)<=1
      });
    }
@@ -5260,7 +5291,7 @@ G.anglesTool=function(){
   function endDrag(e){if(!drag||e.pointerId!==drag.id)return;drag=null;try{if(box.hasPointerCapture(e.pointerId))box.releasePointerCapture(e.pointerId)}catch(_){}}
   box.addEventListener('pointerup',endDrag);box.addEventListener('pointercancel',endDrag);box.addEventListener('lostpointercapture',endDrag);
   function setAngle(v){attempt=Math.max(0,Math.min(task?.type==='draw-reflex'?360:180,Math.round(v)));drawSvg();const el=q('#ag-attempt',host);if(el)el.textContent=draw?'Arm positioned':attempt+'°';CK.refreshModelPupil(task)}
-  if(build&&!task.revealed){box.style.maxWidth='1200px';mountLab(box,lab,v=>{lab=v;CK.refreshModelPupil(task)},{task,publishMethod})}else if(!task&&demo.mode==='loci'){box.style.maxWidth='none';mountLoci(box,locusState,v=>{locusState=v})}else if(!task&&demo.mode==='free-explore'){box.style.maxWidth='none';mountLab(box,motionLab,v=>{motionLab=v},{free:true,motion:true,publishMethod})}else if(!task&&demo.mode==='construct'){box.style.maxWidth='none';mountLab(box,freeLab,v=>{freeLab=v},{free:true,publishMethod})}else drawSvg();
+  if(build&&!task.revealed){box.style.maxWidth='1200px';const check=host.querySelector('[data-gd-pupil-check]'),status=document.createElement('span');status.dataset.agConstructionReadiness='1';status.setAttribute('role','status');status.style.cssText='display:inline-block;font-size:12px;color:#52676b;margin-inline-start:8px';check?.insertAdjacentElement('afterend',status);const sync=()=>{const r=labReadiness(lab||labEmpty(false,task),task);if(status.textContent!==r.message)status.textContent=r.message;status.dataset.ready=String(r.ready)};mountLab(box,lab,v=>{lab=v;CK.refreshModelPupil(task);sync()},{task,publishMethod});sync()}else if(!task&&demo.mode==='loci'){box.style.maxWidth='none';mountLoci(box,locusState,v=>{locusState=v})}else if(!task&&demo.mode==='free-explore'){box.style.maxWidth='none';mountLab(box,motionLab,v=>{motionLab=v},{free:true,motion:true,publishMethod})}else if(!task&&demo.mode==='construct'){box.style.maxWidth='none';mountLab(box,freeLab,v=>{freeLab=v},{free:true,publishMethod})}else drawSvg();
 
   if(task)bindTaskActions();
   else {
