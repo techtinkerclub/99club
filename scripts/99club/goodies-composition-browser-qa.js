@@ -4325,6 +4325,19 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
         if(given){const q=i=>'[data-ag-area-comparison-'+given+'="'+i+'"]';assert(pupil.querySelector(q(0)).textContent===pupil.querySelector(q(1)).textContent&&!pupil.querySelector(q(1)).textContent.includes('?'),'Both shapes explicitly display the shared given measurement: '+type);assert(pupil.querySelector('[data-ag-area-comparison-height-label="1"]').textContent==='h = ?','Intermediate height stays unknown');}
         else assert(!pupil.querySelector('[data-ag-area-comparison-perimeter]'),'Triangle area challenge omits irrelevant perimeter figures');
       }
+      // Whole-shape givens must be repeated consistently on the diagram,
+      // but never substitute the missing answer with a solved dimension.
+      for(const type of ['linked-rectangle-perimeter','linked-frame-area','linked-joined-squares','linked-square-circle','linked-trapezium-area','linked-parallelogram-angles']){
+        for(let i=0;i<12;i++){
+          const task=M.generate({type,enrichment:true},()=> (i+.5)/12),item=P.record(id,'challenge',task),pupil=P.renderItem(item,false),teacher=P.renderItem(item,true),p=pupil.querySelector('[data-ag-linked-given]'),k=teacher.querySelector('[data-ag-linked-given]');
+          assert(p&&k&&p.textContent===k.textContent&&!p.textContent.includes('?'),'Given caption consistent on pupil and teacher: '+type);
+          const expected=type==='linked-rectangle-perimeter'?2*(task.width+task.height):type==='linked-frame-area'?task.length:type==='linked-joined-squares'||type==='linked-square-circle'?4*task.width:type==='linked-trapezium-area'?(task.width-task.offset)*task.height:task.angle;
+          assert(p.textContent.includes(String(expected)),'Given caption agrees with generated task: '+type);
+          assert(!pupil.querySelector('[data-ag-linked-answer]'),'Pupil caption does not reveal worked answers: '+type);
+        }
+      }
+      const axes=M.generate({type:'linked-axes-complement'},()=>.5),axesPaper=P.renderItem(P.record(id,'challenge',axes),false);
+      assert(!axes.prompt.includes('x-axis')&&![...axesPaper.querySelectorAll('text')].some(n=>/^[xy]-axis$/.test(n.textContent)),'Unknown angles x/y are distinct from coordinate axes');
       const reasoningRows=[...M.GEOMETRY_REASONING,...M.QUAD_REASONING];
       for(const row of reasoningRows){
         const m=M.geometryReasoning(row.id),truth=m.examples.map(ex=>ex.truth);

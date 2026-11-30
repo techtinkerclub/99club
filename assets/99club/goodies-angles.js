@@ -2083,7 +2083,7 @@ function generate(s={},rng=Math.random){
    const part=(label,answer,unit)=>({label,answer,unit});
    if(d.type==='linked-axes-complement'){
      const g=d.angle,a=90-g,O=[0,0],points=[exactPolar(...O,1,0),exactPolar(...O,1,90),exactPolar(...O,1,180),exactPolar(...O,1,270),exactPolar(...O,1,a),exactPolar(...O,1,a+180)];
-     return {points,origin:O,parts:[part('a) x',a,'°'),part('b) y',a,'°')],prompt:'The horizontal x-axis and vertical y-axis are perpendicular. The sloping line makes an angle of '+g+'° with the positive y-axis. Find the marked angles x and y. Give a reason for each.',note:'The axes meet at right angles, so x = 90° − '+g+'° = '+a+'°. Vertically opposite angles are equal, so y = '+a+'°.'};
+     return {points,origin:O,parts:[part('a) x',a,'°'),part('b) y',a,'°')],prompt:'The horizontal and vertical lines are perpendicular. The sloping line makes an angle of '+g+'° with the upward vertical ray. Find the marked angles x and y. Give a reason for each.',note:'The axes meet at right angles, so x = 90° − '+g+'° = '+a+'°. Vertically opposite angles are equal, so y = '+a+'°.'};
    }
    if(d.type==='linked-right-isosceles-exterior'){
      const g=d.linkedApex,a=(180-g)/2,b=180-a;
@@ -2157,7 +2157,7 @@ function generate(s={},rng=Math.random){
    }
    if(d.type==='linked-parallelogram-angles'){
      const a=d.angle,b=d.rightAngle,x=180-a,y=a-b,z=b,pts=trianglePoints(b,x,0,0,6),fourth=labSub(pts[2],pts[1]);
-     return {points:[...pts,fourth],parts:[part('a) ∠ABC',x,'°'),part('b) ∠BCA',y,'°'),part('c) ∠ACD',z,'°')],prompt:'ABCD is a parallelogram with diagonal AC. Angle DAB = '+a+'° and angle BAC = '+b+'°. Find (a) angle ABC, (b) angle BCA and (c) angle ACD. Give a geometric reason for each answer.',note:'Adjacent angles in a parallelogram sum to 180°: ABC = 180° − '+a+'° = '+x+'°. The angles in triangle ABC sum to 180°: BCA = 180° − '+x+'° − '+b+'° = '+y+'°. AB is parallel to CD, so alternate angles BAC and ACD are equal: ACD = '+z+'°.'};
+     return {points:[...pts,fourth],parts:[part('a) ∠ABC',x,'°'),part('b) ∠BCA',y,'°'),part('c) ∠ACD',z,'°')],prompt:'ABCD is a parallelogram with diagonal AC. Angle DAB = '+a+'° and angle BAC = '+b+'°. Find (a) x = angle ABC, (b) y = angle BCA and (c) z = angle ACD. Give a geometric reason for each answer.',note:'Adjacent angles in a parallelogram sum to 180°: ABC = 180° − '+a+'° = '+x+'°. The angles in triangle ABC sum to 180°: BCA = 180° − '+x+'° − '+b+'° = '+y+'°. AB is parallel to CD, so alternate angles BAC and ACD are equal: ACD = '+z+'°.'};
    }
    const a=d.baseLength,b=d.length,c=Math.hypot(a,b),P=a+b+c,A=a*b/2;
    return {points:[[0,0],[a,0],[0,-b]],parts:[part('a) x',c,'cm'),part('b) Perimeter',P,'cm'),part('c) Area',A,'cm²')],prompt:'Find (a) the hypotenuse x in cm, (b) the perimeter in cm and (c) the area in cm² of this right-angled triangle. Show your working.',note:'Pythagoras: x² = '+a+'² + '+b+'² = '+(a*a+b*b)+', so x = '+c+' cm. Perimeter = '+a+' + '+b+' + '+c+' = '+P+' cm. Area = ½ × '+a+' × '+b+' = '+A+' cm².'};
@@ -3098,12 +3098,16 @@ function diagramRaw(d,teacher=false,options={}){
  }
  if(mode==='polygon'&&type.startsWith('linked-')){
    const m=linkedGeometry(d),pts=fit(m.points),edges=pts.map((p,i)=>[p,pts[(i+1)%pts.length]]),val=i=>teacher?m.parts[i].answer+m.parts[i].unit:['x','y','z'][i],dim=(i,label,outside)=>dimension(pts[i],pts[(i+1)%pts.length],label,{outside,lines:edges,size:17,offset:25});
+   // Put whole-shape givens in a separate caption above the figure, rather
+   // than crowding short edges or introducing unasked-for unknown labels.
+   const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
    if(type==='linked-axes-complement'){
      const p=[400,220],a=90-d.angle;
      line([180,220],[620,220],ink,2.5);line([400,430],[400,30],ink,2.5);
      line([620,220],[608,213],ink,2.5);line([620,220],[608,227],ink,2.5);line([400,30],[393,42],ink,2.5);line([400,30],[407,42],ink,2.5);
      line(exactPolar(...p,184,a),exactPolar(...p,184,a+180),teal,3);
-     text(636,244,'x-axis',17);text(433,25,'y-axis',17);
+     // The two unknown angles are x and y, not coordinate axes.
+     labelArc(...p,24,90,90,null);
      labelArc(...p,40,a,d.angle,d.angle+'°');labelArc(...p,52,0,a,teacher?m.parts[0].answer+'°':'x');labelArc(...p,42,180,a,teacher?m.parts[1].answer+'°':'y');
      return frame(155,0,530,450);
    }
@@ -3178,20 +3182,20 @@ function diagramRaw(d,teacher=false,options={}){
      add('circle',{cx:o[0],cy:o[1],r,fill:'#fff',stroke:ink,'stroke-width':2.5,'data-ag-inscribed-circle':'1'});
      const q=[o[0]+r,o[1]];line(o,q,teal,2,{'stroke-dasharray':'5 4'});circle(o,3,ink);
      dimension(o,q,teacher?d.length+' cm':'r',{lines:[...edges,[o,q]],offset:22,outside:[o[0],o[1]-70]});
-     dim(0,teacher?d.width+' cm':'x',[400,440]);
-     const bottom=Math.max(...pts.map(p=>p[1]))+75;
+     dim(0,teacher?d.width+' cm':'?',[400,440]);
+     const caption=given('Square perimeter = '+4*d.width+' cm'),bottom=Math.max(...pts.map(p=>p[1]))+75;
      if(teacher)text(400,bottom,'Shaded area = '+m.parts[2].answer.toFixed(2)+' cm²',20,{'data-ag-linked-answer':'1'});
-     return polygonFrame(teacher?[...pts,[400,bottom]]:pts,85);
+     return polygonFrame(teacher?[...pts,caption,[400,bottom]]:[...pts,caption],85);
    }
    if(type==='linked-joined-squares'){
      const shared=labAt(pts[0],labSub(pts[1],pts[0]),d.width/(d.width+d.length));
      polygon(pts);line(shared,pts[3],teal,2.5);
      const smaller=[shared,pts[1],pts[2],pts[3]],larger=[pts[0],shared,pts[4],pts[5]];
      corner(smaller,1,null);corner(larger,3,null);
-     dimension(pts[3],pts[2],teacher?d.length+' cm':'x',{lines:[...edges,[shared,pts[3]]],outside:[pts[2][0],pts[2][1]-100],offset:25});
-     const bottom=Math.max(...pts.map(p=>p[1]))+70;
+     dimension(pts[3],pts[2],teacher?d.length+' cm':'?',{lines:[...edges,[shared,pts[3]]],outside:[pts[2][0],pts[2][1]-100],offset:25});
+     const caption=given('Larger square perimeter = '+4*d.width+' cm'),bottom=Math.max(...pts.map(p=>p[1]))+70;
      if(teacher){text(400,bottom,'Combined area = '+m.parts[1].answer+' cm²',20,{'data-ag-linked-answer':'1'});text(400,bottom+32,'Outer perimeter = '+m.parts[2].answer+' cm',20,{'data-ag-linked-answer':'1'})}
-     return polygonFrame(teacher?[...pts,[400,bottom+32]]:pts,85);
+     return polygonFrame(teacher?[...pts,caption,[400,bottom+32]]:[...pts,caption],85);
    }
    if(type==='linked-rhombus-diagonals'){
      polygon(pts);const o=labAt(pts[0],labSub(pts[2],pts[0]),.5);
@@ -3213,23 +3217,24 @@ function diagramRaw(d,teacher=false,options={}){
      const allEdges=[...edges,...inner.map((p,i)=>[p,inner[(i+1)%4]])];
      dimension(a,b,d.width+' cm',{outside:[400,440],lines:allEdges,size:17,offset:25});
      dimension(e,a,d.height+' cm',{outside:[0,210],lines:allEdges,size:17,offset:25});
+     const caption=given('Uniform border width = '+d.length+' cm');
      if(teacher)text(400,Math.max(...pts.map(p=>p[1]))+65,'Border area = '+m.parts[2].answer+' cm²',20,{'data-ag-linked-answer':'1'});
-     return polygonFrame(teacher?[...pts,[400,Math.max(...pts.map(p=>p[1]))+65]]:pts,82);
+     return polygonFrame(teacher?[...pts,caption,[400,Math.max(...pts.map(p=>p[1]))+65]]:[...pts,caption],82);
    }
    polygon(pts);
    if(type==='linked-rectangle-perimeter'){
      line(pts[0],pts[2],teal,2.5);corner(pts,1,null);
-     dim(0,teacher?d.width+' cm':'x',[400,440]);dim(1,d.height+' cm',[760,210]);
-     const bottom=Math.max(...pts.map(p=>p[1]))+70;
+     dim(0,teacher?d.width+' cm':'AB = ?',[400,440]);dim(1,d.height+' cm',[760,210]);
+     const caption=given('Rectangle perimeter = '+2*(d.width+d.height)+' cm'),bottom=Math.max(...pts.map(p=>p[1]))+70;
      if(teacher){text(400,bottom,'Rectangle area = '+m.parts[1].answer+' cm²',20,{'data-ag-linked-answer':'1'});text(400,bottom+32,'Triangle ABC area = '+m.parts[2].answer+' cm²',20,{'data-ag-linked-answer':'1'})}
-     return polygonFrame(teacher?[...pts,[400,bottom+32]]:pts,82);
+     return polygonFrame(teacher?[...pts,caption,[400,bottom+32]]:[...pts,caption],82);
    }
    if(type==='linked-trapezium-area'){
      for(const i of [2,3]){const p=pts[i],foot=[p[0],pts[0][1]];line(p,foot,teal,2,{'stroke-dasharray':'6 4'});labelArc(...foot,19,0,90,null)}
-     dim(0,d.width+' cm',[400,440]);dim(2,teacher?m.parts[0].answer+' cm':'x',[400,0]);dim(1,d.length+' cm',[760,210]);dim(3,d.length+' cm',[0,210]);
-     const bottom=Math.max(...pts.map(p=>p[1]))+70;
+     dim(0,d.width+' cm',[400,440]);dim(2,teacher?m.parts[0].answer+' cm':'?',[400,0]);dim(1,d.length+' cm',[760,210]);dim(3,d.length+' cm',[0,210]);
+     const caption=given('Area = '+(d.width-d.offset)*d.height+' cm² · Height = '+d.height+' cm'),bottom=Math.max(...pts.map(p=>p[1]))+70;
      if(teacher){text(400,bottom,'Perimeter = '+m.parts[1].answer+' cm',20,{'data-ag-linked-answer':'1'});text(400,bottom+32,'One end triangle area = '+m.parts[2].answer+' cm²',20,{'data-ag-linked-answer':'1'})}
-     return polygonFrame(teacher?[...pts,[400,bottom+32]]:pts,82);
+     return polygonFrame(teacher?[...pts,caption,[400,bottom+32]]:[...pts,caption],82);
    }
    if(type==='linked-parallelogram-angles'){
      line(pts[0],pts[2],teal,3);
@@ -3238,7 +3243,8 @@ function diagramRaw(d,teacher=false,options={}){
      const p=pts[2],start=labAngle(p,pts[0]),end=labAngle(p,pts[3]),sweep=mod(end-start);
      labelArc(...p,62,sweep<=180?start:end,Math.min(sweep,360-sweep),val(2),{labelRadius:90});
      corner([pts[0],pts[1],pts[2]],0,d.rightAngle+'°');
-     return polygonFrame(pts,100);
+     const caption=given('Angle DAB = '+d.angle+'°');
+     return polygonFrame([...pts,caption],100);
    }
    if(type==='linked-isosceles'){
      for(const i of [0,1]){const p=pts[i],q=pts[2],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2],a=Math.atan2(q[1]-p[1],q[0]-p[0]);line([mid[0]-9*Math.sin(a),mid[1]+9*Math.cos(a)],[mid[0]+9*Math.sin(a),mid[1]-9*Math.cos(a)],teal,3)}
