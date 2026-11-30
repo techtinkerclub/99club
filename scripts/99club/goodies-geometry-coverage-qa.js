@@ -29,6 +29,14 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(['linked-joined-squares','linked-rhombus-diagonals','linked-square-circle'].includes(id)){
+   const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(q=>q.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7,perimeter=p.reduce((sum,a,i)=>sum+dist(a,p[(i+1)%p.length]),0);
+   let expected;
+   if(id==='linked-joined-squares')expected=[dist(p[2],p[3]),M.polygonArea(p),perimeter];
+   else if(id==='linked-rhombus-diagonals'){assert(p.every((a,i)=>near(dist(a,p[(i+1)%4]),dist(p[0],p[1]))),'Rhombus has four equal sides');expected=[dist(p[0],p[1]),perimeter,M.polygonArea(p)]}
+   else{const side=dist(p[0],p[1]),radius=side/2;expected=[side,radius,Number((M.polygonArea(p)-3.14*radius**2).toFixed(2))]}
+   assert(ans.length===3&&ans.every((a,i)=>near(a,expected[i])),'Linked shape answers agree with independent diagram measurements: '+id);
+  }
   if(['build-offset-trapezium','build-circle-chord-radius'].includes(id)){
    const sol=M.labSolution(t),[A,B,C,D]=sol.points,d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
    assert(near(d(A,B),240),'Given chord/base length');
