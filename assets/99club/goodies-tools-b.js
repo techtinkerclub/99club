@@ -1340,13 +1340,13 @@ function measurementTool(){
   const CHALLENGE_CATEGORIES=[
     {id:'read',label:'Read & place'},
     {id:'measure',label:'Measure lines & shapes'},
-    {id:'angle',label:'Measure & estimate angles'},
+    {id:'angle',label:'Measure, estimate & draw angles'},
     {id:'convert',label:'Convert units'},
     {id:'reason',label:'Reasoning'}
   ];
   const CHALLENGE_TEMPLATES=[...ME_TEMPLATES,...(G.angleMeasurement?.types()||[]).map(t=>({id:t.id,title:t.label,category:'angle',desc:'Use the same angle challenges as Geometry.'}))];
   let controlTab='explore',challengeTab='standard',challengeCategory='read',challengeType='read-mark',challenge=null,beforeChallenge=null;
-  let exportMode='diagram',responseLines=1,exportStatus='',generationSettings={precision:'tenth',maxCm:30},angleLevel='medium';
+  let exportMode='diagram',responseLines=1,exportStatus='',generationSettings={precision:'tenth',maxCm:30},angleLevel='medium',angleAttempt=null;
 
   function roundCm(value){return Math.round(clamp(Number(value)||0,0,30)*10)/10}
   function maxCm(scale){return scale==='imperial'?IMPERIAL_MAX_CM:30}
@@ -1640,7 +1640,7 @@ function measurementTool(){
   function generateChallenge(type){
     const template=CHALLENGE_TEMPLATES.find(t=>t.id===type);if(!template)return;
     if(!beforeChallenge)beforeChallenge=snapshot();else restoreSnapshot(beforeChallenge);
-    if(template.category==='angle'){const task=G.angleMeasurement.generate(type,angleLevel);challenge=CK.normalise({...task,geometryMode:task.mode,mode:'standard',angleMeasurement:true,category:'angle',answerMode:'manual',revealed:false});}else{const data=meGenerate(type,{generationSettings,responseLines});restoreSnapshot(data.diagram);challenge=CK?CK.normalise(data.challenge):data.challenge;}
+    angleAttempt=null;if(template.category==='angle'){const task=G.angleMeasurement.generate(type,angleLevel);challenge=CK.normalise({...task,geometryMode:task.mode,mode:'standard',angleMeasurement:true,category:'angle',answerMode:'manual',revealed:false});}else{const data=meGenerate(type,{generationSettings,responseLines});restoreSnapshot(data.diagram);challenge=CK?CK.normalise(data.challenge):data.challenge;}
     challengeType=type;challengeCategory=template.category;challengeTab='standard';controlTab='challenge';
     exportMode='challenge';responseLines=template.category==='reason'?3:1;exportStatus='';renderControls();draw();
   }
@@ -1819,7 +1819,7 @@ function measurementTool(){
     '</section>';
   }
   function draw(){
-    if(challenge?.angleMeasurement){const stage=q('#gd-stage'),pupil=challenge.choices?CK.pupilSpec('choice',{choices:challenge.choices,expected:challenge.answer}):CK.pupilSpec('number');stage.innerHTML=CK.bannerHtml(challenge,{label:'Angle measurement challenge',pupil,actions:[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]})+'<div class="gd-ag-visual" data-me-angle-stage="1"></div>';G.angleMeasurement.mount(q('[data-me-angle-stage]',stage),challenge);bindChallengeStageActions();return}
+    if(challenge?.angleMeasurement){const stage=q('#gd-stage'),pupil=G.angleMeasurement.pupilSpec(challenge,{getAttempt:()=>angleAttempt});stage.innerHTML=CK.bannerHtml(challenge,{label:'Angle challenge',pupil,actions:[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]})+'<div class="gd-ag-visual" data-me-angle-stage="1"></div>';G.angleMeasurement.mount(q('[data-me-angle-stage]',stage),challenge,{getAttempt:()=>angleAttempt,setAttempt:v=>{angleAttempt=v},onChange:()=>CK.refreshModelPupil(challenge)});bindChallengeStageActions();return}
     updateChallengeAnswer();
     const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Measurement challenge',pupil:(challenge.type==='place-mark'?CK.pupilSpec('model',{check:()=>Math.abs(cm-challenge.targetCm)<1e-8}):challenge.type==='unit-misconception'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.answer.startsWith('Yes')?'Yes':'No',explain:true}):CK.pupilSpec('unit',{unit:challenge.type==='cm-to-mm'?'mm':challenge.type==='cm-to-m'?'m':'cm'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     if(challenge?.mode==='standard'&&challenge.measurement){q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-me-drawing"></div>';mountMeasureDrawing(q('.gd-me-drawing',q('#gd-stage')),challenge);bindChallengeStageActions();return}
@@ -1839,8 +1839,8 @@ function measurementTool(){
   bindControls();
   draw();
   G.publishingLive=()=>{if(challenge&&challenge.mode!=='custom')return null;return G.publishing.captureLiveDiagram(pupil=>pupil?rulerExportSvg({pupil:true}):exploreRulersExportSvg(),challenge,responseLines)};
-  G.lessonState?.register('measurement',()=>({diagram:snapshot(),challenge,beforeChallenge,generationSettings:{...generationSettings},angleLevel,pupil:CK?.capturePupil?.(challenge),controlTab,challengeTab,challengeCategory,challengeType,exportMode,responseLines}),saved=>{
-    restoreSnapshot(saved.diagram);angleLevel=['easy','medium','hard'].includes(saved.angleLevel)?saved.angleLevel:'medium';const cfg=meSettings(saved);generationSettings={precision:cfg.precision,maxCm:cfg.maxCm};challenge=saved.challenge?CK.normalise(saved.challenge):null;beforeChallenge=saved.beforeChallenge||null;
+  G.lessonState?.register('measurement',()=>({diagram:snapshot(),challenge,beforeChallenge,generationSettings:{...generationSettings},angleLevel,angleAttempt,pupil:CK?.capturePupil?.(challenge),controlTab,challengeTab,challengeCategory,challengeType,exportMode,responseLines}),saved=>{
+    restoreSnapshot(saved.diagram);angleLevel=['easy','medium','hard'].includes(saved.angleLevel)?saved.angleLevel:'medium';angleAttempt=Number.isFinite(saved.angleAttempt)?saved.angleAttempt:null;const cfg=meSettings(saved);generationSettings={precision:cfg.precision,maxCm:cfg.maxCm};challenge=saved.challenge?CK.normalise(saved.challenge):null;beforeChallenge=saved.beforeChallenge||null;
     if(Object.prototype.hasOwnProperty.call(saved,'controlTab'))controlTab=saved.controlTab;
     if(Object.prototype.hasOwnProperty.call(saved,'challengeTab'))challengeTab=saved.challengeTab;
     if(Object.prototype.hasOwnProperty.call(saved,'challengeCategory'))challengeCategory=saved.challengeCategory;
