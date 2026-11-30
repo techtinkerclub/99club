@@ -88,7 +88,7 @@ if(process.argv[2]==='prepare'){
    const geometryEvidence=[],enrichmentItems=[];
    // These tasks deliberately have one fixed set of givens. A second identical
    // worksheet question is not meaningful variety; verify explicit exhaustion.
-   const fixedGeometry=new Set(['rectangle','build-equilateral','build-square','build-midpoint','build-bisector','build-thirds','build-semicircle','build-golden-section']);
+   const fixedGeometry=new Set(['rectangle','build-equilateral','build-square','build-square-diagonal','build-midpoint','build-bisector','build-thirds','build-semicircle','build-golden-section']);
    const expectExhausted=(action,label)=>{let error;try{action()}catch(e){error=e}assert(error&&String(error.message).startsWith('No different question'),label+' must explicitly report exhausted variants')};
    const geometryIds=new Set(geometryFamilies.map(f=>f.id));
    assert(geometryIds.size===G.angles.FAMILIES.length&&G.angles.FAMILIES.every(f=>geometryIds.has(f[0])),'Publication audit includes every registered geometry family');
