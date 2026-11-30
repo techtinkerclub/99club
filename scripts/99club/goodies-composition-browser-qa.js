@@ -4184,6 +4184,11 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       assert(doc.querySelector('[data-ag-free-workspace]')&&doc.querySelector('[data-ag-tool="segment"]')&&doc.querySelector('[data-ag-check-reasoning-drawing]'),'Native reasoning has real construction tools, not a printed placeholder');
       assert(!doc.querySelector('[data-ag-quad-reasoning-space]'),'Native reasoning no longer displays static print placeholder');
       doc.querySelector('[data-ag-check-reasoning-drawing]').click();assert(doc.querySelector('[data-ag-reasoning-drawing-result]').dataset.agEvidenceComplete==='false','Empty native drawing cannot pass');
+      doc.querySelector('[data-ag-tool="segment"]').click();
+      const vertices=[[100,100],[340,100],[180,180],[100,340]],tapEvidence=p=>{const work=doc.querySelector('.gd-ag-lab-canvas'),v=new win.DOMPoint(...p).matrixTransform(work.getScreenCTM());for(const type of ['pointerdown','pointerup'])work.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:187,button:0,clientX:v.x,clientY:v.y}))};
+      vertices.forEach((p,i)=>{tapEvidence(p);tapEvidence(vertices[(i+1)%vertices.length])});
+      assert(cap().lab.segments.length===4,'Pupil can actually draw a closed counterexample with the ruler');
+      doc.querySelector('[data-ag-check-reasoning-drawing]').click();assert(doc.querySelector('[data-ag-reasoning-drawing-result]').dataset.agEvidenceComplete==='true','Pupil-created counterexample passes the drawing assessment');
       const answer=doc.querySelector('[data-ag-reasoning-explanation]');answer.value='A reflex angle is greater than 180 degrees.';answer.dispatchEvent(new win.Event('input',{bubbles:true}));
       const ongoing=G.lessonState.capture(id);G.lessonState.restore(id,{...ongoing,model:{...ongoing.model,lab:st}});await tick();
       doc.querySelector('[data-ag-check-reasoning-drawing]').click();assert(doc.querySelector('[data-ag-reasoning-drawing-result]').dataset.agEvidenceComplete==='true','Restored pupil drawing checked from actual geometry');
