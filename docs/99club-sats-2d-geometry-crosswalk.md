@@ -116,3 +116,12 @@ Initial totals: 42 partial, 14 direct candidate, 32 gap candidate, 5 cross-widge
 3. Non-coordinate transformations and symmetry: reflections on varied guides, axes, shaded symmetry, rotation and translation. Coordinate Grid remains separate.
 4. Multi-select/matching and combined ruler/protractor tasks; expand the response contract where necessary.
 5. For every row, inspect source diagram and mark scheme, verify curriculum stage, implement generated variants and document online, print, marking and alternative-solution evidence.
+
+## Implementation batch 2 — new generated candidates
+
+- `rectangle-diagonal-angles` → `linked-rectangle-diagonal-angles` (Rectangle diagonal: three linked angles, advisory Y6). New authored variants based on the extracted problem structure; original diagram/mark scheme inspection and classroom acceptance remain pending.
+- `right-triangle-exterior` → `linked-right-triangle-exterior` (Right triangle: interior and exterior angles, advisory Y6). New authored variants based on the extracted problem structure; original diagram/mark scheme inspection and classroom acceptance remain pending.
+- `circle-fraction-angle` → `linked-circle-fraction-angle` (Circle fraction: angles in degrees, advisory Y5). New authored variants based on the extracted problem structure; original diagram/mark scheme inspection and classroom acceptance remain pending.
+- `tiles-large-rectangle` → `linked-tiled-rectangle` (Tiled rectangle: dimensions, area and perimeter, advisory Y6). New authored variants based on the extracted problem structure; original diagram/mark scheme inspection and classroom acceptance remain pending.
+- `circle-packing-diameter` → `linked-packed-circles` (Packed circles: missing diameter, advisory Y6). New authored variants based on the extracted problem structure; original diagram/mark scheme inspection and classroom acceptance remain pending.
+- `isosceles-side-ratio` → `linked-isosceles-perimeter-ratio` (Isosceles triangle: sides from perimeter and ratio, advisory Y6). New authored variants based on the extracted problem structure; original diagram/mark scheme inspection and classroom acceptance remain pending.
