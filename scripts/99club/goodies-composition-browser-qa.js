@@ -998,6 +998,7 @@ async function run(){
     }
     api.remove(fixture.record.id);
   }
+  let geometryViewportSummary='';
   // G7: restore every generated family through the real mounted lesson
   // adapter. Seed the snapshot with a valid pupil attempt, capture the
   // result, leave the challenge, and restore the captured JSON again.
@@ -1010,9 +1011,9 @@ async function run(){
     // acceptable; inaccessible clipped controls or zero-size diagrams are not.
     const iframe=fixture.frame.querySelector('iframe'),layoutFailures=[],layoutCounts={};
     function viewportSize(w,h){iframe.style.width=w+'px';iframe.style.height=h+'px';}
-    function auditLayout(type,size){
+    function auditLayout(type,size,state='answered'){
       const stage=doc.getElementById('gd-stage'),visual=stage.querySelector('.gd-ag-visual'),svg=visual?.querySelector('svg.gd-ag-lab-canvas, :scope > svg, [data-ag-linked-work-panel] > svg'),banner=stage.querySelector('.gd-challenge-banner'),win=doc.defaultView;
-      const key=size.join('x'),stats=layoutCounts[key]||=( {checked:0,scroll:0} );stats.checked++;
+      const key=state+' '+size.join('x'),stats=layoutCounts[key]||=( {checked:0,scroll:0,scrollFamilies:[]} );stats.checked++;
       const fail=message=>layoutFailures.push(type+' @ '+key+': '+message);
       if(!visual||!svg||!banner){fail('Missing challenge content');return}
       const s=stage.getBoundingClientRect(),v=visual.getBoundingClientRect(),g=svg.getBoundingClientRect(),b=banner.getBoundingClientRect();
@@ -1020,7 +1021,7 @@ async function run(){
       if(v.top<b.bottom-3)fail('Question overlaps workspace');
       if(stage.scrollWidth>stage.clientWidth+4)fail('Horizontal overflow '+stage.scrollWidth+'/'+stage.clientWidth);
       if(stage.scrollHeight>stage.clientHeight+4){
-        stats.scroll++;
+        stats.scroll++;stats.scrollFamilies.push(type);
         if(!['auto','scroll'].includes(win.getComputedStyle(stage).overflowY))fail('Vertical overflow is inaccessible');
       }
       const controls=[...banner.querySelectorAll('button,input,select,textarea'),...visual.querySelectorAll('button,input,select,textarea')].filter(n=>n.getClientRects().length&&win.getComputedStyle(n).visibility!=='hidden'&&!n.closest('[hidden]'));
@@ -1043,6 +1044,10 @@ async function run(){
       const lab=isBuild?M.labSolution(task):null,attempt=isDraw?task.angle:null;
       const snapshot={...initial,model:{...initial.model,year:'custom',enrichment:true,workflow:'challenge',task,scope:task.type,lab,attempt,pupil:{values,status:'Correct!',correct:true}}};
       viewportSize(1000,760);
+      L.restore(id,copy({...snapshot,model:{...snapshot.model,lab:null,attempt:null,pupil:{values:[],status:'',correct:false}}}));
+      auditLayout(task.type,[1000,760],'unanswered');
+      const banner=doc.querySelector('.gd-challenge-banner'),kicker=banner.querySelector('.gd-challenge-kicker').getBoundingClientRect(),actions=banner.querySelector('.gd-challenge-actions').getBoundingClientRect();
+      assert(Math.abs((kicker.top+kicker.height/2)-(actions.top+actions.height/2))<5,'Geometry navigation shares header row: '+task.type);
       L.restore(id,copy(snapshot));const saved=L.capture(id);
       auditLayout(task.type,[1000,760]);
       viewportSize(620,480);
@@ -1069,7 +1074,8 @@ async function run(){
     }
     assert(checked===M.FAMILIES.length,'Every geometry family restored');
     assert(Object.values(layoutCounts).every(s=>s.checked===M.FAMILIES.length),'Every family audited at both viewport sizes');
-    console.log('Geometry viewport audit: '+JSON.stringify(layoutCounts));
+    geometryViewportSummary=JSON.stringify(layoutCounts);
+    console.log('Geometry viewport audit: '+geometryViewportSummary);
     assert(!layoutFailures.length,'Geometry viewport audit: '+layoutFailures.slice(0,40).join('; '));
     iframe.style.removeProperty('width');iframe.style.removeProperty('height');
     // Switch between an already maximised explorer and a linked working tab.
@@ -4944,7 +4950,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   assert(JSON.stringify(returnedMobile.model.topology)===JSON.stringify(mobileSnapshot.model.topology),'Exiting a restored challenge recovers the original teaching topology and blank boxes');
   api.remove(current.id);
   localStorage.removeItem('tt99-whiteboard-lessons-v1');
-  result('pass','board','Mixed whiteboard objects are frameless, scalable, contextual, all palette tools mount and editable lessons restore','tools='+tools.length);
+  result('pass','board','Mixed whiteboard objects are frameless, scalable, contextual, all palette tools mount and editable lessons restore','tools='+tools.length+'; geometry viewport audit='+geometryViewportSummary);
 }
 window.addEventListener('load',()=>setTimeout(()=>run().catch(err=>result('fail','board',err&&err.message?err.message:String(err),err&&err.stack?err.stack:'')),180));
 })();`;
@@ -5008,6 +5014,7 @@ if(mode==='check'){
   fs.writeFileSync(REPORT,JSON.stringify(report,null,2));
   if(status!=='pass')throw new Error('Goodies composition QA failed: '+(message||status)+'\n'+detail);
   console.log(message);
+  if(detail.includes('geometry viewport audit='))console.log(detail.replace(/&quot;/g,'"'));
   process.exit(0);
 }
 
