@@ -661,7 +661,7 @@ async function run(){
     const P=TT99Goodies.publishing,draft=P.createDocument();
     P.openQuickGenerate(draft,'geoboard',{gridSize:9,responseLines:2});
     const dialog=document.querySelector('.gd-publishing-generate');
-    assert(dialog.open&&dialog.querySelectorAll('[data-pub-quick-type]:checked').length===6,'Quick publisher starts with all compatible types selected');
+    assert(dialog.open&&dialog.querySelectorAll('[data-pub-quick-type]:checked').length===TT99Goodies.geoboardPaperModel.types().length,'Quick publisher starts with all compatible types selected');
     dialog.querySelector('[data-pub-quick-none]').click();
     assert(dialog.querySelector('[data-pub-quick-add]').disabled,'Cannot generate without selected types');
     const type=dialog.querySelector('[data-pub-quick-type][value="build-area"]');type.click();
@@ -4915,7 +4915,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   for(const [x,y] of [[0,0],[ew,0],[ew,eh],[0,eh]])geoDoc.querySelector('[data-gp="'+x+','+y+'"]').click();
   assert(geoDoc.querySelector('[data-ge-reference]').getAttribute('points')===ref,'Drawing cannot change fixed parallelogram');
   const check=geoDoc.querySelector('[data-gd-pupil-check]');assert(!check.disabled,'Rectangle ready for checking');check.click();
-  assert(geoDoc.querySelector('.gd-pupil-feedback').textContent.includes('Correct'),'Actual pupil drawing passes equal-area rectangle assessment');
+  assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Actual pupil drawing passes equal-area rectangle assessment');
   const completed=geoState.capture('geoboard');geoState.restore('geoboard',completed);await tick();
   assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(completed.model.diagram.pts)&&geoDoc.querySelector('[data-ge-reference]').getAttribute('points')===ref,'Restore preserves reference and answer independently');
   api.remove(qaGeo.record.id);
