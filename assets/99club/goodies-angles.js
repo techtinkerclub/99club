@@ -4045,6 +4045,13 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const actions=document.createElement('div');actions.className='gd-ag-lab-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','Drawing actions');
   const options=document.createElement('div');options.className='gd-ag-lab-options';options.setAttribute('role','group');options.setAttribute('aria-label','Drawing assistance');
   helpers.append(actions,options);toolbar.append(instruments,helpers);helpers.style.justifyContent='space-between';helpers.style.columnGap='8px';
+  // On short embedded challenge viewports, alternate between the existing
+  // instrument tray and its secondary options. Keep the original nodes and
+  // handlers: this is only a presentation change, never a drawing action.
+  const compactTabs=document.createElement('div');compactTabs.dataset.agCompactTabs='1';compactTabs.setAttribute('role','group');compactTabs.setAttribute('aria-label','Compact drawing toolbar');
+  toolbar.dataset.agCompactPage='tools';instruments.dataset.agCompactInstruments='1';helpers.dataset.agCompactOptions='1';
+  const compactButtons=['tools','options'].map(key=>{const b=document.createElement('button');b.type='button';b.className='gd-btn';b.dataset.agCompactPageButton=key;b.textContent=key==='tools'?'Drawing tools':'Options & actions';b.setAttribute('aria-pressed',String(key==='tools'));b.onclick=()=>{toolbar.dataset.agCompactPage=key;compactButtons.forEach(n=>n.setAttribute('aria-pressed',String(n.dataset.agCompactPageButton===key)));};compactTabs.append(b);return b});
+  toolbar.prepend(compactTabs);
   const svg=document.createElementNS(N,'svg');svg.setAttribute('viewBox','0 0 '+ww+' '+hh);svg.classList.add('gd-ag-lab-canvas');svg.style.cssText='width:100%;max-height:'+(free?'820':'620')+'px;display:block;touch-action:none;user-select:none;background:white;border:1px solid #cbded8;border-radius:8px';
   const hint=document.createElement('p');hint.className='gd-help';hint.dataset.agPaperConstruction='1';hint.style.cssText='text-align:center;min-height:24px;margin:5px 0';
   const guide=document.createElement('section');guide.className='gd-ag-lab-guide';guide.hidden=true;
