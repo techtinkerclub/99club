@@ -783,7 +783,7 @@ function connectInnerObject(obj){
     const controls=doc.getElementById('gd-controls');
     const ro=typeof ResizeObserver==='function'?new ResizeObserver(()=>queueFit()):null;
     const mo=typeof MutationObserver==='function'?new MutationObserver(records=>{
-      if(records.some(r=>r.target===stage&&r.type==='childList'))observeChildren();
+      if(records.some(r=>r.target===stage&&r.type==='childList')){observeChildren();syncGeometryFrame()}
       queueFit();
     }):null;
     function observeChildren(){
@@ -793,9 +793,14 @@ function connectInnerObject(obj){
       next.forEach(n=>{if(!observed.has(n)){ro.observe(n);observed.add(n)}});
     }
     function valid(){return !disposed&&frameFor(obj.id)===frame&&innerDocument(obj)===doc}
+    function syncGeometryFrame(){
+      if(!valid()||!obj.maximised||obj.toolId!=='angles')return;
+      const challenge=!!stage.querySelector(':scope > .gd-challenge-banner'),lab=stage.querySelector('[data-ag-free-workspace],[data-ag-dynamic-workspace]'),full=!!(!challenge&&lab?._tt99SetFullBoard),teaching=!full&&(challenge||!!stage.querySelector(':scope > .gd-ag-shape-reference'));
+      if(full!==frame.classList.contains('is-geometry-board')||teaching!==frame.classList.contains('is-geometry-teaching-max')||full&&(lab.matches('[data-ag-dynamic-workspace]')?lab.dataset.agFullActive!=='true':!lab.closest('.gd-ag-full-board')))positionObject(obj);
+    }
     function measure(){
       if(!valid())return;
-      if(obj.maximised&&obj.toolId==='angles'){const challenge=!!stage.querySelector(':scope > .gd-challenge-banner'),lab=stage.querySelector('[data-ag-free-workspace],[data-ag-dynamic-workspace]'),full=!challenge&&!!lab?._tt99SetFullBoard,teaching=challenge||!!stage.querySelector(':scope > .gd-ag-shape-reference');if(full!==frame.classList.contains('is-geometry-board')||teaching!==frame.classList.contains('is-geometry-teaching-max')||full&&(lab.matches('[data-ag-dynamic-workspace]')?lab.dataset.agFullActive!=='true':!lab.closest('.gd-ag-full-board')))positionObject(obj)}
+      syncGeometryFrame();
       fitEmbeddedObject(obj,initial);initial=false;
       syncQuickActions(obj);
       if(obj.settingsOpen&&floatingPanelMode!=='help')renderFloatingControls(obj);
