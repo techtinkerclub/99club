@@ -1645,7 +1645,7 @@ async function run(){
         }else if(family==='build-common-external-tangents'||family==='build-common-internal-tangents'){
           const R=t.length*40,r=t.rightLength*40,internal=family==='build-common-internal-tangents',a=internal?R+r:R-r,mid=[(A[0]+B[0])/2,A[1]],nx=a/d(A,B),ny=Math.sqrt(1-nx*nx);
           const exactCircle=(o,rad)=>{select('compass');if(tool('compass-opening').getAttribute('aria-pressed')==='true')tool('compass-opening').click();set('length-graduation',.01);tap(o);snap(false);tap(polar(o,rad+.09,90));snap(true);assert(Math.abs(cap().lab.circles.at(-1).r-rad)<1e-7,'Specified exact compass opening')};
-          exactCircle(A,R);exactCircle(B,r);point(mid);const m=cap().lab.points.find(p=>near(p,mid));assert(m,'Midpoint of circle centres');exactCircle(m,120);exactCircle(A,a);
+          exactCircle(A,R);exactCircle(B,r);point(mid);const m=cap().lab.points.find(p=>near(p,mid));assert(m,'Midpoint of circle centres: '+JSON.stringify({family,mid,points:cap().lab.points,circles:cap().lab.circles,scale:Math.hypot(svg.getScreenCTM().a,svg.getScreenCTM().b)}));exactCircle(m,120);exactCircle(A,a);
           for(const sign of [-1,1]){
             const x=[A[0]+a*nx,A[1]+sign*a*ny],p=[A[0]+R*nx,A[1]+sign*R*ny],q=[B[0]+(internal?-r:r)*nx,B[1]+(internal?-r:r)*sign*ny];
             point([x[0]+.6,x[1]-.6]);const hit=cap().lab.points.find(v=>near(v,x));assert(hit,'Auxiliary tangent contact snaps to exact circle crossing');
