@@ -1138,7 +1138,8 @@ async function run(){
       assert(!Object.hasOwn(item.data,'workingText')&&!Object.hasOwn(item.data,'workingView'),'Published question excludes private pupil working');
       doc.querySelector('[data-board-action="reveal"]').click();await tick();
       assert(doc.querySelector('[data-ag-linked-saved-working]').textContent.includes('My angle calculation.')&&cap().lab.segments.length===1,'Teacher answer preserves pupil working');
-      doc.querySelector('[data-board-action="reveal"]').click();await tick();working().click();
+      doc.querySelector('[data-board-action="reveal"]').click();await tick();
+      assert(working().getAttribute('aria-pressed')==='true','Hiding teacher answer returns to the previously selected working tab');
       assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.'&&cap().lab.segments.length===1,'Hiding teacher answer restores scratch work');
 
     }
