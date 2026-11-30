@@ -1019,6 +1019,7 @@ async function run(){
     const id='angles',fixture=await addForSave(id),doc=fixture.doc,G=doc.defaultView.TT99Goodies,M=G.angles,CK=G.challengeKit,L=G.lessonState,P=G.publishing;
     const initial=L.capture(id),copy=x=>JSON.parse(JSON.stringify(x)),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     let seed=77121,checked=0;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    let printSeed=41739;const printRng=()=>((printSeed=(Math.imul(printSeed,1664525)+1013904223)>>>0)/4294967296);
     // Audit every native family at real iframe viewport sizes, not CSS
     // transforms of one fixed layout. Scrolling on a compact screen is
     // acceptable; inaccessible clipped controls or zero-size diagrams are not.
@@ -1059,28 +1060,9 @@ async function run(){
       viewportSize(1000,760);
       L.restore(id,copy({...snapshot,model:{...snapshot.model,lab:null,attempt:null,pupil:{values:[],status:'',correct:false}}}));
       auditLayout(task.type,[1000,760],'unanswered');
-      // A restored green status is not proof that the actual pupil input
-      // and marking route works. Exercise the fresh response before restore.
-      if(!isBuild&&!isDraw){
-        const check=doc.querySelector('[data-gd-pupil-check]'),fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],choices=[...doc.querySelectorAll('[data-gd-pupil-choice]')],feedback=()=>doc.querySelector('.gd-pupil-feedback');
-        assert(check&&check.disabled,'Fresh question starts unanswered: '+task.type);
-        if(task.choices){
-          assert(choices.length===task.choices.length,'All answer choices available: '+task.type);
-          const wrong=choices.find(b=>b.dataset.gdPupilChoice!==String(task.answer)),right=choices.find(b=>b.dataset.gdPupilChoice===String(task.answer));
-          assert(wrong&&right,'Distinct correct and incorrect choices: '+task.type);
-          wrong.click();check.click();assert(feedback().classList.contains('is-wrong'),'Wrong choice rejected: '+task.type);
-          right.click();check.click();
-        }else{
-          assert(fields.length===values.length,'Online response count matches answer parts: '+task.type);
-          const put=(i,v)=>{fields[i].value=String(v);fields[i].dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}))};
-          values.forEach((v,i)=>put(i,i===0?'not a number':v));check.click();assert(feedback().classList.contains('is-wrong'),'Invalid numeric response rejected: '+task.type);
-          values.forEach((v,i)=>put(i,v));check.click();
-        }
-        assert(feedback().classList.contains('is-correct')&&check.disabled,'Actual correct pupil response accepted: '+task.type);
-      }
       // Sample all three difficulty levels through the actual print adapter.
       for(const [level] of M.LEVELS){
-        const sample=M.generate({type:family.id,mode:family.mode,level,enrichment:true},rng),item=P.record(id,'challenge',sample),pupil=P.renderItem(item,false),teacher=P.renderItem(item,true),key=P.answerGraphic(item);
+        const sample=M.generate({type:family.id,mode:family.mode,level,enrichment:true},printRng),item=P.record(id,'challenge',sample),pupil=P.renderItem(item,false),teacher=P.renderItem(item,true),key=P.answerGraphic(item);
         for(const card of [pupil,teacher,key]){
           const vb=card.getAttribute('viewBox').split(/[ ,]+/).map(Number);
           assert(vb.length===4&&vb.every(Number.isFinite)&&vb[2]>0&&vb[3]>0,'Valid printable dimensions: '+family.id+' '+level);
@@ -1108,6 +1090,25 @@ async function run(){
       }
       const banner=doc.querySelector('.gd-challenge-banner'),kicker=banner.querySelector('.gd-challenge-kicker').getBoundingClientRect(),actions=banner.querySelector('.gd-challenge-actions').getBoundingClientRect();
       assert(Math.abs((kicker.top+kicker.height/2)-(actions.top+actions.height/2))<5,'Geometry navigation shares header row: '+task.type);
+      // A restored green status is not proof that the actual pupil input
+      // and marking route works. Exercise the fresh response before restore.
+      if(!isBuild&&!isDraw){
+        const check=doc.querySelector('[data-gd-pupil-check]'),fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],choices=[...doc.querySelectorAll('[data-gd-pupil-choice]')],feedback=()=>doc.querySelector('.gd-pupil-feedback');
+        assert(check&&check.disabled,'Fresh question starts unanswered: '+task.type);
+        if(task.choices){
+          assert(choices.length===task.choices.length,'All answer choices available: '+task.type);
+          const wrong=choices.find(b=>b.dataset.gdPupilChoice!==String(task.answer)),right=choices.find(b=>b.dataset.gdPupilChoice===String(task.answer));
+          assert(wrong&&right,'Distinct correct and incorrect choices: '+task.type);
+          wrong.click();check.click();assert(feedback().classList.contains('is-wrong'),'Wrong choice rejected: '+task.type);
+          right.click();check.click();
+        }else{
+          assert(fields.length===values.length,'Online response count matches answer parts: '+task.type);
+          const put=(i,v)=>{fields[i].value=String(v);fields[i].dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}))};
+          values.forEach((v,i)=>put(i,i===0?'not a number':v));check.click();assert(feedback().classList.contains('is-wrong'),'Invalid numeric response rejected: '+task.type);
+          values.forEach((v,i)=>put(i,v));check.click();
+        }
+        assert(feedback().classList.contains('is-correct')&&check.disabled,'Actual correct pupil response accepted: '+task.type);
+      }
       L.restore(id,copy(snapshot));const saved=L.capture(id);
       auditLayout(task.type,[1000,760]);
       viewportSize(620,480);
