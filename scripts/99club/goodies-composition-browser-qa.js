@@ -1180,6 +1180,21 @@ async function run(){
       question().click();assert(doc.querySelector('[data-ag-linked-work-panel] svg')&&!doc.querySelector('[data-ag-linked-drawing]'),'Question diagram restored without scratchpad overlay');
       assert(inputs.every((input,i)=>Number(input.value)===t.parts[i].answer),'Switching working tabs retains entered answers');
       working().click();assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.'&&cap().lab.segments.length===1,'Scratch drawing and written work survive tab changes');
+      // Resize/maximise the real working tab, not the free drawing demo.
+      {
+        const frame=fixture.frame,object=()=>api.objects().find(x=>x.id===fixture.record.id),before=object(),beforeInk=JSON.stringify(cap().lab),handle=frame.querySelector('[data-board-resize]'),r=handle.getBoundingClientRect();
+        pointer(handle,'pointerdown',r.left+4,r.top+4,69);
+        pointer(document,'pointermove',r.left+84,r.top+4,69);
+        pointer(document,'pointerup',r.left+84,r.top+4,69);await tick(100);
+        const after=object();
+        assert(after.baseW>before.baseW&&after.baseH===before.baseH&&after.scale===before.scale,'Linked working tab gains width without scaling challenge controls');
+        assert(JSON.stringify(cap().lab)===beforeInk&&doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.','Working viewport resize preserves exact pupil ink and text');
+        const max=frame.querySelector('[data-board-maximise]');max.click();await tick(100);
+        assert(!frame.classList.contains('is-geometry-board')&&frame.style.getPropertyValue('--gd-board-scale')==='1'&&doc.querySelector('.gd-challenge-banner').getBoundingClientRect().height>0,'Maximised linked drawing retains challenge interface');
+        assert(JSON.stringify(cap().lab)===beforeInk&&working().getAttribute('aria-pressed')==='true','Maximising does not replace working paper or switch tabs');
+        max.click();await tick(80);
+        assert(object().baseW===after.baseW&&JSON.stringify(cap().lab)===beforeInk,'Restoring linked challenge preserves width and drawing');
+      }
       const savedWorking=G.lessonState.capture(id);G.lessonState.restore(id,savedWorking);await tick();
       assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.'&&cap().lab.segments.length===1,'Working survives lesson restore');
       const worksheet=G.publishing.createDocument();worksheet.addCurrent(id,cap());const item=worksheet.list()[0];
