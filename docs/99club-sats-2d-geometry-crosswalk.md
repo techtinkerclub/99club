@@ -145,3 +145,14 @@ Initial totals: 42 partial, 14 direct candidate, 32 gap candidate, 5 cross-widge
 - `area-difference-two-tiles` → `linked-rectangle-square-difference` (Rectangle and square: difference of areas, advisory Y6). Authored source-structure variants; original diagram and mark-scheme inspection and classroom acceptance still pending.
 - `equal-perimeter-different-area` → `linked-equal-perimeter-shapes` (Equal perimeter: triangle and square, advisory Y6). Authored source-structure variants; original diagram and mark-scheme inspection and classroom acceptance still pending.
 - `nested-perimeter` → `linked-nested-perimeter` (Inscribed rectangle: enclosing square perimeter, advisory Y6). Authored source-structure variants; original diagram and mark-scheme inspection and classroom acceptance still pending.
+
+## Open-ended polygon construction batch
+
+- `area-perimeter-dual-draw` → `geoboard:build-area-perimeter`: both independent metrics required, arbitrary simple polygon accepted.
+- `construct-triangle-property` → `geoboard:build-triangle-property`: right, acute, obtuse, isosceles and scalene alternatives, exact integer-grid predicates.
+- `construct-quadrilateral-property` → `geoboard:build-quad-three-acute`: four genuine vertices and exactly three acute angles; alternative shapes accepted.
+
+- `complete-kite` → `geoboard:complete-kite`: fixed adjacent sides; require a convex quadrilateral with two different pairs of equal adjacent lengths, preserve both given edges and accept alternate completions.
+- `complete-area-parallelogram` → `geoboard:complete-area-parallelogram`: fixed base, exact area and coincident diagonal midpoints; accept both rectangles and slanted parallelograms when they satisfy the prompt.
+
+These are authored grid variants; source diagram and mark scheme checks and classroom acceptance remain pending. The new variants explicitly ask pupils to join all four corners including the given pegs, and show the fixed edges separately from pupil geometry on screen and in print. The convex non-rhombus kite restriction is an authored question condition, not a claim about the original mark scheme.
