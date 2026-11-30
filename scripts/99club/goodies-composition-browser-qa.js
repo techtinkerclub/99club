@@ -4916,7 +4916,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   geoDoc.getElementById('ge-generate').click();await tick();
   const eq=geoState.capture('geoboard').model,ref=geoDoc.querySelector('[data-ge-reference]').getAttribute('points'),[ew,eh]=eq.challenge.solutionSize;
   assert(!eq.diagram.pts.length&&eq.challenge.referencePts.length===({triangle:3,parallelogram:4,pentagon:5}[eq.challenge.referenceKind]),'Equal area challenge starts with fixed reference and blank working space: '+JSON.stringify(eq));
-  for(const [x,y] of [[0,0],[ew,0],[ew,eh],[0,eh]])geoDoc.querySelector('[data-gp="'+x+','+y+'"]').click();
+  for(const [x,y] of [[0,0],[ew,0],[ew,eh],[0,eh]])geoDoc.querySelector('[data-gp="'+x+','+y+'"]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
   assert(geoDoc.querySelector('[data-ge-reference]').getAttribute('points')===ref,'Drawing cannot change fixed parallelogram');
   const check=geoDoc.querySelector('[data-gd-pupil-check]');assert(!check.disabled,'Rectangle ready for checking');check.click();
   assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Actual pupil drawing passes equal-area rectangle assessment');
