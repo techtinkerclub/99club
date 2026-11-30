@@ -795,7 +795,7 @@ function connectInnerObject(obj){
     function valid(){return !disposed&&frameFor(obj.id)===frame&&innerDocument(obj)===doc}
     function measure(){
       if(!valid())return;
-      if(obj.maximised&&obj.toolId==='angles'){const lab=doc.querySelector('[data-ag-free-workspace],[data-ag-dynamic-workspace]'),full=!!lab?._tt99SetFullBoard,teaching=!!stage.querySelector(':scope > .gd-ag-shape-reference');if(full!==frame.classList.contains('is-geometry-board')||teaching!==frame.classList.contains('is-geometry-teaching-max')||full&&(lab.matches('[data-ag-dynamic-workspace]')?lab.dataset.agFullActive!=='true':!lab.closest('.gd-ag-full-board')))positionObject(obj)}
+      if(obj.maximised&&obj.toolId==='angles'){const challenge=!!stage.querySelector(':scope > .gd-challenge-banner'),lab=stage.querySelector('[data-ag-free-workspace],[data-ag-dynamic-workspace]'),full=!challenge&&!!lab?._tt99SetFullBoard,teaching=challenge||!!stage.querySelector(':scope > .gd-ag-shape-reference');if(full!==frame.classList.contains('is-geometry-board')||teaching!==frame.classList.contains('is-geometry-teaching-max')||full&&(lab.matches('[data-ag-dynamic-workspace]')?lab.dataset.agFullActive!=='true':!lab.closest('.gd-ag-full-board')))positionObject(obj)}
       fitEmbeddedObject(obj,initial);initial=false;
       syncQuickActions(obj);
       if(obj.settingsOpen&&floatingPanelMode!=='help')renderFloatingControls(obj);
