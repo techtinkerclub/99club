@@ -4446,6 +4446,7 @@ const GE_TEMPLATES=[
     {id:'find-area',category:'measure',title:'Find the area',desc:'Work out the area enclosed by the shown shape.'},
     {id:'perimeter-area',category:'measure',title:'Perimeter and area',desc:'Find both measurements from one shape.'},
     {id:'build-area',category:'construct',title:'Build a target area',desc:'Create any polygon with the requested area.'},
+    {id:'equal-area-rectangle',category:'construct',title:'Draw a rectangle with equal area',desc:'Draw a rectangle with the same area as a fixed shaded triangle, parallelogram or pentagon.'},
     {id:'area-perimeter-units',category:'reason',title:'Same number, same measure?',desc:'Reason about area and perimeter when their numerical values match.'}
   ];
 const GE_GRID_SIZES=[5,7,9,11,13];
@@ -4458,8 +4459,10 @@ function geArea(pts){return pts.length<3?0:Math.abs(pts.reduce((sum,a,i)=>{const
 function gePerimeter(pts){return pts.length<3?0:pts.reduce((sum,a,i)=>{const b=pts[(i+1)%pts.length];return sum+Math.hypot(a.x-b.x,a.y-b.y)},0)}
 function geLength(pts){return pts.length===2?Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y):0}
 function geMetric(v){return String(Number(v.toFixed(2)))}
+const geBuild=type=>['build-area','equal-area-rectangle'].includes(type);
+function geEqualRectangle(pts,c,N){if(pts.length!==4||!G.challengeKit.simplePolygon(pts)||pts.some(p=>!Number.isInteger(p.x)||!Number.isInteger(p.y)||p.x<0||p.x>=N||p.y<0||p.y>=Math.min(...c.referencePts.map(q=>q.y))))return false;const v=pts.map((p,i)=>({x:pts[(i+1)%4].x-p.x,y:pts[(i+1)%4].y-p.y}));return v.every((a,i)=>a.x*v[(i+1)%4].x+a.y*v[(i+1)%4].y===0&&(a.x||a.y))&&Math.abs(geArea(pts)-c.targetArea)<1e-8}
 function geGenerate(type,settings={},rng=Math.random){
- const cfg=geSettings(settings),N=cfg.gridSize,max=N-1,meta=GE_TEMPLATES.find(t=>t.id===type);
+ const cfg=geSettings(settings),N=type==='equal-area-rectangle'?Math.max(9,cfg.gridSize):cfg.gridSize,max=N-1,meta=GE_TEMPLATES.find(t=>t.id===type);
  if(!meta)throw Error('Unknown Geoboard challenge.');
  const r=(a,b)=>a+Math.floor(rng()*(b-a+1)),pick=a=>a[Math.floor(rng()*a.length)];
  const dimensions=[];for(let w=2;w<=max;w++)for(let h=1;h<=max;h++)if(w*h>=4)dimensions.push([w,h]);
@@ -4469,14 +4472,35 @@ function geGenerate(type,settings={},rng=Math.random){
    const length=r(2,max),vertical=rng()<.5,x=r(0,vertical?max:max-length),y=r(0,vertical?max-length:max);
    pts=[{x,y},{x:x+(vertical?0:length),y:y+(vertical?length:0)}];prompt='What is the length of segment AB?';answer=geMetric(geLength(pts))+' units';extra={hiddenMetrics:['length']};
  }else if(type==='find-perimeter'){
-   if(rng()<.35){const k=r(1,Math.floor(max/4));pts=rectangle(4*k,3*k,true)}else{const [w,h]=pick(dimensions);pts=rectangle(w,h)}
+   const [w,h]=pick(dimensions);pts=rectangle(w,h); // KS2: all perimeter lengths can be counted on the square grid; no hidden hypotenuse.
    prompt='What is the perimeter of this shape?';answer=geMetric(gePerimeter(pts))+' units';extra={hiddenMetrics:['perimeter']};
  }else if(type==='find-area'){
    const [w,h]=pick(dimensions);pts=rectangle(w,h,rng()<.45);
    prompt='What is the area enclosed by this shape?';answer=geMetric(geArea(pts))+' square units';extra={hiddenMetrics:['area']};
  }else if(type==='perimeter-area'){
    const [w,h]=pick(dimensions);pts=rectangle(w,h);
-   prompt='Find both the perimeter and the area of this shape.';answer='Perimeter '+geMetric(gePerimeter(pts))+' units; area '+geMetric(geArea(pts))+' square units';extra={hiddenMetrics:['perimeter','area']};
+   prompt='Find both the perimeter and the area of this shape.';answer='Perimeter '+geMetric(gePerimeter(pts))+' units; area '+geMetric(geArea(pts))+' square units';extra={parts:[{label:'Perimeter',answer:gePerimeter(pts),unit:'units'},{label:'Area',answer:geArea(pts),unit:'square units'}],hiddenMetrics:['perimeter','area']};
+ }else if(type==='equal-area-rectangle'){
+   const referenceKind=pick(['parallelogram','triangle','pentagon']),h=r(2,Math.floor((max-1)/2));
+   let referencePts,referenceHeight=h;
+   if(referenceKind==='parallelogram'){
+     const w=r(3,max-2),s=r(1,Math.min(2,max-w)),x=r(0,max-w-s),y=max-h;
+     referencePts=[{x,y},{x:x+w,y},{x:x+w+s,y:y+h},{x:x+s,y:y+h}];
+   }else if(referenceKind==='triangle'){
+     const w=2*r(2,Math.floor(max/2)),x=r(0,max-w),y=max-h;
+     referencePts=[{x,y},{x:x+w,y},{x:x+r(1,w-1),y:y+h}];
+   }else{
+     // A clipped rectangle forms a genuine pentagon. Choose only cases
+     // with an integer-factor rectangle fitting below the reference.
+     const candidates=[];
+     for(let W=3;W<=max;W++)for(let H=3;H<=Math.floor((max-1)/2);H++){
+       const A=W*H-2;if(dimensions.some(([w,h])=>w*h===A&&h<max-H))candidates.push([W,H]);
+     }
+     const [w,H]=pick(candidates),x=r(0,max-w),y=max-H;referenceHeight=H;
+     referencePts=[{x,y},{x:x+w,y},{x:x+w,y:y+H-2},{x:x+w-2,y:y+H},{x,y:y+H}];
+   }
+   const area=geArea(referencePts),solutions=dimensions.filter(([w,h])=>w*h===area&&h<max-referenceHeight),[w,sh]=pick(solutions);
+   prompt='Draw a rectangle below the shaded '+referenceKind+' on the same square grid. Your rectangle must have the same area as the '+referenceKind+'.';answer='For example, a '+w+' × '+sh+' rectangle; area '+area+' square units.';extra={referencePts,referenceKind,targetArea:area,solutionSize:[w,sh],hiddenMetrics:['area','perimeter']};
  }else if(type==='build-area'){
    // Every generated target has an integer-sided rectangle that fits the chosen grid.
    const [w,h]=pick(dimensions.filter(([w,h])=>h>=2));const area=w*h;
@@ -4487,23 +4511,23 @@ function geGenerate(type,settings={},rng=Math.random){
  }
  const diagram={gridSize:N,pts,selected:-1};
  const challenge={mode:'standard',type,category:meta.category,title:'',prompt,promptHtml:prompt,answer,answerMode:'manual',answerSource:'',revealed:false,hiddenMetrics:[],...extra,initialState:JSON.parse(JSON.stringify(diagram))};
- return {type,settings:cfg,diagram,challenge};
+ return {type,settings:{...cfg,gridSize:N},diagram,challenge};
 }
 function gePublicationData(model){
  const c=model.challenge?JSON.parse(JSON.stringify(model.challenge)):null;
  if(c?.mode==='custom')throw Error('Use individual export for custom Geoboard tasks.');
  const source=c?.initialState||model.diagram||model;
  const diagram={gridSize:geGridSize(source.gridSize),pts:JSON.parse(JSON.stringify(source.pts||[])),selected:-1};
- if(c){c.revealed=false;delete c.preRevealShape;if(c.type==='build-area')diagram.pts=[]}
+ if(c){c.revealed=false;delete c.preRevealShape;if(geBuild(c.type))diagram.pts=[]}
  return {type:c?.type,settings:{...geSettings(model),gridSize:diagram.gridSize},diagram,challenge:c};
 }
 function geSolution(data){
- if(data.type!=='build-area')return data.diagram.pts;
- const [w,h]=data.challenge.solutionSize,N=data.diagram.gridSize,x=w<N-1?1:0,y=h<N-1?1:0;
+ if(!geBuild(data.type))return data.diagram.pts;
+ const [w,h]=data.challenge.solutionSize,N=data.diagram.gridSize,x=w<N-1?1:0,y=data.type==='equal-area-rectangle'?0:h<N-1?1:0;
  return [{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
 }
 function gePaper(data,teacher=false,graphicOnly=false){
- const N=data.diagram.gridSize,c=data.challenge,build=c?.type==='build-area',pts=build?(teacher?geSolution(data):[]):data.diagram.pts;
+ const N=data.diagram.gridSize,c=data.challenge,build=geBuild(c?.type),pts=build?(teacher?geSolution(data):[]):data.diagram.pts;
  const W=520,gridPad=32,step=(W-2*gridPad)/(N-1),H=W+(teacher||!c?54:0);
  const el=(name,attrs={},value)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=String(value);return n};
  const svg=el('svg',{xmlns:'http://www.w3.org/2000/svg',viewBox:'0 0 '+W+' '+H,role:'img','aria-label':N+' by '+N+' Geoboard'});
@@ -4512,6 +4536,7 @@ function gePaper(data,teacher=false,graphicOnly=false){
  const text=(x,y,value,attrs={})=>add('text',{x,y,'font-family':'Arial,sans-serif','font-size':16,'font-weight':700,fill:'#304b52',...attrs},value);
  add('rect',{width:W,height:H,fill:'#fff'});
  for(let i=0;i<N;i++){const a=gridPad+i*step;add('line',{x1:a,y1:gridPad,x2:a,y2:W-gridPad,stroke:'#e1e8e8','stroke-width':1});add('line',{x1:gridPad,y1:a,x2:W-gridPad,y2:a,stroke:'#e1e8e8','stroke-width':1})}
+ if(c?.referencePts)add('polygon',{points:c.referencePts.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' '),fill:'#c7c7c7','fill-opacity':.65,stroke:'#303030','stroke-width':2.5,'data-ge-reference':'1'});
  if(pts.length>1)add(pts.length>2?'polygon':'polyline',{points:pts.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' '),fill:pts.length>2?'#d8ede9':'none','fill-opacity':.65,stroke:'#287b72','stroke-width':3,'stroke-linejoin':'round','data-ge-paper-shape':'1'});
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=xy({x,y});add('circle',{cx:v.x,cy:v.y,r:Math.min(3.7,step*.09),fill:'#849a9e','data-ge-paper-pin':x+','+y})}
  pts.forEach((p,i)=>{const v=xy(p);add('circle',{cx:v.x,cy:v.y,r:Math.min(6,step*.15),fill:'#fff',stroke:'#287b72','stroke-width':2,'data-ge-paper-vertex':i});text(v.x+8,v.y-8,String.fromCharCode(65+i),{'font-size':Math.min(16,step*.38),stroke:'#fff','stroke-width':3,'paint-order':'stroke'})});
@@ -4525,20 +4550,20 @@ function gePaper(data,teacher=false,graphicOnly=false){
  }
  if(!c||graphicOnly)return svg;
  const lines=Math.max(data.settings.responseLines,c.category==='reason'?3:c.type==='perimeter-area'?2:1);
- const prompt=(build?'Draw a non-crossing polygon with an area of '+c.targetArea+' square units on the peg grid.':c.prompt)+' Adjacent pins are 1 unit apart.';
- return G.exportTools.composeWorksheetCardSvg(svg,{title:GE_TEMPLATES.find(t=>t.id===c.type)?.title||'Geoboard challenge',prompt,responseMode:build?'none':lines>1?'lines':'box',responseLabel:c.category==='reason'?'Explain your thinking':'Answer',responseLines:lines,paperStyle:'plain',answer:c.answer,showAnswer:teacher,diagramMaxHeight:470});
+ const prompt=(c.type==='build-area'?'Draw a non-crossing polygon with an area of '+c.targetArea+' square units on the peg grid.':c.prompt)+' Adjacent pins are 1 unit apart.';
+ return G.exportTools.composeWorksheetCardSvg(svg,{title:GE_TEMPLATES.find(t=>t.id===c.type)?.title||'Geoboard challenge',prompt,responseMode:build?'none':lines>1?'lines':'box',responseFields:c.type==='perimeter-area'?[{label:'Perimeter',unit:'units'},{label:'Area',unit:'square units'}]:[],responseLabel:c.category==='reason'?'Explain your thinking':'Answer',responseLines:lines,paperStyle:'plain',answer:c.answer,showAnswer:teacher,diagramMaxHeight:470});
 }
-G.geoboardPaperModel={settings:geSettings,types:geTypes,generate:geGenerate,render:gePaper,solution:geSolution,area:geArea,perimeter:gePerimeter,length:geLength};
+G.geoboardPaperModel={settings:geSettings,types:geTypes,generate:geGenerate,render:gePaper,solution:geSolution,area:geArea,perimeter:gePerimeter,length:geLength,equalRectangle:geEqualRectangle};
 if(G.publishing)G.publishing.register('geoboard',{
  label:'Shape & geoboard',types:geTypes,
  title:item=>item.kind==='diagram'?'Geoboard illustration':GE_TEMPLATES.find(t=>t.id===item.data.type)?.title||'Geoboard challenge',
- signature:d=>JSON.stringify([d.type,d.diagram.gridSize,d.challenge.prompt,d.diagram.pts]),
+ signature:d=>JSON.stringify([d.type,d.diagram.gridSize,d.challenge.prompt,d.diagram.pts,d.challenge.referencePts]),
  recipe:(model,type)=>({type,settings:geSettings(model)}),
  generate(recipe,rng){const ids=geTypes().map(t=>t.id);return geGenerate(recipe.type==='all'?ids[Math.floor(rng()*ids.length)]:recipe.type,recipe.settings,rng)},
  capture(model){const d=gePublicationData(model);return [G.publishing.record('geoboard',d.challenge?'challenge':'diagram',d,d.challenge?{type:d.type,settings:d.settings}:null)]},
  answerSummary:item=>item.data.challenge.answer,
  answerGraphic:item=>gePaper(item.data,true,true),
- answerNote:item=>{const c=item.data.challenge;if(c.type==='build-area')return 'Accept any non-crossing polygon on the chosen peg grid with area exactly '+c.targetArea+' square units. The illustrated rectangle is only one example.';if(c.type==='area-perimeter-units')return 'Accept an equivalent explanation distinguishing the distance around a shape from its enclosed surface, with the correct units.';if(c.type==='perimeter-area')return 'Both measurements and their respective units must be correct.';return c.type==='find-area'?'Accept equivalent numerical notation in square units.':'Accept equivalent numerical notation in units.'},
+ answerNote:item=>{const c=item.data.challenge;if(c.type==='equal-area-rectangle')return 'Accept any rectangle drawn below the reference with exactly the same area. The illustrated rectangle is only one example.';if(c.type==='build-area')return 'Accept any non-crossing polygon on the chosen peg grid with area exactly '+c.targetArea+' square units. The illustrated rectangle is only one example.';if(c.type==='area-perimeter-units')return 'Accept an equivalent explanation distinguishing the distance around a shape from its enclosed surface, with the correct units.';if(c.type==='perimeter-area')return 'Both measurements and their respective units must be correct.';return c.type==='find-area'?'Accept equivalent numerical notation in square units.':'Accept equivalent numerical notation in units.'},
  render(item,teacher){return gePaper(item.data,teacher)}
 });
 
@@ -4556,7 +4581,7 @@ function geoboard(){
   let controlTab='explore',challengeTab='standard',challengeCategory='measure',challengeType='find-length',challenge=null,beforeChallenge=null;
   let exportMode='diagram',responseLines=1,exportStatus='';
 
-  function shapeFrozen(){return !!(challenge?.mode==='standard'&&(challenge.type!=='build-area'||challenge.revealed))}
+  function shapeFrozen(){return !!(challenge?.mode==='standard'&&(!geBuild(challenge.type)||challenge.revealed))}
   function copyPts(value=pts){return value.map(p=>({x:p.x,y:p.y}))}
   function remember(snapshot=copyPts()){
     undoStack.push(copyPts(snapshot));
@@ -4708,7 +4733,7 @@ function geoboard(){
     return Array.isArray(challenge.hiddenMetrics)&&challenge.hiddenMetrics.includes(kind);
   }
   function geoboardExportSvg({pupil=false}={}){
-    if(pupil&&challenge?.mode==='standard'&&challenge.type==='build-area'&&pts.length){const previous=pts;pts=[];try{return geoboardExportSvg({pupil:true})}finally{pts=previous}}
+    if(pupil&&challenge?.mode==='standard'&&geBuild(challenge.type)&&pts.length){const previous=pts;pts=[];try{return geoboardExportSvg({pupil:true})}finally{pts=previous}}
     const width=760,height=760,gridPad=82,gridW=596,gridStep=gridW/(N-1),readY=690;
     const svg=geSvgEl('svg',{xmlns:'http://www.w3.org/2000/svg',viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Geoboard','data-ge-export':'board'});
     svg.appendChild(geSvgEl('rect',{x:0,y:0,width,height,fill:'#ffffff'}));
@@ -4718,6 +4743,7 @@ function geoboard(){
       const v=px({x,y});
       svg.appendChild(geSvgEl('circle',{cx:v.x,cy:v.y,r:5.5,fill:'#82979b'}));
     }
+    if(challenge?.referencePts){for(let i=0;i<N;i++){const a=gridPad+i*gridStep;svg.appendChild(geSvgEl('line',{x1:a,y1:gridPad,x2:a,y2:gridPad+gridW,stroke:'#c8d0d0'}));svg.appendChild(geSvgEl('line',{x1:gridPad,y1:a,x2:gridPad+gridW,y2:a,stroke:'#c8d0d0'}))}svg.appendChild(geSvgEl('polygon',{points:challenge.referencePts.map(p=>{const v=px(p);return v.x+','+v.y}).join(' '),fill:'#c7c7c7','fill-opacity':.65,stroke:'#303030','stroke-width':3,'data-ge-reference':'1'}))}
     if(pts.length){
       const coords=pts.map(p=>{const v=px(p);return v.x+','+v.y});
       if(pts.length>2)coords.push(coords[0]);
@@ -4800,7 +4826,7 @@ function geoboard(){
     const template=CHALLENGE_TEMPLATES.find(t=>t.id===type);if(!template)return;
     if(!beforeChallenge)beforeChallenge=teachingSnapshot();else restoreTeachingSnapshot(beforeChallenge);
     let generated=geGenerate(type,{gridSize:generationGrid,responseLines});
-    for(let i=0;i<20&&challenge?.type===type&&challenge.prompt===generated.challenge.prompt&&JSON.stringify(challenge.initialState?.pts)===JSON.stringify(generated.diagram.pts);i++)generated=geGenerate(type,{gridSize:generationGrid,responseLines});
+    for(let i=0;i<20&&challenge?.type===type&&challenge.prompt===generated.challenge.prompt&&JSON.stringify(challenge.initialState?.pts)===JSON.stringify(generated.diagram.pts)&&JSON.stringify(challenge.referencePts)===JSON.stringify(generated.challenge.referencePts);i++)generated=geGenerate(type,{gridSize:generationGrid,responseLines});
     N=generated.diagram.gridSize;step=(W-2*pad)/(N-1);setGeneratedShape(generated.diagram.pts);
     challenge=CK?CK.normalise(generated.challenge):generated.challenge;
     challengeType=type;challengeCategory=template.category;challengeTab='standard';controlTab='challenge';
@@ -4808,10 +4834,10 @@ function geoboard(){
   }
   function toggleGeoboardReveal(){
     if(!challenge)return;
-    if(challenge.mode==='standard'&&challenge.type==='build-area'){
+    if(challenge.mode==='standard'&&geBuild(challenge.type)){
       if(!challenge.revealed){
         const dimensions=challenge.solutionSize||[2,3,4,5,6].map(w=>[w,challenge.targetArea/w]).find(([w,h])=>Number.isInteger(h)&&h>=1&&h<N);
-        if(dimensions){const [w,h]=dimensions;challenge.preRevealShape=teachingSnapshot();const x=w<N-1?1:0,y=h<N-1?1:0;pts=[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];selected=-1;drag=null}
+        if(dimensions){const [w,h]=dimensions;challenge.preRevealShape=teachingSnapshot();const x=w<N-1?1:0,y=challenge.type==='equal-area-rectangle'?0:h<N-1?1:0;pts=[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];selected=-1;drag=null}
       }else if(challenge.preRevealShape){pts=copyPts(challenge.preRevealShape.pts);selected=challenge.preRevealShape.selected;delete challenge.preRevealShape}
     }
     challenge.revealed=!challenge.revealed;renderControls();draw();
@@ -5021,6 +5047,7 @@ function geoboard(){
   function draw(){
     updateChallengeAnswer();
     let grid='';
+    if(challenge?.referencePts){for(let i=0;i<N;i++){const a=pad+i*step;grid+='<path d="M'+a+' '+pad+'V'+(W-pad)+' M'+pad+' '+a+'H'+(W-pad)+'" stroke="#bfcaca" stroke-width="1" fill="none" pointer-events="none"/>'}grid+='<polygon points="'+challenge.referencePts.map(p=>{const v=pointPx(p);return v.x+','+v.y}).join(' ')+'" fill="#c7c7c7" fill-opacity=".65" stroke="#303030" stroke-width="3" data-ge-reference="1" pointer-events="none"/>'}
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){
       const v=pointPx({x,y});
       grid+='<circle class="gd-ge-peg" cx="'+v.x+'" cy="'+v.y+'" r="'+Math.min(5,step*.12)+'" pointer-events="none"></circle>';
@@ -5032,7 +5059,7 @@ function geoboard(){
       return '<circle class="gd-point gd-ge-vertex'+(i===selected?' is-selected':'')+'" data-ge-vertex="'+i+'" data-ge-pos="'+p.x+','+p.y+'" tabindex="'+(shapeFrozen()?'-1':'0')+'" role="'+(shapeFrozen()?'img':'button')+'" aria-label="Vertex '+label+' at '+p.x+', '+p.y+(shapeFrozen()?'. Fixed for this challenge.':'. Drag to move.')+'" cx="'+v.x+'" cy="'+v.y+'" r="10"></circle>'+
         '<text class="gd-ge-label" pointer-events="none" data-ge-label="'+i+'" x="'+(v.x+11)+'" y="'+(v.y-11)+'">'+label+'</text>';
     }).join('');
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):challenge.type==='perimeter-area'?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-geo gd-geoboard-direct">'+
       '<svg id="ge-svg" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="Interactive geoboard '+N+' by '+N+' pins">'+grid+poly+hitGrid+vertices+'</svg>'+
       (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
