@@ -4156,6 +4156,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
         assert(pupil.querySelector('[data-ag-reasoning-space]')&&!pupil.querySelector('[data-ag-reasoning-witness]')&&teacher.getAttribute('data-ag-reasoning-graphic')===m.id&&teacher.querySelectorAll('[data-ag-reasoning-witness]').length===m.examples.length,'Pupil workspace separate from worked examples');
       }
       assert(generatedReasoning.size===M.GEOMETRY_REASONING.length,'All new reasoning statements generated');
+      {
       // Assess actual pupil-drawn polygons separately from the general proof.
       const evidenceState=groups=>{
         const st=M.labEmpty(true);st.names=[];
@@ -4196,6 +4197,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       doc.querySelector('[data-board-action="reveal"]').click();await tick();assert(doc.querySelector('[data-ag-quad-reasoning-answer]'),'Worked answer available separately');
       doc.querySelector('[data-board-action="reveal"]').click();await tick();assert(doc.querySelector('[data-ag-free-workspace]')&&cap().lab.points.length===4,'Hiding the answer restores the original pupil drawing');
       G.lessonState.restore(id,saved);await tick();
+      }
 
       const linkedGroups=M.challengeGroups({enrichment:true});for(const type of ['linked-isosceles','linked-l-area','linked-right-triangle'])assert(linkedGroups.filter(g=>g.ids.includes(type)).length===1,'Linked challenge appears in exactly one group: '+type);
       for(const type of ['linked-isosceles','linked-l-area','linked-right-triangle'])for(let i=0;i<60;i++){
