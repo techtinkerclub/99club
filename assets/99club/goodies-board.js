@@ -874,10 +874,10 @@ function maximiseWidget(obj){if(obj.maximised){restoreWidget(obj);return}selectO
 function positionObject(obj){
   const frame=frameFor(obj.id);if(!frame)return;
   frame.classList.toggle('is-maximised',!!obj.maximised);const maxButton=frame.querySelector('[data-board-maximise]');if(maxButton){maxButton.innerHTML=iconSvg(obj.maximised?'restore':'full');maxButton.title=obj.maximised?'Restore widget':'Maximise widget';maxButton.setAttribute('aria-label',maxButton.title);maxButton.setAttribute('aria-pressed',String(!!obj.maximised))}
-  const lab=obj.toolId==='angles'?innerDocument(obj)?.querySelector('[data-ag-free-workspace],[data-ag-dynamic-workspace]'):null,full=!!(obj.maximised&&lab?._tt99SetFullBoard);
+  const geometryStage=obj.toolId==='angles'?innerDocument(obj)?.getElementById('gd-stage'):null,challenge=!!geometryStage?.querySelector(':scope > .gd-challenge-banner'),lab=geometryStage?.querySelector('[data-ag-free-workspace],[data-ag-dynamic-workspace]'),full=!!(obj.maximised&&!challenge&&lab?._tt99SetFullBoard);
   if(frame.classList.contains('is-geometry-board')&&!full){frame.classList.remove('is-geometry-board');board.classList.remove('is-geometry-drawing');lab?._tt99SetFullBoard?.(false);const doc=innerDocument(obj);doc?.documentElement.classList.remove('gd-ag-full-page');doc?.getElementById('gd-stage')?.classList.remove('gd-ag-full-stage')}
   if(full){frame.classList.remove('is-geometry-teaching-max');frame.classList.add('is-geometry-board');board.classList.add('is-geometry-drawing');const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);frame.style.left=viewport.scrollLeft+'px';frame.style.top=viewport.scrollTop+'px';frame.style.width=w+'px';frame.style.height=h+'px';frame.style.zIndex=String(obj.z);frame.style.setProperty('--gd-board-base-w',w+'px');frame.style.setProperty('--gd-board-base-h',h+'px');frame.style.setProperty('--gd-board-scale','1');lab._tt99SetFullBoard(true);return}
-  const teaching=!!(obj.maximised&&obj.toolId==='angles'&&innerDocument(obj)?.querySelector('#gd-stage > .gd-ag-shape-reference'));frame.classList.toggle('is-geometry-teaching-max',teaching);
+  const teaching=!!(obj.maximised&&geometryStage&&(challenge||geometryStage.querySelector(':scope > .gd-ag-shape-reference')));frame.classList.toggle('is-geometry-teaching-max',teaching);
   if(teaching){const vr=viewport.getBoundingClientRect(),rail=palette.getBoundingClientRect(),left=Math.max(16,rail.right-vr.left+12),w=Math.max(160,viewport.clientWidth-left-32),h=Math.max(120,viewport.clientHeight-72);frame.style.left=(viewport.scrollLeft+left)+'px';frame.style.top=(viewport.scrollTop+40)+'px';frame.style.width=w+'px';frame.style.height=h+'px';frame.style.zIndex=String(obj.z);frame.style.setProperty('--gd-board-base-w',w+'px');frame.style.setProperty('--gd-board-base-h',h+'px');frame.style.setProperty('--gd-board-scale','1');return}
   if(obj.maximised){const vr=viewport.getBoundingClientRect(),rail=palette.getBoundingClientRect(),left=Math.max(16,rail.right-vr.left+12),w=Math.max(160,viewport.clientWidth-left-48),h=Math.max(120,viewport.clientHeight-82),scale=Math.min(w/obj.baseW,h/obj.baseH);frame.style.left=(viewport.scrollLeft+left+(w-obj.baseW*scale)/2)+'px';frame.style.top=(viewport.scrollTop+40+(h-obj.baseH*scale)/2)+'px';frame.style.width=Math.round(obj.baseW*scale)+'px';frame.style.height=Math.round(obj.baseH*scale)+'px';frame.style.zIndex=String(obj.z);frame.style.setProperty('--gd-board-base-w',obj.baseW+'px');frame.style.setProperty('--gd-board-base-h',obj.baseH+'px');frame.style.setProperty('--gd-board-scale',String(scale));return}
   frame.style.left=obj.x+'px';frame.style.top=obj.y+'px';
@@ -1184,8 +1184,7 @@ function bindObject(obj){
   if(size)size.onpointerdown=e=>{
     if(obj.locked||obj.maximised||e.button!==0)return;
     e.preventDefault();e.stopPropagation();selectObject(obj.id);
-    const freeCanvas=!e.shiftKey&&obj.toolId==='angles'?innerDocument(obj)?.querySelector('[data-ag-free-workspace]'):null,view=freeCanvas?.viewBox.baseVal,rect=freeCanvas?.getBoundingClientRect();
-    const workspace=view&&rect?.width>0?{w:view.width,h:view.height,unitsPerPx:view.width/rect.width}:null;
+    const workspace=!e.shiftKey&&obj.toolId==='angles';
     resize={id:obj.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,w:obj.w,h:obj.h,scale:obj.scale,baseW:obj.baseW,baseH:obj.baseH,workspace};
     try{size.setPointerCapture(e.pointerId)}catch(_){}
   };
@@ -1262,11 +1261,11 @@ document.addEventListener('pointermove',e=>{
     const dx=e.clientX-resize.startX,dy=e.clientY-resize.startY;
     if(resize.workspace){
       // Resize the viewport, never the paper. Shift retains ordinary zoom.
-      const doc=innerDocument(obj),canvas=doc?.querySelector('[data-ag-free-workspace]');if(!canvas)return;
+      const doc=innerDocument(obj),canvas=doc?.querySelector('[data-ag-free-workspace]');
       obj.baseW=Math.round(clamp(resize.baseW+dx/resize.scale,220,Math.min(1200,(BOARD_W-obj.x)/resize.scale)));
       obj.baseH=Math.round(clamp(resize.baseH+dy/resize.scale,260,Math.min(1400,(BOARD_H-obj.y)/resize.scale)));
       obj.scale=resize.scale;obj.w=Math.round(obj.baseW*obj.scale);obj.h=Math.round(obj.baseH*obj.scale);positionObject(obj);
-      canvas.parentElement.dispatchEvent(new doc.defaultView.CustomEvent('tt99-viewport-resize',{detail:{h:obj.baseH}}));
+      canvas?.parentElement.dispatchEvent(new doc.defaultView.CustomEvent('tt99-viewport-resize',{detail:{h:obj.baseH}}));
       return;
     }
     const sx=(resize.w+dx)/resize.baseW,sy=(resize.h+dy)/resize.baseH;
