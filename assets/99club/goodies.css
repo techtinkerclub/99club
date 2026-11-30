@@ -2927,3 +2927,36 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-vi
   flex:1 1 0!important;min-height:120px!important;max-height:none!important;
   width:100%;height:0!important;
 }
+
+
+/* Geometry challenge questions stay readable, but the navigation does not
+   need an entire separate line beneath the prompt. At comfortable viewport
+   widths, reserve one compact top row for the kicker and navigation, and
+   keep the full width below for the actual mathematical question. */
+@media (min-width:600px){
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag-visual){
+    grid-template-columns:minmax(0,1fr) auto!important;
+    gap:4px 10px!important;padding:8px 10px!important;margin-bottom:3px!important;
+  }
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag-visual)>.gd-challenge-kicker{
+    grid-column:1!important;grid-row:1!important;align-self:center;
+  }
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag-visual)>.gd-challenge-actions{
+    grid-column:2!important;grid-row:1!important;justify-content:flex-end!important;margin:0!important;
+  }
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag-visual)>.gd-challenge-copy{
+    grid-column:1/-1!important;grid-row:2!important;
+  }
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag-visual)>.gd-pupil-response{
+    grid-column:1/-1!important;grid-row:3!important;
+  }
+}
+/* Numeric subparts require only a short entry, not the full text-input
+   width used by other widgets. Labels and units remain visible. */
+html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag-visual) input[data-gd-keypad="ordered-parts"]{
+  width:clamp(76px,10vw,112px);min-width:0;flex:0 1 auto;
+}
+html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag-visual) .gd-pupil-feedback:empty{display:none}
+html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag-visual) .gd-pupil-field:has(input[data-gd-keypad="ordered-parts"]){
+  max-width:100%;flex-wrap:wrap;
+}
