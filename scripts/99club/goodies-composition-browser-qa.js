@@ -1272,7 +1272,9 @@ async function run(){
         if(type==='build-circle')assert(pts.A&&!pts.B&&m.graphics.initial.length===1,'Circle guide starts with its centre only');else assert(dist(pts.A,pts.B)===240,'Challenge baseline remains exactly 6 cm: '+type);
         const expected=[],cm=v=>Number(v.toFixed(3))+' cm',deg=v=>Number(v.toFixed(3))+'°';
         if(type==='build-circle')expected.push('Centre A','Radius = '+cm(t.length));else if(type==='build-copy-angle')expected.push('Given angle BAC and arm BA');else if(type==='build-find-circle-centre')expected.push('Given circle and chord AB');else if(['build-perpendicular-from-point','build-parallel-through-point'].includes(type))expected.push('Given segment AB and external point P');else expected.push('AB = 6 cm');
-        if(type==='build-isosceles-trapezium')expected.push('CD = '+cm(t.rightLength),'Perpendicular height = '+cm(t.length));
+        if(type==='build-isosceles-trapezium'||type==='build-offset-trapezium')expected.push('CD = '+cm(t.rightLength),'Perpendicular height = '+cm(t.length));
+        if(type==='build-offset-trapezium')expected.push('AF = '+cm(t.offset));
+        if(type==='build-circle-chord-radius')expected.push('Radius = '+cm(t.length));
         if(['build-common-external-tangents','build-common-internal-tangents'].includes(type))expected.push('Radius at A = '+cm(t.length),'Radius at B = '+cm(t.rightLength));
         if(type==='build-two-distance-locus')expected.push('Distance from A and B = '+cm(t.length));
         if(type==='build-equidistant-locus')expected.push('Radius from midpoint M = '+cm(t.length));
@@ -1757,8 +1759,9 @@ async function run(){
               else if(key==='AM')targets[key]=d(p.A,p.C.map((v,i)=>(v+p.D[i])/2))/40;
               else if(key==='angleA')targets[key]=angle(p.B,p.A,p.D||p.C);
               else if(key==='angleB')targets[key]=angle(p.A,p.B,p.C);
+              else if(key==='offset')targets[key]=((p.D[0]-p.A[0])*(p.B[0]-p.A[0])+(p.D[1]-p.A[1])*(p.B[1]-p.A[1]))/d(p.A,p.B)/40;
               else if(key==='height')targets[key]=Math.abs((p.B[0]-p.A[0])*(p.D[1]-p.A[1])-(p.B[1]-p.A[1])*(p.D[0]-p.A[0]))/d(p.A,p.B)/40;
-              else if(key==='radius')targets[key]=methodId==='circle-given-radius'?st.circles[0].r/40:methodId==='two-distance-locus'?d(p.A,p['P₁'])/40:d(p.M,p.P)/40;
+              else if(key==='radius')targets[key]=['circle-given-radius','circle-through-two-points'].includes(methodId)?st.circles[0].r/40:methodId==='two-distance-locus'?d(p.A,p['P₁'])/40:d(p.M,p.P)/40;
             }
             const result=model.independentConstructionCheck(st,methodId,assignment,targets);
             if(Object.keys(targets).length){
