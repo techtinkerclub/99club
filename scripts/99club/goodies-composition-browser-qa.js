@@ -1035,6 +1035,31 @@ async function run(){
     assert(checked===M.FAMILIES.length,'Every geometry family restored');
     api.remove(fixture.record.id);
   }
+  // User-reported semicircle construction: visible names differ from
+  // underlying point identities. Both automatic and explicit role mappings
+  // must use the actual drawing, including edits made while the library is open.
+  {
+    const id='angles',fixture=await addForSave(id),doc=fixture.doc,win=doc.defaultView,G=win.TT99Goodies,M=G.angles,L=G.lessonState;
+    const cap=()=>L.capture(id),initial=cap(),st=M.labEmpty(true);
+    st.points=[[200,300],[600,300],[400,80],[400,520],[400,300],[520,140]];
+    st.names=['A','B','C','D','E','F'];st.nextName=6;st.segments=[[0,1],[0,5],[1,5]];st.circles=[{i:4,r:200,construction:true}];st.pointLabels={E:{text:'O'}};
+    L.restore(id,{...initial,model:{...initial.model,task:null,workflow:'build',demo:{...initial.model.demo,mode:'construct',labDrawing:st},freeLab:st}});await tick();
+    doc.querySelector('[data-ag-tool="construction-library"]').click();
+    for(let i=0;i<40&&!doc.querySelector('[data-ag-method-id="angle-in-semicircle"]');i++)await tick(50);
+    const panel=doc.querySelector('[data-ag-method-panel]');panel.querySelector('[data-ag-method-id="angle-in-semicircle"]').click();
+    const role=k=>panel.querySelector('[data-ag-method-role="'+k+'"]'),action=k=>panel.querySelector('[data-ag-method-action="'+k+'"]'),feedback=()=>panel.querySelector('[data-ag-method-independent-feedback]').textContent;
+    role('T').closest('details').open=true;assert(role('T').value==='','Unlabelled role is not guessed');
+    const rename=(index,label)=>{const work=doc.querySelector('.gd-ag-lab-canvas'),v=new win.DOMPoint(...st.points[index]).matrixTransform(work.getScreenCTM());for(const type of ['pointerdown','pointerup'])work.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:47,button:0,clientX:v.x,clientY:v.y}));doc.querySelector('[data-ag-point-label-edit]').click();doc.querySelector('[data-ag-point-label-text]').value=label;doc.querySelector('[data-ag-point-label-action="apply"]').click();doc.querySelector('[data-ag-selection-close]')?.click()};
+    rename(5,'T');
+    role('T').dispatchEvent(new win.Event('focus'));assert(role('T').value==='F'&&role('T').selectedOptions[0].textContent==='T','Renamed point T is immediately visible and auto-selected using stable ID F');
+    assert([...role('T').options].some(o=>o.textContent==='O'&&o.value==='E')&&![...role('T').options].some(o=>o.textContent==='F'),'All displayed dropdown names match canvas labels');
+    action('check-independent').click();assert(feedback().includes('All checked relationships'),'Actual right-angle construction passes with renamed T');
+    rename(2,'T');role('T').dispatchEvent(new win.Event('focus'));assert(role('T').value===''&&[...role('T').options].filter(o=>o.textContent.startsWith('T (point ')).length===2,'Duplicate visible names are disambiguated and not guessed');
+    role('T').value='F';role('T').dispatchEvent(new win.Event('change',{bubbles:true}));action('refresh-points').click();assert(role('T').value==='F','Explicit point identity survives refresh even when labels duplicate');
+    action('check-independent').click();assert(feedback().includes('All checked relationships'),'Explicit duplicate-name selection still verifies correct geometry');
+    assert(JSON.stringify(cap().model.demo.labDrawing.names)===JSON.stringify(st.names),'Renaming never changes internal point identifiers');
+    api.remove(fixture.record.id);
+  }
   // A real compass keeps its opening when the sheet is put away. Persist
   // the exact setting independently of ink and never save a pending gesture.
   {
