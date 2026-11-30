@@ -2881,3 +2881,13 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>[data-ag-circle-explorer]>svg{
   #tt99-goodies-root [data-ag-teaching-screen="lesson"] [data-ag-reflection-reference]>.gd-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:2px 0}
   #tt99-goodies-root [data-ag-teaching-screen="lesson"] [data-ag-reflection-reference]>.gd-row .gd-btn{min-width:0;min-height:36px;padding:3px 5px;line-height:1.15;font-size:clamp(11px,1.2vw,14px)}
 }
+
+/* Shared on-screen text entry for classroom boards; numeric keypad remains unchanged. */
+.gd-touch-keypad.gd-touch-keypad--text{width:min(560px,calc(100vw - 16px));display:block}
+.gd-touch-keypad--text .gd-touch-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:6px}
+.gd-touch-keypad--text .gd-touch-grid button{font-size:15px;min-height:38px;padding:2px}
+.gd-touch-keypad--text .gd-touch-grid [data-gd-touch-key="Space"]{grid-column:span 4}
+.gd-touch-keypad--text .gd-touch-symbols:empty{display:none}
+.gd-touch-keypad--text .gd-touch-actions{grid-template-columns:1fr 1fr;margin-top:8px}
+@media(max-width:360px){.gd-touch-keypad--text .gd-touch-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-height:540px){.gd-touch-keypad--text .gd-touch-grid button{min-height:32px}.gd-touch-keypad--text .gd-touch-actions button{min-height:32px}}
