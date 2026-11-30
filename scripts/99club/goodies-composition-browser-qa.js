@@ -4907,6 +4907,17 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   const given=JSON.stringify(geoState.capture('geoboard').model.diagram.pts);
   geoDoc.querySelector('[data-gp]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
   assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===given,'Given geometry cannot be altered during a calculation question');
+  geoDoc.querySelector('[data-ge-challenge-cat="construct"]').click();
+  geoDoc.querySelector('[data-ge-challenge-type="equal-area-rectangle"]').click();
+  geoDoc.getElementById('ge-generate').click();await tick();
+  const eq=geoState.capture('geoboard').model,ref=geoDoc.querySelector('[data-ge-reference]').getAttribute('points'),[ew,eh]=eq.challenge.solutionSize;
+  assert(!eq.diagram.pts.length&&eq.challenge.referencePts.length===4,'Equal area challenge starts with fixed reference and blank working space');
+  for(const [x,y] of [[0,0],[ew,0],[ew,eh],[0,eh]])geoDoc.querySelector('[data-gp="'+x+','+y+'"]').click();
+  assert(geoDoc.querySelector('[data-ge-reference]').getAttribute('points')===ref,'Drawing cannot change fixed parallelogram');
+  const check=geoDoc.querySelector('[data-gd-pupil-check]');assert(!check.disabled,'Rectangle ready for checking');check.click();
+  assert(geoDoc.querySelector('.gd-pupil-feedback').textContent.includes('Correct'),'Actual pupil drawing passes equal-area rectangle assessment');
+  const completed=geoState.capture('geoboard');geoState.restore('geoboard',completed);await tick();
+  assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(completed.model.diagram.pts)&&geoDoc.querySelector('[data-ge-reference]').getAttribute('points')===ref,'Restore preserves reference and answer independently');
   api.remove(qaGeo.record.id);
   assert(api.objects().length===0,'Saved-board fixture starts with an empty board at every viewport width');
   const saveAb=await addForSave('abacus');
