@@ -1059,6 +1059,39 @@ async function run(){
       viewportSize(1000,760);
       L.restore(id,copy({...snapshot,model:{...snapshot.model,lab:null,attempt:null,pupil:{values:[],status:'',correct:false}}}));
       auditLayout(task.type,[1000,760],'unanswered');
+      // A restored green status is not proof that the actual pupil input
+      // and marking route works. Exercise the fresh response before restore.
+      if(!isBuild&&!isDraw){
+        const check=doc.querySelector('[data-gd-pupil-check]'),fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],choices=[...doc.querySelectorAll('[data-gd-pupil-choice]')],feedback=()=>doc.querySelector('.gd-pupil-feedback');
+        assert(check&&check.disabled,'Fresh question starts unanswered: '+task.type);
+        if(task.choices){
+          assert(choices.length===task.choices.length,'All answer choices available: '+task.type);
+          const wrong=choices.find(b=>b.dataset.gdPupilChoice!==String(task.answer)),right=choices.find(b=>b.dataset.gdPupilChoice===String(task.answer));
+          assert(wrong&&right,'Distinct correct and incorrect choices: '+task.type);
+          wrong.click();check.click();assert(feedback().classList.contains('is-wrong'),'Wrong choice rejected: '+task.type);
+          right.click();check.click();
+        }else{
+          assert(fields.length===values.length,'Online response count matches answer parts: '+task.type);
+          const put=(i,v)=>{fields[i].value=String(v);fields[i].dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}))};
+          values.forEach((v,i)=>put(i,i===0?'not a number':v));check.click();assert(feedback().classList.contains('is-wrong'),'Invalid numeric response rejected: '+task.type);
+          values.forEach((v,i)=>put(i,v));check.click();
+        }
+        assert(feedback().classList.contains('is-correct')&&check.disabled,'Actual correct pupil response accepted: '+task.type);
+      }
+      // Sample all three difficulty levels through the actual print adapter.
+      for(const [level] of M.LEVELS){
+        const sample=M.generate({type:family.id,mode:family.mode,level,enrichment:true},rng),item=P.record(id,'challenge',sample),pupil=P.renderItem(item,false),teacher=P.renderItem(item,true),key=P.answerGraphic(item);
+        for(const card of [pupil,teacher,key]){
+          const vb=card.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+          assert(vb.length===4&&vb.every(Number.isFinite)&&vb[2]>0&&vb[3]>0,'Valid printable dimensions: '+family.id+' '+level);
+          assert(![...card.querySelectorAll('*')].some(n=>[...n.attributes].some(a=>/(^|[ ,])(?:NaN|Infinity)(?=$|[ ,])/.test(a.value))),'No nonfinite printable coordinates: '+family.id+' '+level);
+        }
+        assert(pupil.getAttribute('data-worksheet-answer')==='pupil'&&teacher.getAttribute('data-worksheet-answer')==='teacher','Pupil and teacher cards use separate render paths: '+family.id);
+        assert(!pupil.querySelector('[data-ag-linked-answer],[data-ag-construction-key]'),'No explicit teacher-only geometry overlay on pupil card: '+family.id);
+        assert(pupil.querySelectorAll('[data-worksheet-response-field]').length===(sample.parts?.length||0),'One printed response field per answer part: '+family.id);
+        assert(!teacher.querySelector('[data-worksheet-response-field]'),'Teacher card contains answers rather than blank part fields: '+family.id);
+        assert(String(P.answerSummary(item))===String(sample.answer),'Published key preserves generated answer: '+family.id);
+      }
       if(['linked-cyclic-angles','linked-intersecting-chords','linked-regular-polygon-reverse'].includes(task.type)){
         const visual=doc.querySelector('.gd-ag-visual'),diagram=visual.querySelector('svg'),fields=doc.querySelectorAll('[data-gd-pupil-field]');
         assert(fields.length===3&&Array.from(fields).every(f=>!f.value),'New linked challenge starts with three empty independent fields: '+task.type);
@@ -1685,7 +1718,7 @@ async function run(){
       assert(model.labCheckFeedback(exact,target).includes('verified to 0.01'),'Exact construction is distinguished from approximate success');
       assert(model.labCheck(approx,target).correct&&!model.labCheck(approx,target).precise&&model.labCheckFeedback(approx,target).includes('practice tolerance'),'Accepted approximation is not presented as exact geometry');
       const diagnostic=model.labCheckFeedback(wrong,target);
-      assert(!model.labCheck(wrong,target).correct&&diagnostic.includes('lengths and distances')&&!/\d/.test(diagnostic),'Wrong length yields a qualitative diagnostic without numerical solution');
+      assert(!model.labCheck(wrong,target).correct&&diagnostic.includes('lengths and distances')&&!/[0-9]/.test(diagnostic),'Wrong length yields a qualitative diagnostic without numerical solution');
       const mixedConstruction=[];
       for(const type of model.labTypes){
         const task=model.generate({type,enrichment:true}),item=P.record(id,'challenge',task);
