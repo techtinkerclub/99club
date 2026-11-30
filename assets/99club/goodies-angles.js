@@ -187,7 +187,7 @@ function challengeConstructionMethod(method,task){
      add('Draw equal compass arcs from A and B on both sides of AB, using an opening greater than 3 cm.',arc(A,r,x),arc(B,r,x),arc(A,r,y),arc(B,r,y));
      add('Join the crossings to construct the perpendicular bisector of AB. Mark M at its intersection with AB.',L([mid[0],Math.min(C[1],x[1])-12],[mid[0],Math.max(E[1],y[1])+12]),P(middle,'M'));
    }
-   add('Set the compass opening to '+half+' cm. Mark C and D on opposite sides of M on the perpendicular.',arc(middle,20*length,C),arc(middle,20*length,E),P(C,'C'),P(E,'D'));
+   add('Set the compass opening to '+half+' cm. Mark C and D on opposite sides of M on the perpendicular.',arc(middle,20*length,C),arc(middle,20*length,E),P(C,'C'),P(E,'D'),L(C,E));
    add('Join A to C, C to B, B to D and D to A to complete the quadrilateral.',L(A,C,'result'),L(C,B,'result'),L(B,E,'result'),L(E,A,'result'));
  }else if(type==='build-rectangle'||type==='build-square'){
    add('At A draw a perpendicular to AB. Mark D '+fmt(length)+' cm from A.',L(A,[A[0],Math.max(10,E[1]-25)]),arc(A,length*40,E),P(E,'D'),L(A,E,'result'));
@@ -1264,7 +1264,7 @@ function generate(s={},rng=Math.random){
    const linked=(i,j)=>s.segments.some(e=>e.includes(i)&&e.includes(j)&&labVisible(s,'segments',e)),result=[];
    for(let i=2;i<s.points.length;i++)for(let j=2;j<s.points.length;j++){
      if(i===j||![i,j].every(k=>linked(0,k)&&linked(1,k)))continue;
-     const C=s.points[i],E=s.points[j];result.push({C,E,error:Math.max(labDist(C,expected[0]),labDist(E,expected[1]))/LAB_UNIT,valid:validRegion([A,C,B,E],[0,1,2,3]),diagonal:linked(i,j)});
+     const C=s.points[i],E=s.points[j];result.push({C,E,error:Math.max(labDist(C,expected[0]),labDist(E,expected[1]))/LAB_UNIT,valid:validRegion([A,C,B,E],[0,1,2,3]),diagonal:linked(i,j)||labLines(s).some(l=>{const n=Math.hypot(...l.v);if(n<1e-8)return false;return [C,E].every(p=>{const u=labSub(p,l.a),t=labDot(u,l.v)/(n*n);return Math.abs(labCross(u,l.v))/n<=.4&&labWithin(l,t)})})});
    }
    return result;
  }
@@ -2369,8 +2369,8 @@ function diagram(d,teacher=false,options={}){
    if(key&&diagonalChallenge(d.type)){
      const [a,b,c,e]=st.points,m=labAt(c,labSub(e,c),.5);
      labelArc(...m,22,0,90,null);
-     const tick=(p,q)=>{const t=labAt(p,labSub(q,p),.5),u=labSub(q,p).map(v=>v/labDist(p,q)),v=[-u[1],u[0]];line(labAt(t,v,-7),labAt(t,v,7),teal,1.8,{'data-ag-diagonal-half':'1'})};
-     tick(c,m);tick(m,e);if(d.type!=='build-kite-diagonals'){tick(a,m);tick(m,b)}
+     const tick=(p,q,count=1)=>{const t=labAt(p,labSub(q,p),.5),u=labSub(q,p).map(v=>v/labDist(p,q)),v=[-u[1],u[0]];for(let i=0;i<count;i++){const k=labAt(t,u,(i-(count-1)/2)*6);line(labAt(k,v,-7),labAt(k,v,7),teal,1.8,{'data-ag-diagonal-half':String(count)})}};
+     tick(c,m);tick(m,e);if(d.type!=='build-kite-diagonals'){const count=d.type==='build-square-diagonal'?1:2;tick(a,m,count);tick(m,b,count)}
      circle(m,3,ink);text(m[0]+21,m[1]-17,'M',16,{'data-ag-diagonal-midpoint':'1'});
      if(d.type==='build-kite-diagonals')dimension(a,m,d.offset+' cm',{outside:[m[0],m[1]+45],lines:dimLines,offset:32});
    }
