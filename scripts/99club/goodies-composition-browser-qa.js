@@ -4156,6 +4156,42 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
         assert(pupil.querySelector('[data-ag-reasoning-space]')&&!pupil.querySelector('[data-ag-reasoning-witness]')&&teacher.getAttribute('data-ag-reasoning-graphic')===m.id&&teacher.querySelectorAll('[data-ag-reasoning-witness]').length===m.examples.length,'Pupil workspace separate from worked examples');
       }
       assert(generatedReasoning.size===M.GEOMETRY_REASONING.length,'All new reasoning statements generated');
+      // Assess actual pupil-drawn polygons separately from the general proof.
+      const evidenceState=groups=>{
+        const st=M.labEmpty(true);st.names=[];
+        groups.forEach((p,j)=>{const n=st.points.length;st.points.push(...p.map(([x,y])=>[x+100+j*500,y+100]));p.forEach((_,i)=>st.segments.push([n+i,n+(i+1)%p.length]));});
+        st.names=st.points.map((_,i)=>'P'+i);return st;
+      };
+      const statementTask=row=>({type:M.QUAD_REASONING.includes(row)?'quad-reasoning':'geometry-reasoning',quadStatement:row.id,reasoningId:row.id});
+      for(const row of reasoningRows){
+        const task=statementTask(row),m=M.geometryReasoning(row.id);
+        if(['three-right','two-obtuse','triangle-three-right'].includes(row.id)){assert(M.reasoningDrawingCheck(M.labEmpty(true),task).manual,'Impossible angle premise requires proof rather than invented drawing');continue}
+        const groups=m.examples.flatMap(ex=>ex.points);
+        const st=evidenceState(groups),result=M.reasoningDrawingCheck(st,task);
+        assert(result.complete,'Valid drawn witnesses accepted: '+row.id+' '+result.message);
+        const blank=M.reasoningDrawingCheck(M.labEmpty(true),task);assert(!blank.complete,'Blank sheet cannot pass drawing check');
+        if(row.answer==='Sometimes'){const first=evidenceState(m.examples[0].points);assert(!M.reasoningDrawingCheck(first,task).complete,'Sometimes needs both outcomes: '+row.id)}
+      }
+      const concaveRow=M.QUAD_REASONING.find(r=>r.id==='concave-square'),concaveTask=statementTask(concaveRow),concave=M.quadReasoningPoints('Concave quadrilateral'),square=M.quadReasoningPoints('Square'),st=evidenceState([concave]);
+      assert(!M.reasoningDrawingCheck(evidenceState([square]),concaveTask).complete,'Unrelated square is not a witness about concave quadrilaterals');
+      const open=JSON.parse(JSON.stringify(st));open.segments.pop();assert(!M.reasoningDrawingCheck(open,concaveTask).complete,'Open polygon rejected');
+      const hidden=JSON.parse(JSON.stringify(st));hidden.showConstruction=false;hidden.segmentStyles={};hidden.segmentStyles[hidden.segments[0].map(i=>hidden.names[i]).sort().join(':')]=true;assert(!M.reasoningDrawingCheck(hidden,concaveTask).complete,'Hidden construction lines do not supply evidence');
+      const rotated=JSON.parse(JSON.stringify(st));rotated.points=rotated.points.map(([x,y])=>[x*Math.cos(.4)-y*Math.sin(.4),x*Math.sin(.4)+y*Math.cos(.4)]);assert(M.reasoningDrawingCheck(rotated,concaveTask).complete,'Rotated evidence accepted');
+      // Native challenge session: actual drawing workspace, choice, explanation, reload and reveal.
+      const saved=G.lessonState.capture(id),task=M.generate({type:'quad-reasoning'},()=>.95);
+      const base={...saved.model,task:{...task,geometryMode:'polygon',mode:'standard',revealed:false},workflow:'challenge',lab:null,pupil:null};
+      G.lessonState.restore(id,{...saved,model:base});await tick();
+      assert(doc.querySelector('[data-ag-free-workspace]')&&doc.querySelector('[data-ag-tool="segment"]')&&doc.querySelector('[data-ag-check-reasoning-drawing]'),'Native reasoning has real construction tools, not a printed placeholder');
+      assert(!doc.querySelector('[data-ag-quad-reasoning-space]'),'Native reasoning no longer displays static print placeholder');
+      doc.querySelector('[data-ag-check-reasoning-drawing]').click();assert(doc.querySelector('[data-ag-reasoning-drawing-result]').dataset.agEvidenceComplete==='false','Empty native drawing cannot pass');
+      const answer=doc.querySelector('[data-ag-reasoning-explanation]');answer.value='A reflex angle is greater than 180 degrees.';answer.dispatchEvent(new win.Event('input',{bubbles:true}));
+      const ongoing=G.lessonState.capture(id);G.lessonState.restore(id,{...ongoing,model:{...ongoing.model,lab:st}});await tick();
+      doc.querySelector('[data-ag-check-reasoning-drawing]').click();assert(doc.querySelector('[data-ag-reasoning-drawing-result]').dataset.agEvidenceComplete==='true','Restored pupil drawing checked from actual geometry');
+      assert(doc.querySelector('[data-ag-reasoning-explanation]').value===answer.value,'Written explanation survives lesson restore');
+      doc.querySelector('[data-board-action="reveal"]').click();await tick();assert(doc.querySelector('[data-ag-quad-reasoning-answer]'),'Worked answer available separately');
+      doc.querySelector('[data-board-action="reveal"]').click();await tick();assert(doc.querySelector('[data-ag-free-workspace]')&&cap().lab.points.length===4,'Hiding the answer restores the original pupil drawing');
+      G.lessonState.restore(id,saved);await tick();
+
       const linkedGroups=M.challengeGroups({enrichment:true});for(const type of ['linked-isosceles','linked-l-area','linked-right-triangle'])assert(linkedGroups.filter(g=>g.ids.includes(type)).length===1,'Linked challenge appears in exactly one group: '+type);
       for(const type of ['linked-isosceles','linked-l-area','linked-right-triangle'])for(let i=0;i<60;i++){
         const t=M.generate({type,enrichment:true},()=> (i+.5)/60),m=M.linkedGeometry(t),parts=m.parts,near=(x,y)=>Math.abs(x-y)<1e-8;
