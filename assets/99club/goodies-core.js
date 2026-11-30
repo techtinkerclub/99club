@@ -60,7 +60,7 @@ function protractorInstrument(parent,{x=0,y=0,radius:r=247,start=0,direction=1,f
  for(let i=0;i<=range;i++){
   if(full&&i===360)break;const a=start+direction*i;
   line(polar(r,a),polar(r-(i%10===0?19:i%5===0?12:6)*k,a),i%10===0?2.1:1.05,i);
-  if(i%10===0){const aLabel=!full&&(i===0||i===180)?a+direction*(i===0?5:-5):a;text(polar(r*.84,aLabel),i,Math.max(r>=200?17:9,19*k),'#344b52',aLabel,'outer',i);if(!full)text(polar(r*.71,aLabel),180-i,Math.max(r>=200?17:9,17*k),'#80551d',aLabel,'inner',i)}
+  if(i%10===0){const aLabel=!full&&(i===0||i===180)?a+direction*(i===0?7:-7):a;text(polar(r*.85,aLabel),i,14*k,'#344b52',aLabel,'outer',i);if(!full)text(polar(r*.66,aLabel),180-i,13*k,'#80551d',aLabel,'inner',i)}
  }
  line(polar(r,start),polar(r,start+180),1.5);instrumentEl(g,'circle',{cx:x,cy:y,r:4,fill:'#668d86'});
  return g;
@@ -103,7 +103,7 @@ function adaptInstrumentMarkings(svg,pixelsPerUnit){
    ticks.forEach(n=>show(n,Number(n.getAttribute('data-me-ruler-index'))%minor===0));
    g.querySelectorAll('[data-me-ruler-label]').forEach(n=>show(n,Number(n.getAttribute('data-me-ruler-index'))%labelStep===0));
   }else if(kind==='protractor'){
-   const radius=Number(g.getAttribute('data-me-protractor-radius')),spacing=radius*Math.PI/180*scale,minor=markingInterval(spacing,[1,5,10,30],1.5),labelStep=markingInterval(spacing*.71,[10,20,30,60,90],22);
+   const radius=Number(g.getAttribute('data-me-protractor-radius')),spacing=radius*Math.PI/180*scale,minor=markingInterval(spacing,[1,5,10,30],1.5),labelStep=markingInterval(spacing*.66,[10,20,30,60,90],20);
    g.querySelectorAll('[data-me-protractor-degree]').forEach(n=>show(n,Number(n.getAttribute('data-me-protractor-degree'))%minor===0));
    g.querySelectorAll('[data-me-protractor-label-degree]').forEach(n=>{const a=Number(n.getAttribute('data-me-protractor-label-degree'));show(n,a===0||a===180||a%labelStep===0)});
   }else if(kind==='square45'||kind==='square30'){
