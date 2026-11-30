@@ -1652,22 +1652,22 @@ async function run(){
     {
       doc.querySelector('[data-ag-challenge-mode="build-right"]').click();await tick();
       const model=win.TT99Goodies.angles,work=doc.querySelector('.gd-ag-lab-canvas'),win2=doc.defaultView;
-      const tap=(p,target=work)=>{const v=new win2.DOMPoint(...p).matrixTransform(work.getScreenCTM());for(const type of ['pointerdown','pointerup'])target.dispatchEvent(new win2.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:81,button:0,clientX:v.x,clientY:v.y}))};
+      const tap=(p,target=work)=>{const v=new win2.DOMPoint(...p).matrixTransform(work.getScreenCTM());for(const type of ['pointerdown','pointerup'])(type==='pointerdown'?target:work).dispatchEvent(new win2.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:81,button:0,buttons:type==='pointerdown'?1:0,clientX:v.x,clientY:v.y}))};
       const tool=id=>doc.querySelector('[data-ag-tool="'+id+'"]');
       const task=cap().task,A=model.labEmpty(false,task).points[0],B=model.labEmpty(false,task).points[1],C=[A[0],A[1]-task.length*40];
       tool('point').click();tap(C);
-      tool('name').click();tap(C);const input=doc.querySelector('[data-ag-fixed-point-name]'),apply=doc.querySelector('[data-ag-fixed-name-apply]');
+      tool('name').click();tool('help').click();assert(doc.querySelector('.gd-ag-lab-guide').textContent.includes('Apply name'),'Point naming has contextual instructions');tool('help').click();tap(C);const input=doc.querySelector('[data-ag-fixed-point-name]'),apply=doc.querySelector('[data-ag-fixed-name-apply]');
       input.value='B';apply.click();assert(work.querySelector('[data-ag-point-label="C"]').textContent==='C','Given name cannot be duplicated');
       input.value='K';apply.click();assert(work.querySelector('[data-ag-point-label="C"]').textContent==='K','Fixed challenge can rename visible point without changing identifier');
       tap(A);assert(input.hidden,'Given point cannot be renamed');
       tool('name').click();tap(C);input.value='C';apply.click();
-      tool('point').click();const auxiliary=[B[0]-8,B[1]-5];tap(auxiliary);
+      tool('point').click();const auxiliary=[B[0]-5,B[1]-2.5];
       // Deliberately place an extra vertex close to B with snap disabled,
       // then tap B's actual marker from the side nearer the auxiliary point.
       const snap=doc.querySelector('[data-ag-option="snap"]');snap.click();tap(auxiliary);snap.click();
-      const beforePoints=cap().lab.points.length;
+      const beforePoints=cap().lab.points.length;assert(beforePoints===4&&doc.querySelector('[data-ag-paper-construction]').textContent.includes('Separate points close together'),'Near-coincident points remain separate and are identified');
       tool('segment').click();tap(A);tap(C);tap(C);
-      const givenMarker=work.querySelector('[data-ag-lab-vertex="1"]');tap([B[0]-4.5,B[1]-3],givenMarker);
+      const givenMarker=work.querySelector('[data-ag-lab-vertex="1"]');tap([B[0]-3,B[1]-1.5],givenMarker);
       assert(cap().lab.points.length===beforePoints&&cap().lab.segments.some(e=>e.includes(1)&&e.includes(2)),'Explicit B marker tap reuses the given vertex despite a nearby auxiliary vertex');
       assert(!doc.querySelector('[data-gd-pupil-check]').disabled,'Renamed point still connects the triangle and enables Check');
       doc.querySelector('[data-gd-pupil-check]').click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Geometry assessment accepts renamed vertex');
