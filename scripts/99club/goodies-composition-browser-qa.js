@@ -4167,11 +4167,11 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       for(const row of reasoningRows){
         const task=statementTask(row),m=M.geometryReasoning(row.id);
         if(['three-right','two-obtuse','triangle-three-right'].includes(row.id)){assert(M.reasoningDrawingCheck(M.labEmpty(true),task).manual,'Impossible angle premise requires proof rather than invented drawing');continue}
-        const groups=m.examples.flatMap(ex=>ex.points);
+        const groups=m.examples.flatMap(ex=>ex.points.map(p=>ex.points.length===2?p.map(([x,y])=>[40*x,40*y]):p));
         const st=evidenceState(groups),result=M.reasoningDrawingCheck(st,task);
         assert(result.complete,'Valid drawn witnesses accepted: '+row.id+' '+result.message);
         const blank=M.reasoningDrawingCheck(M.labEmpty(true),task);assert(!blank.complete,'Blank sheet cannot pass drawing check');
-        if(row.answer==='Sometimes'){const first=evidenceState(m.examples[0].points);assert(!M.reasoningDrawingCheck(first,task).complete,'Sometimes needs both outcomes: '+row.id)}
+        if(row.answer==='Sometimes'){const first=evidenceState(m.examples[0].points.map(p=>m.examples[0].points.length===2?p.map(([x,y])=>[40*x,40*y]):p));assert(!M.reasoningDrawingCheck(first,task).complete,'Sometimes needs both outcomes: '+row.id)}
       }
       const concaveRow=M.QUAD_REASONING.find(r=>r.id==='concave-square'),concaveTask=statementTask(concaveRow),concave=M.quadReasoningPoints('Concave quadrilateral'),square=M.quadReasoningPoints('Square'),st=evidenceState([concave]);
       assert(!M.reasoningDrawingCheck(evidenceState([square]),concaveTask).complete,'Unrelated square is not a witness about concave quadrilaterals');
