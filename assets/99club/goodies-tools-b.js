@@ -4472,14 +4472,14 @@ function geGenerate(type,settings={},rng=Math.random){
    const length=r(2,max),vertical=rng()<.5,x=r(0,vertical?max:max-length),y=r(0,vertical?max-length:max);
    pts=[{x,y},{x:x+(vertical?0:length),y:y+(vertical?length:0)}];prompt='What is the length of segment AB?';answer=geMetric(geLength(pts))+' units';extra={hiddenMetrics:['length']};
  }else if(type==='find-perimeter'){
-   if(rng()<.35){const k=r(1,Math.floor(max/4));pts=rectangle(4*k,3*k,true)}else{const [w,h]=pick(dimensions);pts=rectangle(w,h)}
+   const [w,h]=pick(dimensions);pts=rectangle(w,h); // KS2: all perimeter lengths can be counted on the square grid; no hidden hypotenuse.
    prompt='What is the perimeter of this shape?';answer=geMetric(gePerimeter(pts))+' units';extra={hiddenMetrics:['perimeter']};
  }else if(type==='find-area'){
    const [w,h]=pick(dimensions);pts=rectangle(w,h,rng()<.45);
    prompt='What is the area enclosed by this shape?';answer=geMetric(geArea(pts))+' square units';extra={hiddenMetrics:['area']};
  }else if(type==='perimeter-area'){
    const [w,h]=pick(dimensions);pts=rectangle(w,h);
-   prompt='Find both the perimeter and the area of this shape.';answer='Perimeter '+geMetric(gePerimeter(pts))+' units; area '+geMetric(geArea(pts))+' square units';extra={hiddenMetrics:['perimeter','area']};
+   prompt='Find both the perimeter and the area of this shape.';answer='Perimeter '+geMetric(gePerimeter(pts))+' units; area '+geMetric(geArea(pts))+' square units';extra={parts:[{label:'Perimeter',answer:gePerimeter(pts),unit:'units'},{label:'Area',answer:geArea(pts),unit:'square units'}],hiddenMetrics:['perimeter','area']};
  }else if(type==='equal-area-rectangle'){
    const referenceKind=pick(['parallelogram','triangle','pentagon']),h=r(2,Math.floor((max-1)/2));
    let referencePts,referenceHeight=h;
@@ -4551,7 +4551,7 @@ function gePaper(data,teacher=false,graphicOnly=false){
  if(!c||graphicOnly)return svg;
  const lines=Math.max(data.settings.responseLines,c.category==='reason'?3:c.type==='perimeter-area'?2:1);
  const prompt=(c.type==='build-area'?'Draw a non-crossing polygon with an area of '+c.targetArea+' square units on the peg grid.':c.prompt)+' Adjacent pins are 1 unit apart.';
- return G.exportTools.composeWorksheetCardSvg(svg,{title:GE_TEMPLATES.find(t=>t.id===c.type)?.title||'Geoboard challenge',prompt,responseMode:build?'none':lines>1?'lines':'box',responseLabel:c.category==='reason'?'Explain your thinking':'Answer',responseLines:lines,paperStyle:'plain',answer:c.answer,showAnswer:teacher,diagramMaxHeight:470});
+ return G.exportTools.composeWorksheetCardSvg(svg,{title:GE_TEMPLATES.find(t=>t.id===c.type)?.title||'Geoboard challenge',prompt,responseMode:build?'none':lines>1?'lines':'box',responseFields:c.type==='perimeter-area'?[{label:'Perimeter',unit:'units'},{label:'Area',unit:'square units'}]:[],responseLabel:c.category==='reason'?'Explain your thinking':'Answer',responseLines:lines,paperStyle:'plain',answer:c.answer,showAnswer:teacher,diagramMaxHeight:470});
 }
 G.geoboardPaperModel={settings:geSettings,types:geTypes,generate:geGenerate,render:gePaper,solution:geSolution,area:geArea,perimeter:gePerimeter,length:geLength,equalRectangle:geEqualRectangle};
 if(G.publishing)G.publishing.register('geoboard',{
@@ -5059,7 +5059,7 @@ function geoboard(){
       return '<circle class="gd-point gd-ge-vertex'+(i===selected?' is-selected':'')+'" data-ge-vertex="'+i+'" data-ge-pos="'+p.x+','+p.y+'" tabindex="'+(shapeFrozen()?'-1':'0')+'" role="'+(shapeFrozen()?'img':'button')+'" aria-label="Vertex '+label+' at '+p.x+', '+p.y+(shapeFrozen()?'. Fixed for this challenge.':'. Drag to move.')+'" cx="'+v.x+'" cy="'+v.y+'" r="10"></circle>'+
         '<text class="gd-ge-label" pointer-events="none" data-ge-label="'+i+'" x="'+(v.x+11)+'" y="'+(v.y-11)+'">'+label+'</text>';
     }).join('');
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):challenge.type==='perimeter-area'?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-geo gd-geoboard-direct">'+
       '<svg id="ge-svg" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="Interactive geoboard '+N+' by '+N+' pins">'+grid+poly+hitGrid+vertices+'</svg>'+
       (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
