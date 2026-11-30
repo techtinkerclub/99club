@@ -7039,6 +7039,723 @@
         ]
       },
       "setupNote": "The radius must be positive."
+    },
+    {
+      "id": "square-from-diagonal",
+      "title": "Construct a square from its diagonal",
+      "category": "Quadrilaterals",
+      "given": [
+        "segment AB (one diagonal)"
+      ],
+      "instruments": [
+        "compass",
+        "straightedge"
+      ],
+      "objective": "Construct square ACBD from the given diagonal information.",
+      "steps": [
+        "Draw equal compass arcs from A and B on both sides of AB. Use an opening greater than half of AB.",
+        "Join the crossings to construct the perpendicular bisector of AB. Mark M where it crosses AB.",
+        "Set the compass to AM. Mark C and D on the perpendicular, on opposite sides of M.",
+        "Join A to C, C to B, B to D and D to A."
+      ],
+      "why": "The diagonals are equal and bisect each other at right angles. The resulting quadrilateral is a square.",
+      "checks": [
+        "Diagonals bisect each other at right angles",
+        "AB = CD",
+        "All four sides are equal"
+      ],
+      "conditions": "Either naming of C and D is valid.",
+      "graphics": {
+        "viewBox": [
+          0,
+          0,
+          400,
+          280
+        ],
+        "initial": [
+          {
+            "kind": "line",
+            "a": [
+              100,
+              140
+            ],
+            "b": [
+              300,
+              140
+            ],
+            "style": "given"
+          },
+          {
+            "kind": "point",
+            "at": [
+              100,
+              140
+            ],
+            "label": "A",
+            "style": "given"
+          },
+          {
+            "kind": "point",
+            "at": [
+              300,
+              140
+            ],
+            "label": "B",
+            "style": "given"
+          }
+        ],
+        "frames": [
+          {
+            "add": [
+              {
+                "kind": "arc",
+                "center": [
+                  100,
+                  140
+                ],
+                "radius": 125,
+                "start": -58.86989764584402,
+                "end": -14.86989764584402,
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  100,
+                  140
+                ],
+                "radius": 125,
+                "start": 14.86989764584402,
+                "end": 58.86989764584402,
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  300,
+                  140
+                ],
+                "radius": 125,
+                "start": -165.13010235415598,
+                "end": -121.13010235415598,
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  300,
+                  140
+                ],
+                "radius": 125,
+                "start": 121.13010235415598,
+                "end": 165.13010235415598,
+                "style": "construction"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "line",
+                "a": [
+                  200,
+                  25
+                ],
+                "b": [
+                  200,
+                  255
+                ],
+                "style": "construction"
+              },
+              {
+                "kind": "point",
+                "at": [
+                  200,
+                  140
+                ],
+                "label": "M",
+                "style": "given"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "arc",
+                "center": [
+                  200,
+                  140
+                ],
+                "radius": 100,
+                "start": -112,
+                "end": -68,
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  200,
+                  140
+                ],
+                "radius": 100,
+                "start": 68,
+                "end": 112,
+                "style": "construction"
+              },
+              {
+                "kind": "point",
+                "at": [
+                  200,
+                  40
+                ],
+                "label": "C",
+                "style": "given"
+              },
+              {
+                "kind": "point",
+                "at": [
+                  200,
+                  240
+                ],
+                "label": "D",
+                "style": "given"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  200,
+                  40
+                ],
+                "b": [
+                  200,
+                  240
+                ],
+                "style": "construction"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "line",
+                "a": [
+                  100,
+                  140
+                ],
+                "b": [
+                  200,
+                  40
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  200,
+                  40
+                ],
+                "b": [
+                  300,
+                  140
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  300,
+                  140
+                ],
+                "b": [
+                  200,
+                  240
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  200,
+                  240
+                ],
+                "b": [
+                  100,
+                  140
+                ],
+                "style": "result"
+              }
+            ]
+          }
+        ]
+      },
+      "prerequisites": [
+        "midpoint"
+      ]
+    },
+    {
+      "id": "rhombus-from-diagonals",
+      "title": "Construct a rhombus from its diagonals",
+      "category": "Quadrilaterals",
+      "given": [
+        "segment AB (one diagonal)",
+        "length CD"
+      ],
+      "instruments": [
+        "compass",
+        "straightedge",
+        "ruler"
+      ],
+      "objective": "Construct rhombus ACBD from the given diagonal information.",
+      "steps": [
+        "Draw equal compass arcs from A and B on both sides of AB. Use an opening greater than half of AB.",
+        "Join the crossings to construct the perpendicular bisector of AB. Mark M where it crosses AB.",
+        "Set the compass to half the specified length CD. Mark C and D on the perpendicular, on opposite sides of M.",
+        "Join A to C, C to B, B to D and D to A."
+      ],
+      "why": "The diagonals bisect each other at right angles. The resulting quadrilateral has four equal sides.",
+      "checks": [
+        "Diagonals bisect each other at right angles",
+        "CD has the specified length",
+        "All four sides are equal"
+      ],
+      "conditions": "Either naming of C and D is valid.",
+      "graphics": {
+        "viewBox": [
+          0,
+          0,
+          400,
+          280
+        ],
+        "initial": [
+          {
+            "kind": "line",
+            "a": [
+              100,
+              140
+            ],
+            "b": [
+              300,
+              140
+            ],
+            "style": "given"
+          },
+          {
+            "kind": "point",
+            "at": [
+              100,
+              140
+            ],
+            "label": "A",
+            "style": "given"
+          },
+          {
+            "kind": "point",
+            "at": [
+              300,
+              140
+            ],
+            "label": "B",
+            "style": "given"
+          }
+        ],
+        "frames": [
+          {
+            "add": [
+              {
+                "kind": "arc",
+                "center": [
+                  100,
+                  140
+                ],
+                "radius": 125,
+                "start": -58.86989764584402,
+                "end": -14.86989764584402,
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  100,
+                  140
+                ],
+                "radius": 125,
+                "start": 14.86989764584402,
+                "end": 58.86989764584402,
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  300,
+                  140
+                ],
+                "radius": 125,
+                "start": -165.13010235415598,
+                "end": -121.13010235415598,
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  300,
+                  140
+                ],
+                "radius": 125,
+                "start": 121.13010235415598,
+                "end": 165.13010235415598,
+                "style": "construction"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "line",
+                "a": [
+                  200,
+                  25
+                ],
+                "b": [
+                  200,
+                  255
+                ],
+                "style": "construction"
+              },
+              {
+                "kind": "point",
+                "at": [
+                  200,
+                  140
+                ],
+                "label": "M",
+                "style": "given"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "arc",
+                "center": [
+                  200,
+                  140
+                ],
+                "radius": 65,
+                "start": -112,
+                "end": -68,
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  200,
+                  140
+                ],
+                "radius": 65,
+                "start": 68,
+                "end": 112,
+                "style": "construction"
+              },
+              {
+                "kind": "point",
+                "at": [
+                  200,
+                  75
+                ],
+                "label": "C",
+                "style": "given"
+              },
+              {
+                "kind": "point",
+                "at": [
+                  200,
+                  205
+                ],
+                "label": "D",
+                "style": "given"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  200,
+                  75
+                ],
+                "b": [
+                  200,
+                  205
+                ],
+                "style": "construction"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "line",
+                "a": [
+                  100,
+                  140
+                ],
+                "b": [
+                  200,
+                  75
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  200,
+                  75
+                ],
+                "b": [
+                  300,
+                  140
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  300,
+                  140
+                ],
+                "b": [
+                  200,
+                  205
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  200,
+                  205
+                ],
+                "b": [
+                  100,
+                  140
+                ],
+                "style": "result"
+              }
+            ]
+          }
+        ]
+      },
+      "prerequisites": [
+        "midpoint"
+      ]
+    },
+    {
+      "id": "kite-from-diagonals",
+      "title": "Construct a kite from its diagonals",
+      "category": "Quadrilaterals",
+      "given": [
+        "segment AB (one diagonal)",
+        "length CD",
+        "distance AM from A to intersection of diagonals"
+      ],
+      "instruments": [
+        "ruler",
+        "compass",
+        "set square"
+      ],
+      "objective": "Construct kite ACBD from the given diagonal information.",
+      "steps": [
+        "Measure the specified distance AM along AB and mark M.",
+        "Construct a perpendicular to AB through M using a set square.",
+        "Set the compass to half the specified length CD. Mark C and D on the perpendicular, on opposite sides of M.",
+        "Join A to C, C to B, B to D and D to A."
+      ],
+      "why": "AB is the perpendicular bisector of CD, so AC = AD and BC = BD. The unequal distances AM and BM give two different pairs of equal adjacent sides.",
+      "checks": [
+        "AB bisects CD at right angles",
+        "AC = AD; BC = BD",
+        "AM has the stated length"
+      ],
+      "conditions": "M must lie strictly inside AB, away from its midpoint. Either naming of C and D is valid.",
+      "graphics": {
+        "viewBox": [
+          0,
+          0,
+          400,
+          280
+        ],
+        "initial": [
+          {
+            "kind": "line",
+            "a": [
+              100,
+              140
+            ],
+            "b": [
+              300,
+              140
+            ],
+            "style": "given"
+          },
+          {
+            "kind": "point",
+            "at": [
+              100,
+              140
+            ],
+            "label": "A",
+            "style": "given"
+          },
+          {
+            "kind": "point",
+            "at": [
+              300,
+              140
+            ],
+            "label": "B",
+            "style": "given"
+          }
+        ],
+        "frames": [
+          {
+            "add": [
+              {
+                "kind": "point",
+                "at": [
+                  165,
+                  140
+                ],
+                "label": "M",
+                "style": "given"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "line",
+                "a": [
+                  165,
+                  30
+                ],
+                "b": [
+                  165,
+                  250
+                ],
+                "style": "construction"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "arc",
+                "center": [
+                  165,
+                  140
+                ],
+                "radius": 65,
+                "start": -112,
+                "end": -68,
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  165,
+                  140
+                ],
+                "radius": 65,
+                "start": 68,
+                "end": 112,
+                "style": "construction"
+              },
+              {
+                "kind": "point",
+                "at": [
+                  165,
+                  75
+                ],
+                "label": "C",
+                "style": "given"
+              },
+              {
+                "kind": "point",
+                "at": [
+                  165,
+                  205
+                ],
+                "label": "D",
+                "style": "given"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  165,
+                  75
+                ],
+                "b": [
+                  165,
+                  205
+                ],
+                "style": "construction"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "line",
+                "a": [
+                  100,
+                  140
+                ],
+                "b": [
+                  165,
+                  75
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  165,
+                  75
+                ],
+                "b": [
+                  300,
+                  140
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  300,
+                  140
+                ],
+                "b": [
+                  165,
+                  205
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  165,
+                  205
+                ],
+                "b": [
+                  100,
+                  140
+                ],
+                "style": "result"
+              }
+            ]
+          }
+        ]
+      },
+      "prerequisites": [
+        "perpendicular-at-point"
+      ]
     }
   ],
   "presentation": {

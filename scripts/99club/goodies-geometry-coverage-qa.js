@@ -29,6 +29,18 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(['build-square-diagonal','build-rhombus-diagonals','build-kite-diagonals'].includes(id)){
+   const sol=M.labSolution(t),[A,B,C,D]=sol.points,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7,mid=C.map((v,i)=>(v+D[i])/2);
+   assert(near(dist(A,B),240)&&near(dist(C,D),40*t.length),'Correct diagonal lengths: '+id);
+   assert(near((B[0]-A[0])*(D[0]-C[0])+(B[1]-A[1])*(D[1]-C[1]),0),'Perpendicular diagonals');
+   assert(near(dist(A,mid),40*t.offset)&&near(dist(A,C),dist(A,D))&&near(dist(B,C),dist(B,D)),'Diagonal midpoint and equal side pairs');
+   if(id!=='build-kite-diagonals')assert(near(dist(A,C),dist(B,C)),'Rhombus or square equal sides');
+   if(id==='build-square-diagonal')assert(near(dist(A,B),dist(C,D)),'Square equal diagonals');
+   assert(M.labCheck(sol,t).precise,'Exact diagonal solution passes');
+   const missing=JSON.parse(JSON.stringify(sol));missing.segments.pop();assert(!M.labCheck(missing,t).correct,'Missing drawn diagonal rejected');
+   const distorted=JSON.parse(JSON.stringify(sol));distorted.points[2][1]+=.8;assert(M.labCheck(distorted,t).correct&&!M.labCheck(distorted,t).precise,'Approximate construction is not exact');
+   const swapped=JSON.parse(JSON.stringify(sol));[swapped.points[2],swapped.points[3]]=[swapped.points[3],swapped.points[2]];assert(M.labCheck(swapped,t).precise,'Swapped opposite vertices accepted');
+  }
   // Independently check the geometry and all answer parts for the new linked
   // families, not just the presence of finite values in the generated record.
   if(['linked-rectangle-perimeter','linked-frame-area','linked-trapezium-area','linked-parallelogram-angles'].includes(id)){

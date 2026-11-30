@@ -13,7 +13,7 @@ function constructionMethodGraphic(method,step=-1){
  for(const o of items.filter(o=>o.kind==='point')){add('circle',{cx:o.at[0],cy:o.at[1],r:3,fill:o.style==='result'?'#16796c':'#31434a','data-ag-method-primitive':'point'});add('text',{x:o.at[0]+15,y:o.at[1]-15,'font-size':13,'text-anchor':'middle','dominant-baseline':'central',fill:'#31434a',stroke:'#fff','stroke-width':3,'paint-order':'stroke','data-ag-point-label':o.label,'data-ag-label-anchor':o.at.join(' ')},o.label)}
  settlePointLabels(svg);return svg
 }
-const CONSTRUCTION_METHODS_BY_TASK={'shape-build':'triangle-sas','build-sss':'triangle-sss','build-equilateral':'triangle-equilateral','build-right':'triangle-right-legs','build-rectangle':'rectangle-sides','build-square':'square-on-side','build-midpoint':'midpoint','build-perpendicular':'perpendicular-at-point','build-circle':'circle-given-radius','build-asa':'triangle-asa','build-bisector':'midpoint','build-rhombus':'rhombus-side-angle','build-thirds':'divide-segment-thirds','build-parallelogram':'parallelogram-sas','build-hypotenuse':'right-triangle-hypotenuse','build-semicircle':'angle-in-semicircle','build-angle-bisector':'angle-bisector','build-golden-section':'golden-section','build-tangent':'tangent-at-point','build-inscribed-square':'square-in-circle','build-inscribed-hexagon':'regular-hexagon','build-inscribed-octagon':'regular-octagon','build-centroid':'triangle-centroid','build-circumcircle':'triangle-circumcircle','build-incircle':'triangle-incircle','build-orthocentre':'triangle-orthocentre','build-external-tangents':'tangents-external-point','build-inscribed-pentagon':'regular-pentagon','build-find-circle-centre':'circle-centre','build-two-distance-locus':'two-distance-locus','build-equidistant-locus':'equidistant-fixed-radius-locus','build-perpendicular-from-point':'perpendicular-from-point','build-parallel-through-point':'parallel-through-point','build-isosceles-trapezium':'isosceles-trapezium','build-copy-angle':'copy-angle','build-common-external-tangents':'common-external-tangents','build-common-internal-tangents':'common-internal-tangents'};
+const CONSTRUCTION_METHODS_BY_TASK={'shape-build':'triangle-sas','build-sss':'triangle-sss','build-equilateral':'triangle-equilateral','build-right':'triangle-right-legs','build-rectangle':'rectangle-sides','build-square':'square-on-side','build-midpoint':'midpoint','build-perpendicular':'perpendicular-at-point','build-circle':'circle-given-radius','build-asa':'triangle-asa','build-bisector':'midpoint','build-rhombus':'rhombus-side-angle','build-square-diagonal':'square-from-diagonal','build-rhombus-diagonals':'rhombus-from-diagonals','build-kite-diagonals':'kite-from-diagonals','build-thirds':'divide-segment-thirds','build-parallelogram':'parallelogram-sas','build-hypotenuse':'right-triangle-hypotenuse','build-semicircle':'angle-in-semicircle','build-angle-bisector':'angle-bisector','build-golden-section':'golden-section','build-tangent':'tangent-at-point','build-inscribed-square':'square-in-circle','build-inscribed-hexagon':'regular-hexagon','build-inscribed-octagon':'regular-octagon','build-centroid':'triangle-centroid','build-circumcircle':'triangle-circumcircle','build-incircle':'triangle-incircle','build-orthocentre':'triangle-orthocentre','build-external-tangents':'tangents-external-point','build-inscribed-pentagon':'regular-pentagon','build-find-circle-centre':'circle-centre','build-two-distance-locus':'two-distance-locus','build-equidistant-locus':'equidistant-fixed-radius-locus','build-perpendicular-from-point':'perpendicular-from-point','build-parallel-through-point':'parallel-through-point','build-isosceles-trapezium':'isosceles-trapezium','build-copy-angle':'copy-angle','build-common-external-tangents':'common-external-tangents','build-common-internal-tangents':'common-internal-tangents'};
 // Challenge-specific guidance is generated from the same dimensions as assessment.
 function challengeConstructionMethod(method,task){
  if(!task||method.id!==CONSTRUCTION_METHODS_BY_TASK[task.type])return method;
@@ -177,6 +177,18 @@ function challengeConstructionMethod(method,task){
    add('At A construct the '+task.angle+'° ray from AB.',L(A,C));
    add('At B construct the '+task.rightAngle+'° ray from BA on the same side.',L(B,C),P(C,'C'));
    add('Join both remaining sides at C.',L(A,C,'result'),L(B,C,'result'));
+ }else if(diagonalChallenge(type)){
+   const middle=labAt(C,labSub(E,C),.5),cm=fmt(labDist(A,middle)/LAB_UNIT),half=fmt(length/2);
+   if(type==='build-kite-diagonals'){
+     add('Measure '+cm+' cm from A along AB and mark M.',P(middle,'M'));
+     add('Construct a perpendicular to AB through M using a set square.',L(C,E));
+   }else{
+     const r=150,h=Math.sqrt(r*r-120*120),x=[mid[0],mid[1]-h],y=[mid[0],mid[1]+h];
+     add('Draw equal compass arcs from A and B on both sides of AB, using an opening greater than 3 cm.',arc(A,r,x),arc(B,r,x),arc(A,r,y),arc(B,r,y));
+     add('Join the crossings to construct the perpendicular bisector of AB. Mark M at its intersection with AB.',L([mid[0],Math.min(C[1],x[1])-12],[mid[0],Math.max(E[1],y[1])+12]),P(middle,'M'));
+   }
+   add('Set the compass opening to '+half+' cm. Mark C and D on opposite sides of M on the perpendicular.',arc(middle,20*length,C),arc(middle,20*length,E),P(C,'C'),P(E,'D'),L(C,E));
+   add('Join A to C, C to B, B to D and D to A to complete the quadrilateral.',L(A,C,'result'),L(C,B,'result'),L(B,E,'result'),L(E,A,'result'));
  }else if(type==='build-rectangle'||type==='build-square'){
    add('At A draw a perpendicular to AB. Mark D '+fmt(length)+' cm from A.',L(A,[A[0],Math.max(10,E[1]-25)]),arc(A,length*40,E),P(E,'D'),L(A,E,'result'));
    add('At B draw a perpendicular on the same side. Mark C '+fmt(length)+' cm from B.',L(B,[B[0],Math.max(10,C[1]-25)]),arc(B,length*40,C),P(C,'C'),L(B,C,'result'));
@@ -224,6 +236,7 @@ function challengeConstructionMethod(method,task){
    case 'build-semicircle':title='Construct a right angle on a circle';break;
    case 'build-thirds':title='Divide AB into three equal parts';break;
    case 'build-parallelogram':given.push('AD = '+cm(length),'Angle BAD = '+deg(task.angle));break;
+   case 'build-square-diagonal':case 'build-rhombus-diagonals':case 'build-kite-diagonals':given.push('CD = '+cm(length));if(type==='build-kite-diagonals')given.push('AM = '+cm(task.offset));break;
    case 'build-rhombus':given.push('All four sides = 6 cm','Angle BAD = '+deg(task.angle));break;
    case 'shape-build':given.push('AC = '+cm(length),'Angle BAC = '+deg(task.angle));break;
  }
@@ -240,6 +253,9 @@ const INDEPENDENT_METHOD_ROLES={
  'parallel-through-point':['A','B','P','Q'],
  'triangle-equilateral':['A','B','C'],
  'square-on-side':['A','B','C','D'],
+ 'square-from-diagonal':['A','B','C','D'],
+ 'rhombus-from-diagonals':['A','B','C','D'],
+ 'kite-from-diagonals':['A','B','C','D'],
  'rectangle-sides':['A','B','C','D'],
  'parallelogram-sas':['A','B','C','D'],
  'rhombus-side-angle':['A','B','C','D'],
@@ -279,6 +295,9 @@ const INDEPENDENT_METHOD_DIMENSIONS={
  'triangle-right-legs':[['AB','AB (cm)'],['AC','AC (cm)']],
  'right-triangle-hypotenuse':[['AB','Hypotenuse AB (cm)'],['AC','AC (cm)']],
  'rectangle-sides':[['AB','AB (cm)'],['AD','AD (cm)']],
+ 'square-from-diagonal':[['AB','Diagonal AB (cm)']],
+ 'rhombus-from-diagonals':[['AB','Diagonal AB (cm)'],['CD','Diagonal CD (cm)']],
+ 'kite-from-diagonals':[['AB','Diagonal AB (cm)'],['CD','Diagonal CD (cm)'],['AM','AM (cm)']],
  'parallelogram-sas':[['AB','AB (cm)'],['AD','AD (cm)'],['angleA','Angle DAB (°)']],
  'rhombus-side-angle':[['angleA','Angle DAB (°)']],
  'isosceles-trapezium':[['AB','AB (cm)'],['CD','CD (cm)'],['height','Height (cm)']],
@@ -315,7 +334,14 @@ function independentConstructionCheck(st,id,assignment,targets={}){
    const a=v(A,O),b=v(B,O),z=v(Z,O),ab=angle(a,b),az=angle(a,z),zb=angle(z,b);test('Both angle arms are drawn',segment(O,A)&&segment(O,B));test('Bisector lies inside a non-degenerate angle',ab>preciseAngle&&ab<180-preciseAngle&&Math.abs(az+zb-ab)<=preciseAngle);angleCheck('Both half angles are equal',Math.abs(az-zb));test('Bisector is drawn',segment(O,Z));
  }else if(id==='parallel-through-point'){test('Reference line AB is drawn',segment(A,B));angleCheck('PQ is parallel to AB',directionError(v(B,A),v(p.Q,U),0));test('Parallel line is distinct from AB',lineDist(U,A,B)>preciseLength);test('Parallel line is drawn',segment(U,p.Q))}
  else if(id==='triangle-equilateral'){triangle();distanceCheck('Three sides are equal',Math.max(d(A,B),d(B,C),d(C,A))-Math.min(d(A,B),d(B,C),d(C,A)))}
- else if(['square-on-side','rectangle-sides','parallelogram-sas','rhombus-side-angle','isosceles-trapezium'].includes(id)){
+ else if(['square-from-diagonal','rhombus-from-diagonals','kite-from-diagonals'].includes(id)){
+   const middle=labAt(C,v(Q,C),.5),kite=id==='kite-from-diagonals';
+   polygon([A,C,B,Q]);test('Both diagonals are drawn',segment(A,B)&&segment(C,Q));
+   angleCheck('Diagonals meet at 90°',directionError(v(B,A),v(Q,C),90));
+   distanceCheck('AB bisects CD',lineDist(middle,A,B));test('The diagonals meet inside AB',onSegment(middle,A,B)&&d(middle,A)>eps&&d(middle,B)>eps);
+   if(kite){distanceCheck('AC and AD are equal',Math.abs(d(A,C)-d(A,Q)));distanceCheck('BC and BD are equal',Math.abs(d(B,C)-d(B,Q)));test('The two pairs have different lengths',Math.abs(d(A,C)-d(B,C))>eps)}
+   else{distanceCheck('Both diagonals bisect each other',d(middle,labAt(A,v(B,A),.5)));if(id==='square-from-diagonal')distanceCheck('Diagonals are equal',Math.abs(d(A,B)-d(C,Q)))}
+ }else if(['square-on-side','rectangle-sides','parallelogram-sas','rhombus-side-angle','isosceles-trapezium'].includes(id)){
    polygon([A,B,C,Q]);angleCheck('AB is parallel to CD',directionError(v(B,A),v(Q,C),0));
    if(id==='isosceles-trapezium'){distanceCheck('AD and BC are equal',Math.abs(d(A,Q)-d(B,C)));test('AB is longer than CD',d(A,B)>d(C,Q)+eps)}
    else{angleCheck('AD is parallel to BC',directionError(v(Q,A),v(C,B),0));distanceCheck('Opposite sides are equal',Math.max(Math.abs(d(A,B)-d(C,Q)),Math.abs(d(A,Q)-d(B,C))));if(id==='square-on-side'||id==='rectangle-sides')angleCheck('Angle at A is a right angle',directionError(v(B,A),v(Q,A),90));if(id==='square-on-side'||id==='rhombus-side-angle')distanceCheck('Adjacent sides are equal',Math.abs(d(A,B)-d(A,Q)))}
@@ -358,6 +384,7 @@ function independentConstructionCheck(st,id,assignment,targets={}){
    const expected=Number(targets[key]);if(targets[key]==null||targets[key]===''||!Number.isFinite(expected)||expected<=0){pending.push(label);continue}
    let actual=NaN;
    if(key==='AB')actual=d(A,B)/LAB_UNIT;else if(key==='AC')actual=d(A,C)/LAB_UNIT;else if(key==='BC')actual=d(B,C)/LAB_UNIT;else if(key==='AD')actual=d(A,Q)/LAB_UNIT;else if(key==='CD')actual=d(C,Q)/LAB_UNIT;
+   else if(key==='AM')actual=d(A,labAt(C,v(Q,C),.5))/LAB_UNIT;
    else if(key==='height')actual=lineDist(Q,A,B)/LAB_UNIT;
    else if(key==='angleA')actual=angle(v(B,A),v(Q||C,A));else if(key==='angleB')actual=angle(v(A,B),v(C,B));
    else if(key==='radius'){
@@ -420,7 +447,7 @@ const FAMILIES=[
  ['straight','Missing angle on a straight line','facts',5],['point','Missing angle around a point','facts',5],['opposite','Vertically opposite angles','facts',6],
  ['rectangle','Angles in rectangles','polygon',5],['rectangle-length','Missing length in a rectangle','polygon',5],['isosceles-angle','Missing base angle in an isosceles triangle','polygon',6],['diagonal-equal','Equal diagonals in quadrilaterals','polygon',5],['diagonal-bisect','Diagonals that bisect each other','polygon',6],['diagonal-perpendicular','Perpendicular diagonals','polygon',6],['side-count','Count sides of a polygon','polygon',2],['parallel-count','Count pairs of parallel sides','polygon',3],['shape-family','Recognise inclusive shape families','polygon',5],['quad-reasoning','Quadrilateral reasoning: always, sometimes or never','polygon',6],['geometry-reasoning','Geometry reasoning: always, sometimes or never','polygon',6],['circle-part','Name a circle part','circle',6],['circle-diameter','Find diameter from radius','circle',6],['circle-radius','Find radius from diameter','circle',6],['triangle-type','Classify a triangle by sides','polygon',4],['triangle-angle-type','Classify a triangle by angles','polygon',4],['triangle-centroid-ratio','Divide a median at the centroid','polygon',7],['triangle-centre','Identify a triangle centre','polygon',7],['euler-ratio','Find a distance on the Euler line','polygon',7],['quad-type','Classify a quadrilateral','polygon',4],['regularity','Regular or irregular polygon','polygon',5],
  ['triangle','Missing angle in a triangle','polygon',6],['linked-isosceles','Linked triangle angles','polygon',6],['linked-l-area','Compound shape: missing length, area and perimeter','polygon',6],['linked-right-triangle','Right triangle: length, perimeter and area','polygon',7],['linked-rectangle-perimeter','Rectangle: missing length, area and half-area','polygon',6],['linked-frame-area','Rectangular frame: inner dimensions and shaded area','polygon',6],['linked-trapezium-area','Trapezium: reverse area, perimeter and triangle area','polygon',7],['linked-parallelogram-angles','Parallelogram: linked angles across a diagonal','polygon',7],['quadrilateral','Missing angle in a quadrilateral','polygon',6],['regular','Interior angle of a regular polygon','polygon',6],
- ['shape-build','Construct a triangle from dimensions and an angle','construct',6],['build-sss','Construct a triangle from three sides','construct',6],['build-equilateral','Construct an equilateral triangle','construct',5],['build-right','Construct a right-angled triangle','construct',5],['build-rectangle','Construct a rectangle','construct',5],['build-square','Construct a square','construct',4],['build-midpoint','Locate the midpoint of a segment','construct',4],['build-perpendicular','Construct a perpendicular segment','construct',5],['build-circle','Construct a circle of given radius','construct',6],['build-asa','Construct a triangle from two angles and a side','construct',6],['build-bisector','Construct a perpendicular bisector','construct',7],['build-rhombus','Construct a rhombus from a side and angle','construct',7],['build-thirds','Divide a segment into three equal parts','construct',7],['build-parallelogram','Construct a parallelogram from two sides and an angle','construct',7],['build-hypotenuse','Construct a right triangle from hypotenuse and leg','construct',7],['build-semicircle','Construct a right angle on a circle','construct',7],['build-angle-bisector','Construct an angle bisector','construct',7],['build-golden-section','Divide a segment in the golden ratio','construct',7],['build-tangent','Construct a tangent to a circle','construct',7],['build-inscribed-square','Inscribe a square in a circle','construct',7],['build-inscribed-hexagon','Inscribe a regular hexagon in a circle','construct',7],['build-inscribed-octagon','Inscribe a regular octagon in a circle','construct',7],['build-centroid','Construct the centroid of a triangle','construct',7],['build-circumcircle','Construct a triangle circumcircle','construct',7],['build-incircle','Construct a triangle incircle','construct',7],['build-orthocentre','Construct the orthocentre of a triangle','construct',7],['build-external-tangents','Construct two tangents from an external point','construct',7],['build-inscribed-pentagon','Inscribe a regular pentagon in a circle','construct',7],['build-find-circle-centre','Find the centre of a given circle','construct',7],['build-two-distance-locus','Locate both points at a fixed distance from A and B','construct',7],['build-equidistant-locus','Locate both points on a perpendicular bisector and circle','construct',7],['build-perpendicular-from-point','Construct a perpendicular from an external point','construct',7],['build-parallel-through-point','Construct a parallel through an external point','construct',7],['build-isosceles-trapezium','Construct an isosceles trapezium','construct',7],['build-copy-angle','Copy a given angle with compass and ruler','construct',7],['build-common-external-tangents','Construct both common external tangents','construct',7],['build-common-internal-tangents','Construct both common internal tangents','construct',7],
+ ['shape-build','Construct a triangle from dimensions and an angle','construct',6],['build-sss','Construct a triangle from three sides','construct',6],['build-equilateral','Construct an equilateral triangle','construct',5],['build-right','Construct a right-angled triangle','construct',5],['build-rectangle','Construct a rectangle','construct',5],['build-square','Construct a square','construct',4],['build-midpoint','Locate the midpoint of a segment','construct',4],['build-perpendicular','Construct a perpendicular segment','construct',5],['build-circle','Construct a circle of given radius','construct',6],['build-asa','Construct a triangle from two angles and a side','construct',6],['build-bisector','Construct a perpendicular bisector','construct',7],['build-rhombus','Construct a rhombus from a side and angle','construct',7],['build-square-diagonal','Construct a square from its diagonal','construct',6],['build-rhombus-diagonals','Construct a rhombus from its diagonals','construct',7],['build-kite-diagonals','Construct a kite from its diagonals','construct',7],['build-thirds','Divide a segment into three equal parts','construct',7],['build-parallelogram','Construct a parallelogram from two sides and an angle','construct',7],['build-hypotenuse','Construct a right triangle from hypotenuse and leg','construct',7],['build-semicircle','Construct a right angle on a circle','construct',7],['build-angle-bisector','Construct an angle bisector','construct',7],['build-golden-section','Divide a segment in the golden ratio','construct',7],['build-tangent','Construct a tangent to a circle','construct',7],['build-inscribed-square','Inscribe a square in a circle','construct',7],['build-inscribed-hexagon','Inscribe a regular hexagon in a circle','construct',7],['build-inscribed-octagon','Inscribe a regular octagon in a circle','construct',7],['build-centroid','Construct the centroid of a triangle','construct',7],['build-circumcircle','Construct a triangle circumcircle','construct',7],['build-incircle','Construct a triangle incircle','construct',7],['build-orthocentre','Construct the orthocentre of a triangle','construct',7],['build-external-tangents','Construct two tangents from an external point','construct',7],['build-inscribed-pentagon','Inscribe a regular pentagon in a circle','construct',7],['build-find-circle-centre','Find the centre of a given circle','construct',7],['build-two-distance-locus','Locate both points at a fixed distance from A and B','construct',7],['build-equidistant-locus','Locate both points on a perpendicular bisector and circle','construct',7],['build-perpendicular-from-point','Construct a perpendicular from an external point','construct',7],['build-parallel-through-point','Construct a parallel through an external point','construct',7],['build-isosceles-trapezium','Construct an isosceles trapezium','construct',7],['build-copy-angle','Copy a given angle with compass and ruler','construct',7],['build-common-external-tangents','Construct both common external tangents','construct',7],['build-common-internal-tangents','Construct both common internal tangents','construct',7],
  ['exterior','Exterior angle of a regular polygon','polygon',7],['circle-circumference','Find circumference using π','circle',7],['circle-area','Find circle area using π','circle',7],['circle-chord-half','Find half a bisected chord','circle',7],['circle-chord-distance','Find the perpendicular distance to a chord','circle',7],['circle-arc-length','Calculate arc length','circle',7],['circle-sector-area','Calculate sector area','circle',7],['circle-segment-area','Calculate a circular segment area','circle',7],['circle-tangent-angle','Find an angle in a radius–tangent triangle','circle',7],['parallel','Corresponding and alternate angles','facts',7],['co-interior','Co-interior angles','facts',7],['similar-side','Missing length in similar triangles','polygon',7],['triangle-comparison','Congruent, similar or neither','polygon',7],['triangle-criterion','Is the triangle uniquely determined?','polygon',7],['triangle-inequality','Can these sides form a triangle?','polygon',7],['pythagoras','Find a missing right-triangle side','polygon',7],['area-same-base','Triangles with the same base and height','polygon',6],['area-same-perimeter','Find area with a fixed perimeter','polygon',6],['perimeter-same-area','Find perimeter with a fixed area','polygon',6],['polygon-sum','Interior angle sum of a polygon','polygon',7],['polygon-missing','Missing angle in an irregular polygon','polygon',7],['polygon-turn-missing','Missing signed exterior turn','polygon',7],['polygon-diagonal-count','Count all diagonals of a polygon','polygon',7]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
@@ -438,7 +465,7 @@ function challengeGroups(s={}){
   ['linked','Multi-step geometry',t=>t.id.startsWith('linked-')],
   ['construct','Construction',t=>t.mode==='construct'],
   ['ks3-lines','Enrichment · Lines & angles',t=>['build-bisector','build-thirds','build-angle-bisector','build-golden-section','build-perpendicular-from-point','build-parallel-through-point','build-copy-angle'].includes(t.id),true],
-  ['ks3-shapes','Enrichment · Construct shapes',t=>['build-rhombus','build-parallelogram','build-hypotenuse','build-isosceles-trapezium','build-inscribed-square','build-inscribed-pentagon','build-inscribed-hexagon','build-inscribed-octagon'].includes(t.id),true],
+  ['ks3-shapes','Enrichment · Construct shapes',t=>['build-rhombus','build-rhombus-diagonals','build-kite-diagonals','build-parallelogram','build-hypotenuse','build-isosceles-trapezium','build-inscribed-square','build-inscribed-pentagon','build-inscribed-hexagon','build-inscribed-octagon'].includes(t.id),true],
   ['ks3-centres','Enrichment · Triangle centres',t=>['build-centroid','build-circumcircle','build-incircle','build-orthocentre','triangle-centroid-ratio','triangle-centre','euler-ratio'].includes(t.id),true],
   ['ks3-tangents','Enrichment · Circle constructions',t=>['build-semicircle','build-tangent','build-external-tangents','build-find-circle-centre','build-common-external-tangents','build-common-internal-tangents'].includes(t.id),true],
   ['ks3-loci','Enrichment · Loci',t=>['build-two-distance-locus','build-equidistant-locus'].includes(t.id),true],
@@ -612,6 +639,10 @@ function generate(s={},rng=Math.random){
  if(type==='build-semicircle')return task({},'Draw the circle with diameter AB = 6 cm. Choose a point T on its circumference, other than A or B, and join T to A and B.','Circle diameter AB; angle ATB = 90°','Find the midpoint M of AB and draw the circle centred there through A and B. Any point T on the circumference except the endpoints gives a right angle.');
  if(type==='build-thirds')return task({},'Divide AB = 6 cm into three equal segments. Mark both division points on AB.','AP = PQ = QB = 2 cm','Use a ruler to mark 2 cm and 4 cm from A, or construct three equal intervals on an auxiliary ray and project them onto AB using parallel lines.');
  if(type==='build-parallelogram'){const a=pick(rng,[45,60,120]),l=pick(rng,[3,4,5]);return task({angle:a,length:l},'Construct parallelogram ABCD with AB = 6 cm, AD = '+l+' cm and angle BAD = '+a+'°. Draw all four sides.','AB = CD = 6 cm; AD = BC = '+l+' cm; angle BAD = '+a+'°','Construct AD with the given length and angle. Through B draw a parallel to AD, and through D a parallel to AB; their intersection is C. A valid compass construction or reflection is also accepted.');}
+ if(diagonalChallenge(type)){
+   const square=type==='build-square-diagonal',kite=type==='build-kite-diagonals',length=square?6:pick(rng,cfg.level==='easy'?[2,4]:[2,2.5,3,3.5,4,4.5,5]),offset=kite?pick(rng,[1.5,2,2.5,3.5,4,4.5]):3,shape=square?'square':kite?'kite':'rhombus';
+   return task({length,offset,angle:90},'AB = 6 cm is one diagonal of a '+shape+'. Construct the other diagonal CD = '+length+' cm, '+(kite?'whose midpoint M is '+offset+' cm from A along AB. AB and CD are perpendicular.':'perpendicular to AB and bisecting it at the common midpoint M.')+' Join A–C–B–D–A to draw all four sides.','CD = '+length+' cm; '+(kite?'AM = '+offset+' cm; AB bisects CD at 90°':'diagonals bisect each other at 90°')+(square?'; diagonals equal':''),'Construct '+(kite?'the perpendicular at M, '+offset+' cm from A.':'the perpendicular bisector of AB.')+' Transfer half of CD ('+length/2+' cm) to each side of M. Join A to C, C to B, B to D and D to A. Either naming of the two opposite points is valid.');
+ }
  if(type==='build-rhombus'){const a=pick(rng,[45,60,120]);return task({angle:a,length:6},'Construct rhombus ABCD with AB = 6 cm and angle BAD = '+a+'°. Draw all four sides.','All four sides = 6 cm; angle BAD = '+a+'°','Draw AD = 6 cm at '+a+'° to AB. Use equal compass openings from B and D to locate C opposite A. Join BC and CD.');}
  if(type==='shape-build'){const a=angle(30,120),l=rand(rng,3,7);return task({angle:a,length:l,baseLength:6},'Use geometry instruments to construct triangle ABC with AB = 6 cm, AC = '+l+' cm and angle BAC = '+a+'°. Draw both remaining sides.',a+'°; '+l+' cm','Accept the triangle with AB = 6 cm, AC = '+l+' cm and included angle '+a+'°. Rotation or reflection is also valid on paper.')}
  throw Error('Unknown family');
@@ -1031,7 +1062,7 @@ function generate(s={},rng=Math.random){
  function labEmpty(free=false,task=null){
    // Circle-with-diameter methods need space above AND below their baseline.
    // Keep the scale and 6 cm reference unchanged, moving only the starting ink.
-   const diameterTask=!free&&['build-hypotenuse','build-semicircle','build-external-tangents'].includes(task?.type),
+   const diameterTask=!free&&(['build-hypotenuse','build-semicircle','build-external-tangents'].includes(task?.type)||diagonalChallenge(task?.type)),
      centred=!free&&(['build-find-circle-centre','build-two-distance-locus','build-equidistant-locus','build-copy-angle'].includes(task?.type)||commonTangentChallenge(task?.type)),
      points=free?[]:diameterTask?[[280,220],[520,220]]:centred?[[280,200],[520,200]]:[LAB_A.slice(),LAB_B.slice()],st={given:!free,points,segments:[],rays:[],circles:[],regions:[]};
    if(!free&&task?.type==='build-copy-angle'){
@@ -1107,7 +1138,7 @@ function generate(s={},rng=Math.random){
   }
   return {...hit,p,kind:'Graduation',lengthCm:r/LAB_UNIT};
  }
- const labTypes=['shape-build','build-sss','build-equilateral','build-right','build-rectangle','build-square','build-midpoint','build-perpendicular','build-circle','build-asa','build-bisector','build-rhombus','build-thirds','build-parallelogram','build-hypotenuse','build-semicircle','build-angle-bisector','build-golden-section','build-tangent','build-inscribed-square','build-inscribed-hexagon','build-inscribed-octagon','build-centroid','build-circumcircle','build-incircle','build-orthocentre','build-external-tangents','build-inscribed-pentagon','build-find-circle-centre','build-two-distance-locus','build-equidistant-locus','build-perpendicular-from-point','build-parallel-through-point','build-isosceles-trapezium','build-copy-angle','build-common-external-tangents','build-common-internal-tangents'];
+ const labTypes=['shape-build','build-sss','build-equilateral','build-right','build-rectangle','build-square','build-midpoint','build-perpendicular','build-circle','build-asa','build-bisector','build-rhombus','build-square-diagonal','build-rhombus-diagonals','build-kite-diagonals','build-thirds','build-parallelogram','build-hypotenuse','build-semicircle','build-angle-bisector','build-golden-section','build-tangent','build-inscribed-square','build-inscribed-hexagon','build-inscribed-octagon','build-centroid','build-circumcircle','build-incircle','build-orthocentre','build-external-tangents','build-inscribed-pentagon','build-find-circle-centre','build-two-distance-locus','build-equidistant-locus','build-perpendicular-from-point','build-parallel-through-point','build-isosceles-trapezium','build-copy-angle','build-common-external-tangents','build-common-internal-tangents'];
  function commonTangentChallenge(type){return ['build-common-external-tangents','build-common-internal-tangents'].includes(type)}
  function commonTangentPairs(A,B,R,r,internal){
    const a=internal?R+r:R-r;if(!(a>0))return [];
@@ -1224,11 +1255,30 @@ function generate(s={},rng=Math.random){
    return out;
  }
  function labCircleChallengeError(s,target){const A=s.points[0],r=target.length*LAB_UNIT;return Math.min(...s.circles.filter(c=>!isLabArc(c)&&s.points[c.i]).map(c=>Math.max(labDist(s.points[c.i],A),Math.abs(c.r-r))))/LAB_UNIT}
+ // AB is the given diagonal, not a side. All four perimeter edges
+ // are required; swapping C and D or rotating/reflection is valid.
+ function diagonalChallenge(type){return ['build-square-diagonal','build-rhombus-diagonals','build-kite-diagonals'].includes(type)}
+ function diagonalVertices(A,B,target){
+   const v=labSub(B,A),l=Math.hypot(...v);if(l<1e-8)return null;
+   const m=labAt(A,v,(target.type==='build-kite-diagonals'?target.offset:3)*LAB_UNIT/l),n=[v[1]/l,-v[0]/l],r=target.length*LAB_UNIT/2;
+   return [labAt(m,n,r),labAt(m,n,-r)];
+ }
+ function labDiagonalCandidates(s,target){
+   const [A,B]=s.points;if(!A||!B)return [];
+   const expected=diagonalVertices(A,B,target);if(!expected)return [];
+   const linked=(i,j)=>s.segments.some(e=>e.includes(i)&&e.includes(j)&&labVisible(s,'segments',e)),result=[];
+   for(let i=2;i<s.points.length;i++)for(let j=2;j<s.points.length;j++){
+     if(i===j||![i,j].every(k=>linked(0,k)&&linked(1,k)))continue;
+     const C=s.points[i],E=s.points[j];result.push({C,E,error:Math.max(labDist(C,expected[0]),labDist(E,expected[1]))/LAB_UNIT,valid:validRegion([A,C,B,E],[0,1,2,3]),diagonal:linked(i,j)||labLines(s).some(l=>{const n=Math.hypot(...l.v);if(n<1e-8)return false;return [C,E].every(p=>{const u=labSub(p,l.a),t=labDot(u,l.v)/(n*n);return Math.abs(labCross(u,l.v))/n<=.4&&labWithin(l,t)})})});
+   }
+   return result;
+ }
  function labPracticeCheck(s,target){
   const linked=(i,j)=>s.segments.some(l=>l.includes(i)&&l.includes(j)),near=(a,b,t=.15)=>Math.abs(a-b)<=t,len=(a,b)=>labDist(a,b)/LAB_UNIT;
   const A=s.points[0],B=s.points[1];if(!A||!B)return {ready:false,correct:false};const midpoint=labAt(A,labSub(B,A),.5),base=labAngle(A,B),diff=(p,q)=>Math.min(mod(p-q),mod(q-p));
   if(target.type==='build-circle'){const ready=s.circles.length>0;return {ready,correct:s.circles.some(c=>!isLabArc(c)&&labDist(s.points[c.i],A)<=6&&near(c.r/LAB_UNIT,target.length))}}
   if(s.points.length<3)return {ready:false,correct:false};
+  if(diagonalChallenge(target.type)){const c=labDiagonalCandidates(s,target);return {ready:c.length>0,correct:c.some(x=>x.valid&&x.diagonal&&x.error<=.15&&near(len(A,B),6))}}
   if(target.type==='build-copy-angle'){const c=labCopyAngleCandidates(s,target);return {ready:c.length>0,correct:c.some(x=>x.angleError<=2&&x.sourceError<=2)}}
   if(commonTangentChallenge(target.type)){const c=labCommonTangentCandidates(s,target);return {ready:c.length>0,correct:c.some(x=>x.circleError<=.15&&x.pairs.every(v=>len(v.p,v.t)<=.15&&len(v.q,v.u)<=.15))}}
   if(externalPointChallenge(target.type)){const c=labExternalLineCandidates(s,target),perp=target.type==='build-perpendicular-from-point';return {ready:c.length>0,correct:c.some(x=>x.angleError<=2&&(!perp||x.footError<=.15))}}
@@ -1289,6 +1339,11 @@ function generate(s={},rng=Math.random){
    const add=items=>checks.push(items);
    if(target.type==='build-circle'){
      for(const c of s.circles)if(!isLabArc(c)&&s.points[c.i])add([distance('Centre at A',len(s.points[c.i],A)),distance('Radius',c.r/LAB_UNIT-target.length)]);
+   }else if(diagonalChallenge(target.type)){
+     for(const c of labDiagonalCandidates(s,target)){
+       const m=labAt(c.C,labSub(c.E,c.C),.5);
+       add([base(),requirement('All four sides form a simple quadrilateral',c.valid),requirement('Diagonal CD is drawn',c.diagonal),distance('CD length',len(c.C,c.E)-target.length),distance('Diagonal midpoint position',len(m,labAt(A,labSub(B,A),(target.type==='build-kite-diagonals'?target.offset:3)/6))),angular('Perpendicular diagonals',angleBetween(labSub(B,A),labSub(c.E,c.C))-90),distance('Vertex positions',c.error)]);
+     }
    }else if(target.type==='build-copy-angle'){
      for(const c of labCopyAngleCandidates(s,target))add([base(),angular('Original angle unchanged',c.sourceError),angular('Copied angle equals original',c.angleError)]);
    }else if(commonTangentChallenge(target.type)){
@@ -1391,6 +1446,7 @@ function generate(s={},rng=Math.random){
  }
  function labSolution(d){
   const st=labEmpty(false,d),A=st.points[0],B=st.points[1];
+  if(diagonalChallenge(d.type)){const p=diagonalVertices(A,B,d);st.points.push(...p);st.segments.push([0,2],[2,1],[1,3],[3,0],[2,3]);return st}
   if(d.type==='build-copy-angle'){const p=exactPolar(...B,80,180-d.angle);st.points.push(p);st.segments.push([1,3]);return st}
   if(commonTangentChallenge(d.type)){
     const R=d.length*LAB_UNIT,r=d.rightLength*LAB_UNIT;st.circles.push({i:0,r:R,construction:false},{i:1,r,construction:false});
@@ -2399,6 +2455,14 @@ function diagramRaw(d,teacher=false,options={}){
      const [a,b,p,q]=st.points;
      if(d.type==='build-perpendicular-from-point'){const v=labSub(p,q),u=labSub(b,a),r=labAt(q,v,14/Math.hypot(...v)),z=labAt(q,u,14/Math.hypot(...u));path('M '+r.join(' ')+' L '+[r[0]+z[0]-q[0],r[1]+z[1]-q[1]].join(' ')+' L '+z.join(' '),{stroke:teal,'stroke-width':2,'data-ag-external-perpendicular':'1'})}
      else {const u=labSub(b,a).map(x=>x/labDist(a,b));for(const m of [labAt(a,labSub(b,a),.5),labAt(p,labSub(q,p),.5)])path('M '+labAt(m,[u[0]-u[1],u[1]+u[0]],-7).join(' ')+' L '+m.join(' ')+' L '+labAt(m,[-u[0]-u[1],-u[1]+u[0]],7).join(' '),{stroke:teal,'stroke-width':2,'data-ag-parallel-mark':'1'})}
+   }
+   if(key&&diagonalChallenge(d.type)){
+     const [a,b,c,e]=st.points,m=labAt(c,labSub(e,c),.5);
+     labelArc(...m,22,0,90,null);
+     const tick=(p,q,count=1)=>{const t=labAt(p,labSub(q,p),.5),u=labSub(q,p).map(v=>v/labDist(p,q)),v=[-u[1],u[0]];for(let i=0;i<count;i++){const k=labAt(t,u,(i-(count-1)/2)*6);line(labAt(k,v,-7),labAt(k,v,7),teal,1.8,{'data-ag-diagonal-half':String(count)})}};
+     tick(c,m);tick(m,e);if(d.type!=='build-kite-diagonals'){const count=d.type==='build-square-diagonal'?1:2;tick(a,m,count);tick(m,b,count)}
+     circle(m,3,ink);text(m[0]+21,m[1]-17,'M',16,{'data-ag-diagonal-midpoint':'1'});
+     if(d.type==='build-kite-diagonals')dimension(a,m,d.offset+' cm',{outside:[m[0],m[1]+45],lines:dimLines,offset:32});
    }
    if(key&&d.type==='build-isosceles-trapezium'){
      const [a,b,c,e]=st.points,m=labAt(a,labSub(b,a),.5),n=labAt(c,labSub(e,c),.5);
