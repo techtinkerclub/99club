@@ -14,8 +14,8 @@
         "straightedge"
       ],
       "steps": [
-        "Open the compass to a radius greater than half AB (shown by the dashed radius).",
-        "With the same opening draw arcs centred at A and B on both sides of AB.",
+        "Set the compass opening to a distance greater than half the length of AB.",
+        "Keeping this opening unchanged, draw arcs centred at A and B on both sides of AB.",
         "Mark their intersections X and Y. Join X to Y.",
         "Mark the intersection of XY and AB as M."
       ],
@@ -195,8 +195,8 @@
         "straightedge"
       ],
       "steps": [
-        "With centre P draw an arc crossing l at A and B.",
-        "Using equal openings greater than AP, draw arcs from A and B to intersect at X off l.",
+        "With centre P, draw arcs crossing line l on either side of P. Label the crossings A and B.",
+        "With equal openings greater than AP, draw arcs from A and B meeting at X away from line l.",
         "Join P to X."
       ],
       "why": "PA = PB and XA = XB; PX is the perpendicular bisector of AB.",
@@ -335,7 +335,7 @@
         "straightedge"
       ],
       "steps": [
-        "Draw a circle centred at P large enough to cross l at A and B.",
+        "Draw a circle centred at P large enough to cross line l twice. Label the crossings A and B.",
         "Construct the perpendicular bisector of AB.",
         "Mark its intersection with l as F. Join P to F."
       ],
@@ -512,7 +512,7 @@
       ],
       "steps": [
         "Draw an arc centred at O crossing both arms at X and Y.",
-        "With equal compass openings greater than half XY, draw arcs from X and Y meeting inside the angle at Z.",
+        "With equal compass openings greater than half XY, draw arcs from X and Y. Choose their intersection Z inside the intended angle.",
         "Join O to Z."
       ],
       "why": "Triangles OXZ and OYZ are congruent by SSS.",
@@ -685,7 +685,7 @@
       "steps": [
         "Draw an arc centred at O crossing the arms at X and Y.",
         "With the same opening draw an arc centred at P crossing PQ at R.",
-        "Set the compass opening to XY. Draw an arc from R intersecting the second arc at S.",
+        "Set the compass opening to XY. Draw an arc centred at R meeting the second arc at S on the desired side of PQ.",
         "Join P to S."
       ],
       "why": "The original and copied triangles have three matching sides.",
@@ -899,10 +899,10 @@
         "straightedge"
       ],
       "steps": [
-        "From P draw an arc crossing the given line at A and B.",
+        "With centre P, draw arcs crossing the given line twice. Label the crossings A and B.",
         "Construct the perpendicular bisector of AB. It passes through P and meets the line at F.",
         "With centre P mark equally spaced points X and Y on the perpendicular.",
-        "Draw equal arcs from X and Y to intersect at Z. Join P to Z: the required parallel."
+        "Draw equal arcs from X and Y, with an opening greater than half XY, meeting at Z away from their line. Join P to Z."
       ],
       "why": "Two distinct lines perpendicular to the same line are parallel.",
       "checks": [
@@ -1293,7 +1293,8 @@
         ]
       },
       "objective": "Construct triangle ABC with the three specified sides.",
-      "prerequisites": []
+      "prerequisites": [],
+      "setupNote": "The lengths must satisfy the strict triangle inequality. Reflections are valid."
     },
     {
       "id": "triangle-asa",
@@ -1435,7 +1436,8 @@
         ]
       },
       "objective": "Construct triangle ABC with the specified base and angles.",
-      "prerequisites": []
+      "prerequisites": [],
+      "setupNote": "Both angles must be positive and sum to less than 180 degrees. Reflections are valid."
     },
     {
       "id": "circle-centre",
@@ -1449,7 +1451,7 @@
         "straightedge"
       ],
       "steps": [
-        "Choose three distinct points A, B and C on the circumference.",
+        "Choose three distinct, well-separated points A, B and C on the circumference.",
         "Draw chords AB and BC.",
         "Construct their perpendicular bisectors.",
         "Mark the bisectors' intersection O."
@@ -1599,8 +1601,8 @@
       ],
       "steps": [
         "Draw radius OT and extend its line through T.",
-        "With centre T draw equal arcs to mark points A and B on the extended radius.",
-        "Use equal compass openings to draw arcs from A and B meeting at X off the line.",
+        "With centre T and a fixed opening, mark points A and B on opposite sides of T on the extended radius line.",
+        "Draw arcs from A and B with equal openings greater than half AB, meeting at X off the line.",
         "Draw the straight line through T and X. It is the tangent."
       ],
       "why": "A radius is perpendicular to the tangent at its point of contact.",
@@ -2005,7 +2007,8 @@
       "objective": "Construct both tangents through P.",
       "prerequisites": [
         "midpoint"
-      ]
+      ],
+      "setupNote": "P must be strictly outside the circle. On the circumference there is one tangent; inside there are none."
     },
     {
       "id": "regular-hexagon",
@@ -2021,7 +2024,7 @@
       "steps": [
         "Choose a point A on the circumference.",
         "Set the compass opening equal to the circle radius.",
-        "Keeping the opening unchanged, mark B, C, D, E and F in turn, stepping around the circumference; the next step returns to A.",
+        "Without changing the opening, step around the circumference from A in the same direction to mark B, C, D, E and F. The next step returns to A.",
         "Join consecutive vertices, including the last to the first."
       ],
       "why": "A chord equal to the radius subtends a central angle of 60 degrees.",
@@ -2285,8 +2288,8 @@
       ],
       "objective": "Construct an equilateral triangle on AB.",
       "steps": [
-        "Set the compass opening to AB. Draw an arc from A above AB.",
-        "Without changing the opening draw an arc from B intersecting the first at C.",
+        "Pick up the distance AB with the compass. Draw an arc centred at A on your chosen side of AB.",
+        "Without changing the opening, draw an arc centred at B meeting the first at C on that side.",
         "Join A to C and B to C."
       ],
       "why": "All three sides are equal to the unchanged compass opening.",
@@ -2558,7 +2561,8 @@
           }
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "setupNote": "The included angle must lie strictly between 0° and 180°; a reflected triangle is also valid."
     },
     {
       "id": "triangle-right-legs",
@@ -2576,8 +2580,8 @@
       "objective": "Construct a right-angled triangle with the right angle at A.",
       "steps": [
         "Draw AB to length and extend its line past A.",
-        "Mark X and Y on the line at equal distances from A.",
-        "Draw equal compass arcs from X and Y meeting at Z above the line. Draw ray AZ.",
+        "With centre A and a fixed opening, mark X and Y on opposite sides of A on the extended line.",
+        "With equal openings greater than AX, draw arcs from X and Y meeting at Z off the line. Draw ray AZ.",
         "Mark C on AZ using the specified length AC.",
         "Join B to C."
       ],
@@ -2787,7 +2791,8 @@
           }
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "setupNote": "Both given lengths must be positive."
     },
     {
       "id": "square-on-side",
@@ -2802,8 +2807,8 @@
       ],
       "objective": "Construct square ABCD on AB.",
       "steps": [
-        "Mark X and Y at equal distances from A along the extended line AB.",
-        "Draw equal arcs from X and Y meeting at Z above AB. Draw a ray through A and Z.",
+        "Extend line AB past A. With centre A and a fixed opening, mark X and Y at equal distances on opposite sides of A.",
+        "With equal openings greater than AX, draw arcs from X and Y meeting at Z on your chosen side of AB. Draw ray AZ.",
         "Transfer AB with the compass onto ray AZ to mark D.",
         "Using compass opening AB, draw arcs from B and D to meet at C, other than A.",
         "Join B to C and C to D."
@@ -3080,7 +3085,7 @@
       "steps": [
         "Draw AB to length.",
         "At A draw a 90° ray from AB and mark D using the width.",
-        "At B draw a 90° ray from BA on the same side and mark C at the same width.",
+        "At B draw a 90° ray from BA on the same side of AB as D. Mark C at the given width.",
         "Join D to C."
       ],
       "why": "Both perpendicular sides are equal and parallel, so the fourth side is parallel and equal to AB.",
@@ -3247,7 +3252,8 @@
           }
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "setupNote": "Both dimensions must be positive."
     },
     {
       "id": "parallelogram-sas",
@@ -3269,7 +3275,7 @@
         "Draw AB to the specified length.",
         "At A construct the specified angle and mark D at the given length AD.",
         "Draw an arc centred at B with radius AD.",
-        "Draw an arc centred at D with radius AB. Mark the intersection C on the opposite side of BD from A.",
+        "Draw an arc centred at D with radius AB. Choose intersection C on the opposite side of BD from A, so the shape does not cross itself.",
         "Join B to C and C to D."
       ],
       "why": "Both pairs of opposite sides are equal by construction, establishing a parallelogram.",
@@ -3676,7 +3682,8 @@
       },
       "prerequisites": [
         "midpoint"
-      ]
+      ],
+      "setupNote": "For an obtuse triangle the centre lies outside it; allow enough workspace."
     },
     {
       "id": "triangle-incircle",
@@ -3691,8 +3698,8 @@
       ],
       "objective": "Construct the circle touching all three sides internally.",
       "steps": [
-        "Construct the internal angle bisector at A.",
-        "Construct the internal angle bisector at B.",
+        "Construct the internal angle bisector at A, inside the triangle.",
+        "Construct the internal angle bisector at B, inside the triangle.",
         "Mark their intersection I, the incentre.",
         "Construct a perpendicular from I to side BC and mark its foot F.",
         "Set the compass opening to IF and draw the circle centred at I."
@@ -4148,7 +4155,8 @@
           }
         ]
       },
-      "prerequisites": []
+      "prerequisites": [],
+      "setupNote": "Use the non-degenerate intersection; the angle must be strictly between 0° and 180°."
     },
     {
       "id": "isosceles-trapezium",
@@ -4362,7 +4370,8 @@
       "prerequisites": [
         "midpoint",
         "perpendicular-at-point"
-      ]
+      ],
+      "setupNote": "Use positive height and positive shorter base."
     },
     {
       "id": "square-in-circle",
@@ -4841,8 +4850,8 @@
       ],
       "objective": "Construct points that divide AB into three equal parts.",
       "steps": [
-        "Draw an auxiliary ray from A at an acute angle to AB.",
-        "With a fixed compass opening mark three equally spaced points X, Y and Z along the ray.",
+        "Draw an auxiliary ray from A at an acute angle to AB, not along AB itself.",
+        "Using the same compass opening, step along the ray from A to mark X, then Y, then Z.",
         "Join Z to B.",
         "Through X and Y construct parallels to ZB. Mark their intersections with AB as P and Q."
       ],
@@ -5186,7 +5195,8 @@
       },
       "prerequisites": [
         "midpoint"
-      ]
+      ],
+      "setupNote": "The leg must be strictly shorter than the hypotenuse; either side is valid."
     },
     {
       "id": "triangle-centroid",
@@ -5201,7 +5211,7 @@
       ],
       "objective": "Locate the intersection of the medians.",
       "steps": [
-        "Construct the midpoint M of AB.",
+        "Construct the midpoint M of side AB, not an angle bisector.",
         "Join C to M.",
         "Construct the midpoint N of BC.",
         "Join A to N and label its intersection with CM as G."
@@ -5373,7 +5383,7 @@
       "steps": [
         "Find the midpoint O of AB.",
         "Draw the circle with centre O and radius OA.",
-        "Choose any point T on the circumference other than A or B.",
+        "Choose any point T on the circumference, other than A or B.",
         "Join T to A and T to B."
       ],
       "why": "Thales’ theorem states that the angle subtended by a diameter at the circumference is 90°.",
@@ -5508,9 +5518,9 @@
       ],
       "objective": "Locate the intersection of the altitudes.",
       "steps": [
-        "Construct the perpendicular from A to BC, meeting BC at F.",
-        "Construct the perpendicular from B to AC, meeting its line at G.",
-        "Mark the intersection of AF and BG as H.",
+        "Construct the perpendicular from A to the line through B and C, extending the line if necessary. Mark its foot F.",
+        "Construct the perpendicular from B to the line through A and C, extending the line if necessary. Mark its foot G.",
+        "Mark the intersection H of the altitude lines AF and BG, extending them if necessary.",
         "Construct the perpendicular from C to AB to check that it passes through H."
       ],
       "why": "The three altitudes of any non-degenerate triangle concur at its orthocentre.",
@@ -5676,7 +5686,8 @@
             ]
           }
         ]
-      }
+      },
+      "setupNote": "For an obtuse triangle extend the side lines; H may lie outside the triangle."
     },
     {
       "id": "golden-section",
@@ -5692,10 +5703,10 @@
       "objective": "Find G on AB such that AB / AG = AG / GB.",
       "steps": [
         "Construct the midpoint M of AB.",
-        "At B construct a perpendicular to AB. Mark C on it with BC = AM.",
-        "Join A to C.",
-        "With centre C and radius CB, mark F on CA.",
-        "With centre A and radius AF, mark G on AB."
+        "At B construct a perpendicular to AB. Pick up the length AM with the compass and mark C on the perpendicular so BC = AM.",
+        "Join A to C. You now have segment CA.",
+        "Set the compass opening to CB. With centre C, draw an arc crossing segment CA between C and A. Label this intersection F, not the one beyond C.",
+        "Set the compass opening to AF. With centre A, draw an arc crossing AB between A and B. Label the intersection G."
       ],
       "why": "If AB = 1, AF = √(1 + 1/4) − 1/2 = (√5 − 1)/2. This is the reciprocal of the golden ratio.",
       "checks": [
@@ -5878,7 +5889,7 @@
       "steps": [
         "Draw horizontal diameter LR and vertical radius OA, perpendicular to LR.",
         "Construct M, the midpoint of OR.",
-        "With centre M and radius MA, draw an arc meeting the horizontal diameter on the left of O at K.",
+        "With centre M and opening MA, draw an arc crossing diameter LR on the left of O. Label that intersection K, not the one on the right.",
         "Set the compass opening to AK. Step this chord around the circumference from A to mark B, C, D and E.",
         "Join the five vertices in order."
       ],
@@ -6192,10 +6203,10 @@
       "steps": [
         "Draw OP and construct its midpoint M.",
         "Draw an auxiliary circle centred at O with radius R − r.",
-        "Draw the circle with diameter OP. Mark its intersections X₁ and X₂ with the auxiliary circle.",
-        "Extend OX₁ and OX₂ to meet the original circle at T₁ and T₂.",
-        "Through P construct lines parallel to OT₁ and OT₂. Mark U₁ and U₂ on the same side of P as the corresponding radius from O.",
-        "Join T₁ to U₁ and T₂ to U₂."
+        "Draw the circle with diameter OP. Mark its intersections X1 and X2 with the auxiliary circle.",
+        "Extend OX1 and OX2 to meet the original circle at T1 and T2.",
+        "Through P construct lines parallel to OT1 and OT2. Mark their intersections U1 and U2 with the smaller circle, on the same respective sides of P as T1 and T2 are of O.",
+        "Join T1 to U1 and T2 to U2."
       ],
       "why": "The auxiliary tangents are perpendicular to the radii. Offsetting by the smaller radius gives the two common external tangents.",
       "checks": [
@@ -6444,7 +6455,8 @@
             ]
           }
         ]
-      }
+      },
+      "setupNote": "This method assumes R > r and disjoint circles. Equal radii use parallel lines perpendicular to OP at their contact radii."
     },
     {
       "id": "common-internal-tangents",
@@ -6462,10 +6474,10 @@
       "steps": [
         "Draw OP and construct its midpoint M.",
         "Draw an auxiliary circle centred at O with radius R + r.",
-        "Draw the circle with diameter OP. Mark its intersections X₁ and X₂ with the auxiliary circle.",
-        "Extend OX₁ and OX₂ to meet the original circle at T₁ and T₂.",
-        "Through P construct lines parallel to OT₁ and OT₂. Mark U₁ and U₂ on the opposite side of P as the corresponding radius from O.",
-        "Join T₁ to U₁ and T₂ to U₂."
+        "Draw the circle with diameter OP. Mark its intersections X1 and X2 with the auxiliary circle.",
+        "Extend OX1 and OX2 to meet the original circle at T1 and T2.",
+        "Through P construct lines parallel to OT1 and OT2. Mark their intersections U1 and U2 with the smaller circle, on the opposite respective sides of P to T1 and T2 from O.",
+        "Join T1 to U1 and T2 to U2."
       ],
       "why": "The auxiliary tangents are perpendicular to the radii. Offsetting by the smaller radius gives the two common internal tangents.",
       "checks": [
@@ -6714,7 +6726,8 @@
             ]
           }
         ]
-      }
+      },
+      "setupNote": "OP must be greater than R + r for two distinct internal tangents."
     },
     {
       "id": "two-distance-locus",
@@ -6732,7 +6745,7 @@
       "steps": [
         "Set the compass to the specified distance AP and draw a circle centred at A.",
         "Set the compass to the specified distance BP and draw a circle centred at B.",
-        "Label every intersection of the two circles."
+        "Label every intersection of the two circles. There may be two, one or no solutions."
       ],
       "why": "A circle is the locus of points at a fixed distance from its centre. Intersections satisfy both conditions.",
       "checks": [
@@ -6825,7 +6838,7 @@
       "category": "Loci",
       "given": [
         "points A and B",
-        "circle centred at M, midpoint of AB"
+        "specified positive radius for a circle centred at the midpoint of AB"
       ],
       "instruments": [
         "compass",
@@ -6834,7 +6847,7 @@
       "objective": "Find the points on the given circle equidistant from A and B.",
       "steps": [
         "Construct the midpoint M and perpendicular bisector of AB.",
-        "Draw the given circle centred at M with its specified radius.",
+        "Using the specified radius, draw a circle centred at M.",
         "Mark both intersections of the perpendicular bisector and circle as P and Q."
       ],
       "why": "The perpendicular bisector contains all points equidistant from A and B. The circle fixes distance from M.",
@@ -6948,7 +6961,8 @@
             ]
           }
         ]
-      }
+      },
+      "setupNote": "The radius must be positive."
     },
     {
       "id": "circle-given-radius",
@@ -7023,7 +7037,8 @@
             ]
           }
         ]
-      }
+      },
+      "setupNote": "The radius must be positive."
     }
   ],
   "presentation": {
