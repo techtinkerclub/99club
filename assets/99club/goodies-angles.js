@@ -3472,9 +3472,11 @@ function areaComparisonGraphic(m,reveal=true,challenge=false,interactive=false){
    if(!dims(left,right,widthText,{outside:[cx,230],attrs:{'data-ag-area-comparison-width':i}}))dims(left,right,widthText,{size:10,outside:[cx,230],attrs:{'data-ag-area-comparison-width':i}});
    const side=m.kind==='base-height'&&s.apex>s.width/2?1:-1;
    if(!dims(heightBottom,heightTop,heightText,{outside:[heightBottom[0]+side*30,(heightBottom[1]+heightTop[1])/2],attrs:{'data-ag-area-comparison-height-label':i}}))dims(heightBottom,heightTop,heightText,{size:10,outside:[heightBottom[0]+side*30,(heightBottom[1]+heightTop[1])/2],attrs:{'data-ag-area-comparison-height-label':i}});
-   if(reveal||challenge&&i===0){
-     label(cx,268,'Area = '+fmt(s.area)+' cm²',{'font-weight':700,'data-ag-area-comparison-area':i});label(cx,291,'Perimeter = '+fmt(s.perimeter)+' cm',{'font-weight':700,'data-ag-area-comparison-perimeter':i});
-   }else{label(cx,268,'Area = ?',{'data-ag-area-comparison-area':i});label(cx,291,'Perimeter = ?',{'data-ag-area-comparison-perimeter':i})}
+   // A challenge must preserve the stated givens while hiding only the target
+   // and any intermediate unknown. Prediction mode still hides both metrics.
+   const areaKnown=reveal||challenge&&(i===0||m.kind==='area'),perimeterKnown=reveal||challenge&&(i===0||m.kind==='perimeter');
+   label(cx,268,areaKnown?'Area = '+fmt(s.area)+' cm²':'Area = ?',{'data-ag-area-comparison-area':i,...(areaKnown?{'font-weight':700}:{})});
+   if(!challenge||m.kind!=='base-height')label(cx,291,perimeterKnown?'Perimeter = '+fmt(s.perimeter)+' cm':'Perimeter = ?',{'data-ag-area-comparison-perimeter':i,...(perimeterKnown?{'font-weight':700}:{})});
  });
  return svg;
 }
