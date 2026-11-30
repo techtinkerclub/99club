@@ -2960,3 +2960,29 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag
 html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag-visual) .gd-pupil-field:has(input[data-gd-keypad="ordered-parts"]){
   max-width:100%;flex-wrap:wrap;
 }
+
+
+/* Compact drawing challenge: retain a useful canvas by displaying one
+   instrument/option tray at a time. Full-sized workspaces retain both trays.
+   Contextual controls below the trays remain available for the active tool. */
+#tt99-goodies-root [data-ag-compact-tabs]{display:none}
+@media (max-width:760px) and (max-height:540px){
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual [data-ag-compact-tabs]{
+    display:flex;justify-content:center;gap:4px;flex-wrap:wrap;
+  }
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual [data-ag-compact-tabs] button{
+    min-height:40px!important;margin:0!important;padding:4px 10px!important;font:600 12px/1.2 Arial,sans-serif!important;
+  }
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual [data-ag-compact-tabs] button[aria-pressed="true"]{
+    background:#16796e!important;border-color:#16796e!important;color:white!important;
+  }
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual [data-ag-compact-page="tools"]>[data-ag-compact-options],
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual [data-ag-compact-page="options"]>[data-ag-compact-instruments]{display:none!important}
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual [data-ag-compact-instruments] .gd-ag-lab-button{
+    flex-direction:row;min-width:0;min-height:40px!important;padding:4px 6px!important;gap:3px;
+  }
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual [data-ag-compact-instruments] .gd-ag-lab-button svg{
+    width:19px!important;height:19px!important;
+  }
+  html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual .gd-ag-lab-toolbar{margin-bottom:2px;padding:4px;gap:3px}
+}

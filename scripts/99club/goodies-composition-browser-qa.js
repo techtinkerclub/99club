@@ -1052,7 +1052,18 @@ async function run(){
       auditLayout(task.type,[1000,760]);
       viewportSize(620,480);
       auditLayout(task.type,[620,480]);
+      const compact=doc.querySelector('[data-ag-compact-tabs]');
+      if(compact){
+        const toolbar=compact.parentElement,win=doc.defaultView,tools=toolbar.querySelector('[data-ag-compact-instruments]'),options=toolbar.querySelector('[data-ag-compact-options]'),stateBefore=L.capture(id);
+        assert(win.getComputedStyle(compact).display!=='none'&&win.getComputedStyle(tools).display!=='none'&&win.getComputedStyle(options).display==='none','Compact drawing tools start visible with secondary options folded: '+task.type);
+        compact.querySelector('[data-ag-compact-page-button="options"]').click();
+        assert(win.getComputedStyle(tools).display==='none'&&win.getComputedStyle(options).display!=='none','Secondary actions remain accessible in compact mode: '+task.type);
+        auditLayout(task.type,[620,480],'options');
+        compact.querySelector('[data-ag-compact-page-button="tools"]').click();
+        assert(equal(stateBefore,L.capture(id)),'Switching compact trays must not change the challenge or pupil drawing: '+task.type);
+      }
       viewportSize(1000,760);
+      if(compact)assert(doc.defaultView.getComputedStyle(compact).display==='none'&&doc.defaultView.getComputedStyle(compact.parentElement.querySelector('[data-ag-compact-options]')).display!=='none','Large viewport restores full toolbar: '+task.type);
       assert(equal(saved.model.task,task),'Restored challenge retains givens, prompt and marking: '+task.type);
       assert(saved.model.workflow==='challenge'&&saved.model.scope===task.type,'Restored challenge retains workflow and scope: '+task.type);
       assert(saved.model.pupil.correct&&equal(saved.model.pupil.values,values),'Restored correct pupil response: '+task.type);
@@ -1073,7 +1084,8 @@ async function run(){
       if(checked%12===0)await tick();
     }
     assert(checked===M.FAMILIES.length,'Every geometry family restored');
-    assert(Object.values(layoutCounts).every(s=>s.checked===M.FAMILIES.length),'Every family audited at both viewport sizes');
+    assert(Object.entries(layoutCounts).filter(([key])=>!key.startsWith('options ')).every(([,s])=>s.checked===M.FAMILIES.length),'Every family audited at both viewport sizes');
+    assert(layoutCounts['options 620x480']?.checked===M.labTypes.length+2,'Every construction and drawing reasoning family audits both compact trays');
     geometryViewportSummary=JSON.stringify(layoutCounts);
     console.log('Geometry viewport audit: '+geometryViewportSummary);
     assert(!layoutFailures.length,'Geometry viewport audit: '+layoutFailures.slice(0,40).join('; '));
@@ -1090,8 +1102,10 @@ async function run(){
     await tick(100);
     assert(fixture.frame.classList.contains('is-geometry-teaching-max')&&!fixture.frame.classList.contains('is-geometry-board'),'Switching maximised geometry into linked working mode retains responsive challenge frame');
     assert(doc.querySelector('.gd-challenge-banner')?.getBoundingClientRect().height>0&&doc.querySelector('[data-ag-linked-drawing] [data-ag-free-workspace]'),'Maximised linked challenge retains prompt and drawing');
-    L.restore(id,initial);await tick(80);
-    assert(!fixture.frame.classList.contains('is-geometry-teaching-max')||doc.querySelector('#gd-stage > .gd-ag-shape-reference'),'Leaving a maximised challenge restores the explorer layout');
+    L.restore(id,initial);
+    const restoredFrame=()=>!fixture.frame.classList.contains('is-geometry-teaching-max')||!!doc.querySelector('#gd-stage > .gd-ag-shape-reference');
+    for(let i=0;i<20&&!restoredFrame();i++)await tick(25);
+    assert(restoredFrame(),'Leaving a maximised challenge restores the explorer layout: '+fixture.frame.className+'; mode='+L.capture(id).model.demo.mode+'; challenge='+!!doc.querySelector('.gd-challenge-banner'));
     max.click();await tick();
     api.remove(fixture.record.id);
   }
