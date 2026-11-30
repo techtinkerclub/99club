@@ -4449,6 +4449,8 @@ const GE_TEMPLATES=[
     {id:'equal-area-rectangle',category:'construct',title:'Draw a rectangle with equal area',desc:'Draw a rectangle with the same area as a fixed shaded triangle, parallelogram or pentagon.'},
     {id:'build-area-perimeter',category:'construct',title:'Draw a given area and perimeter',desc:'Draw any polygon satisfying both measurements.'},
     {id:'build-triangle-property',category:'construct',title:'Draw a triangle with a given property',desc:'Use the grid to draw any triangle with the stated angle or side property.'},
+    {id:'complete-kite',category:'construct',title:'Complete a kite from given sides',desc:'Keep the given sides and complete a kite.'},
+    {id:'complete-area-parallelogram',category:'construct',title:'Complete a parallelogram of given area',desc:'Keep the given base and draw any parallelogram with the target area.'},
     {id:'build-quad-three-acute',category:'construct',title:'Draw a quadrilateral with three acute angles',desc:'Choose any four pegs giving exactly three acute corners.'},
     {id:'area-perimeter-units',category:'reason',title:'Same number, same measure?',desc:'Reason about area and perimeter when their numerical values match.'}
   ];
@@ -4462,7 +4464,8 @@ function geArea(pts){return pts.length<3?0:Math.abs(pts.reduce((sum,a,i)=>{const
 function gePerimeter(pts){return pts.length<3?0:pts.reduce((sum,a,i)=>{const b=pts[(i+1)%pts.length];return sum+Math.hypot(a.x-b.x,a.y-b.y)},0)}
 function geLength(pts){return pts.length===2?Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y):0}
 function geMetric(v){return String(Number(v.toFixed(2)))}
-const geOpenBuild=type=>['build-area-perimeter','build-triangle-property','build-quad-three-acute'].includes(type);
+const geGivenBuild=type=>['complete-kite','complete-area-parallelogram'].includes(type);
+const geOpenBuild=type=>['build-area-perimeter','build-triangle-property','build-quad-three-acute'].includes(type)||geGivenBuild(type);
 const geBuild=type=>['build-area','equal-area-rectangle'].includes(type)||geOpenBuild(type);
 // Exact integer predicates on the peg grid; a sample solution is never the
 // marking template. Reject degenerate, crossing and out-of-grid polygons.
@@ -4472,6 +4475,13 @@ function geOpenCheck(pts,c,N){
  const count=c.type==='build-triangle-property'?3:4;if(pts.length!==count)return false;
  const corners=pts.map((p,i)=>{const a=pts[(i+count-1)%count],b=pts[(i+1)%count],u=[a.x-p.x,a.y-p.y],v=[b.x-p.x,b.y-p.y];return {dot:u[0]*v[0]+u[1]*v[1],cross:u[0]*v[1]-u[1]*v[0],side:v[0]*v[0]+v[1]*v[1]}});
  if(corners.some(q=>q.cross===0))return false;
+ if(geGivenBuild(c.type)){
+   const same=(a,b)=>a.x===b.x&&a.y===b.y;
+   if(!Array.isArray(c.referencePts)||!c.referencePts.slice(1).every((b,i)=>pts.some((p,j)=>{const q=pts[(j+1)%4],a=c.referencePts[i];return same(p,a)&&same(q,b)||same(p,b)&&same(q,a)})))return false;
+   const sides=corners.map(q=>q.side);
+   if(c.type==='complete-kite')return corners.every(q=>Math.sign(q.cross)===Math.sign(corners[0].cross))&&((sides[0]===sides[1]&&sides[2]===sides[3]&&sides[0]!==sides[2])||(sides[1]===sides[2]&&sides[3]===sides[0]&&sides[1]!==sides[3]));
+   return pts[0].x+pts[2].x===pts[1].x+pts[3].x&&pts[0].y+pts[2].y===pts[1].y+pts[3].y&&Math.abs(geArea(pts)-c.targetArea)<1e-8;
+ }
  if(c.type==='build-quad-three-acute')return corners.every(q=>Math.sign(q.cross)===Math.sign(corners[0].cross))&&corners.filter(q=>q.dot>0).length===3;
  const sides=new Set(corners.map(q=>q.side));
  return c.property==='right-angled'?corners.some(q=>q.dot===0):c.property==='acute-angled'?corners.every(q=>q.dot>0):c.property==='obtuse-angled'?corners.some(q=>q.dot<0):c.property==='isosceles'?sides.size<=2:c.property==='scalene'?sides.size===3:false;
@@ -4482,7 +4492,7 @@ function geOpenFeedback(pts,c,N){
    const a=Math.abs(geArea(pts)-c.targetArea)<1e-8,p=Math.abs(gePerimeter(pts)-c.targetPerimeter)<1e-8;
    return a&&p?'Correct — both measurements match.':a?'The area matches. Recheck the perimeter.':p?'The perimeter matches. Recheck the area.':'Recheck both area and perimeter.';
  }
- return geOpenCheck(pts,c,N)?'Correct — your drawing satisfies the requested property.':'Not quite — recheck the requested side or angle property.';
+ return geOpenCheck(pts,c,N)?'Correct — your drawing satisfies the requested property.':geGivenBuild(c.type)?'Not quite — keep the given sides and recheck the shape and requested property.':'Not quite — recheck the requested side or angle property.';
 }
 function geEqualRectangle(pts,c,N){if(pts.length!==4||!G.challengeKit.simplePolygon(pts)||pts.some(p=>!Number.isInteger(p.x)||!Number.isInteger(p.y)||p.x<0||p.x>=N||p.y<0||p.y>=Math.min(...c.referencePts.map(q=>q.y))))return false;const v=pts.map((p,i)=>({x:pts[(i+1)%4].x-p.x,y:pts[(i+1)%4].y-p.y}));return v.every((a,i)=>a.x*v[(i+1)%4].x+a.y*v[(i+1)%4].y===0&&(a.x||a.y))&&Math.abs(geArea(pts)-c.targetArea)<1e-8}
 function geGenerate(type,settings={},rng=Math.random){
@@ -4532,6 +4542,15 @@ function geGenerate(type,settings={},rng=Math.random){
    const variants=[['right-angled',[[0,0],[4,0],[0,3]]],['acute-angled',[[0,0],[4,0],[2,3]]],['obtuse-angled',[[0,0],[4,0],[1,1]]],['isosceles',[[0,0],[4,0],[2,3]]],['scalene',[[0,0],[4,0],[1,2]]]];
    const [property,coords]=pick(variants),solutionPts=coords.map(([x,y])=>({x,y}));
    prompt='Draw any '+property+' triangle by joining three pegs.';answer='Accept any '+property+' triangle meeting the stated property.';extra={property,solutionPts,hiddenMetrics:['area','perimeter']};
+ }else if(type==='complete-kite'){
+   const x=r(0,max-4),y=r(0,max-4),turn=r(0,3);
+   const rotate=([a,b])=>{for(let i=0;i<turn;i++)[a,b]=[4-b,a];return {x:x+a,y:y+b}};
+   const solutionPts=[[0,2],[2,4],[4,2],[2,1]].map(rotate),referencePts=solutionPts.slice(0,3);
+   prompt='Complete the two given sides to make a convex kite with two different side lengths. Join all four corners, including the three given pegs.';answer='Accept any convex kite with the two given sides and two pairs of equal adjacent sides of different lengths.';extra={solutionPts,referencePts,hiddenMetrics:['area','perimeter']};
+ }else if(type==='complete-area-parallelogram'){
+   const w=r(2,max-1),h=r(1,max),x=r(0,max-w-1),y=r(0,max-h),shift=r(0,max-x-w);
+   const solutionPts=[{x,y},{x:x+w,y},{x:x+w+shift,y:y+h},{x:x+shift,y:y+h}],referencePts=solutionPts.slice(0,2),targetArea=w*h;
+   prompt='Complete the given base to make a parallelogram with area '+targetArea+' square units. Join all four corners, including the two given pegs.';answer='Accept any parallelogram using the given base and with area '+targetArea+' square units.';extra={solutionPts,referencePts,targetArea,hiddenMetrics:['area','perimeter']};
  }else if(type==='build-quad-three-acute'){
    const solutionPts=[[0,0],[4,0],[3,2],[1,3]].map(([x,y])=>({x,y}));
    prompt='Join four pegs to draw a quadrilateral with exactly three acute interior angles.';answer='Accept any non-crossing quadrilateral with exactly three acute interior angles; the example is not unique.';extra={solutionPts,hiddenMetrics:['area','perimeter']};
@@ -4571,7 +4590,7 @@ function gePaper(data,teacher=false,graphicOnly=false){
  const text=(x,y,value,attrs={})=>add('text',{x,y,'font-family':'Arial,sans-serif','font-size':16,'font-weight':700,fill:'#304b52',...attrs},value);
  add('rect',{width:W,height:H,fill:'#fff'});
  for(let i=0;i<N;i++){const a=gridPad+i*step;add('line',{x1:a,y1:gridPad,x2:a,y2:W-gridPad,stroke:'#e1e8e8','stroke-width':1});add('line',{x1:gridPad,y1:a,x2:W-gridPad,y2:a,stroke:'#e1e8e8','stroke-width':1})}
- if(c?.referencePts)add('polygon',{points:c.referencePts.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' '),fill:'#c7c7c7','fill-opacity':.65,stroke:'#303030','stroke-width':2.5,'data-ge-reference':'1'});
+ if(c?.referencePts)add(geGivenBuild(c.type)?'polyline':'polygon',{points:c.referencePts.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' '),fill:geGivenBuild(c.type)?'none':'#c7c7c7','fill-opacity':.65,stroke:'#303030','stroke-width':2.5,'data-ge-reference':'1'});
  if(pts.length>1)add(pts.length>2?'polygon':'polyline',{points:pts.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' '),fill:pts.length>2?'#d8ede9':'none','fill-opacity':.65,stroke:'#287b72','stroke-width':3,'stroke-linejoin':'round','data-ge-paper-shape':'1'});
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=xy({x,y});add('circle',{cx:v.x,cy:v.y,r:Math.min(3.7,step*.09),fill:'#849a9e','data-ge-paper-pin':x+','+y})}
  pts.forEach((p,i)=>{const v=xy(p);add('circle',{cx:v.x,cy:v.y,r:Math.min(6,step*.15),fill:'#fff',stroke:'#287b72','stroke-width':2,'data-ge-paper-vertex':i});text(v.x+8,v.y-8,String.fromCharCode(65+i),{'font-size':Math.min(16,step*.38),stroke:'#fff','stroke-width':3,'paint-order':'stroke'})});
@@ -4778,7 +4797,7 @@ function geoboard(){
       const v=px({x,y});
       svg.appendChild(geSvgEl('circle',{cx:v.x,cy:v.y,r:5.5,fill:'#82979b'}));
     }
-    if(challenge?.referencePts){for(let i=0;i<N;i++){const a=gridPad+i*gridStep;svg.appendChild(geSvgEl('line',{x1:a,y1:gridPad,x2:a,y2:gridPad+gridW,stroke:'#c8d0d0'}));svg.appendChild(geSvgEl('line',{x1:gridPad,y1:a,x2:gridPad+gridW,y2:a,stroke:'#c8d0d0'}))}svg.appendChild(geSvgEl('polygon',{points:challenge.referencePts.map(p=>{const v=px(p);return v.x+','+v.y}).join(' '),fill:'#c7c7c7','fill-opacity':.65,stroke:'#303030','stroke-width':3,'data-ge-reference':'1'}))}
+    if(challenge?.referencePts){for(let i=0;i<N;i++){const a=gridPad+i*gridStep;svg.appendChild(geSvgEl('line',{x1:a,y1:gridPad,x2:a,y2:gridPad+gridW,stroke:'#c8d0d0'}));svg.appendChild(geSvgEl('line',{x1:gridPad,y1:a,x2:gridPad+gridW,y2:a,stroke:'#c8d0d0'}))}svg.appendChild(geSvgEl(geGivenBuild(challenge.type)?'polyline':'polygon',{points:challenge.referencePts.map(p=>{const v=px(p);return v.x+','+v.y}).join(' '),fill:geGivenBuild(challenge.type)?'none':'#c7c7c7','fill-opacity':.65,stroke:'#303030','stroke-width':3,'data-ge-reference':'1'}))}
     if(pts.length){
       const coords=pts.map(p=>{const v=px(p);return v.x+','+v.y});
       if(pts.length>2)coords.push(coords[0]);
@@ -5083,7 +5102,7 @@ function geoboard(){
   function draw(){
     updateChallengeAnswer();
     let grid='';
-    if(challenge?.referencePts){for(let i=0;i<N;i++){const a=pad+i*step;grid+='<path d="M'+a+' '+pad+'V'+(W-pad)+' M'+pad+' '+a+'H'+(W-pad)+'" stroke="#bfcaca" stroke-width="1" fill="none" pointer-events="none"/>'}grid+='<polygon points="'+challenge.referencePts.map(p=>{const v=pointPx(p);return v.x+','+v.y}).join(' ')+'" fill="#c7c7c7" fill-opacity=".65" stroke="#303030" stroke-width="3" data-ge-reference="1" pointer-events="none"/>'}
+    if(challenge?.referencePts){for(let i=0;i<N;i++){const a=pad+i*step;grid+='<path d="M'+a+' '+pad+'V'+(W-pad)+' M'+pad+' '+a+'H'+(W-pad)+'" stroke="#bfcaca" stroke-width="1" fill="none" pointer-events="none"/>'}grid+='<'+(geGivenBuild(challenge.type)?'polyline':'polygon')+' points="'+challenge.referencePts.map(p=>{const v=pointPx(p);return v.x+','+v.y}).join(' ')+'" fill="'+(geGivenBuild(challenge.type)?'none':'#c7c7c7')+'" fill-opacity=".65" stroke="#303030" stroke-width="3" data-ge-reference="1" pointer-events="none"/>'}
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){
       const v=pointPx({x,y});
       grid+='<circle class="gd-ge-peg" cx="'+v.x+'" cy="'+v.y+'" r="'+Math.min(5,step*.12)+'" pointer-events="none"></circle>';
