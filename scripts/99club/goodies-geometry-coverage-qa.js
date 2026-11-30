@@ -29,6 +29,39 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(["linked-rectangle-diagonal-angles","linked-right-triangle-exterior","linked-circle-fraction-angle","linked-tiled-rectangle","linked-packed-circles","linked-isosceles-perimeter-ratio"].includes(id)){
+    const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(x=>x.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
+    const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
+    let expected;
+    if(id==='linked-rectangle-diagonal-angles'){
+      assert(near(angle(p[1],p[0],p[2]),t.angle)&&near(angle(p[0],p[1],p[2]),90),'Rectangle givens are geometrically correct');
+      expected=[angle(p[3],p[0],p[2]),angle(p[0],p[2],p[3]),angle(p[1],p[2],p[0])];
+    }else if(id==='linked-right-triangle-exterior'){
+      assert(near(angle(p[1],p[0],p[2]),90)&&near(angle(p[0],p[1],p[2]),t.angle),'Right triangle givens');
+      expected=[angle(p[0],p[2],p[1]),angle([p[1][0]+1,p[1][1]],p[1],p[2])];
+    }else if(id==='linked-circle-fraction-angle'){
+      assert(t.part>0&&t.part<t.n&&360%t.n===0,'Valid sector fraction');
+      expected=[360*t.part/t.n,360*(t.n-t.part)/t.n];
+    }else if(id==='linked-tiled-rectangle'){
+      const W=dist(p[0],p[1]),H=dist(p[1],p[2]);
+      assert(near(W/t.cols,t.width)&&near(H/t.rows,t.height),'Outer dimensions match repeated tile');
+      expected=[W,H,M.polygonArea(p),2*(W+H)];
+    }else if(id==='linked-packed-circles'){
+      const W=dist(p[0],p[1]),H=dist(p[1],p[2]),small=m.circles.slice(t.cols),big=m.circles.slice(0,t.cols);
+      assert(big.length===t.cols&&small.length===t.rows&&big.every(c=>near(2*c.radius,t.width)),'Both circle rows match counts');
+      for(const row of [big,small]){
+        assert(near(row[0].centre[0]-row[0].radius,0)&&near(row.at(-1).centre[0]+row.at(-1).radius,W),'Circle row fills width');
+        assert(row.every((c,i)=>!i||near(dist(c.centre,row[i-1].centre),c.radius+row[i-1].radius)),'Adjacent circles tangent');
+      }
+      assert(near(H,2*(big[0].radius+small[0].radius)),'Rectangle height equals two diameters');
+      expected=[W,2*small[0].radius];
+    }else{
+      const b=dist(p[0],p[1]),l=dist(p[1],p[2]);
+      assert(near(l,dist(p[0],p[2]))&&near(b/l,t.width/t.height)&&near(b+2*l,t.factor*(t.width+2*t.height)),'Isosceles ratio and perimeter agree');
+      expected=[b,l];
+    }
+    assert(ans.length===expected.length&&ans.every((x,i)=>near(x,expected[i])),'Independent geometry verifies every answer: '+id);
+  }
   if(['linked-axes-complement','linked-right-isosceles-exterior','linked-shaded-triangle-hole','linked-rhombus-packing'].includes(id)){
    const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(q=>q.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
    const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
