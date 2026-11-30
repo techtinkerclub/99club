@@ -29,6 +29,28 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(['linked-joined-squares','linked-rhombus-diagonals','linked-square-circle'].includes(id)){
+   const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(q=>q.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7,perimeter=p.reduce((sum,a,i)=>sum+dist(a,p[(i+1)%p.length]),0);
+   let expected;
+   if(id==='linked-joined-squares')expected=[dist(p[2],p[3]),M.polygonArea(p),perimeter];
+   else if(id==='linked-rhombus-diagonals'){assert(p.every((a,i)=>near(dist(a,p[(i+1)%4]),dist(p[0],p[1]))),'Rhombus has four equal sides');expected=[dist(p[0],p[1]),perimeter,M.polygonArea(p)]}
+   else{const side=dist(p[0],p[1]),radius=side/2;expected=[side,radius,Number((M.polygonArea(p)-3.14*radius**2).toFixed(2))]}
+   assert(ans.length===3&&ans.every((a,i)=>near(a,expected[i])),'Linked shape answers agree with independent diagram measurements: '+id);
+  }
+  if(['build-offset-trapezium','build-circle-chord-radius'].includes(id)){
+   const sol=M.labSolution(t),[A,B,C,D]=sol.points,d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
+   assert(near(d(A,B),240),'Given chord/base length');
+   if(id==='build-offset-trapezium'){
+     assert(near(d(C,D),40*t.rightLength)&&near(A[1]-D[1],40*t.length)&&near(D[0]-A[0],40*t.offset)&&near(C[1],D[1]),'Offset trapezium matches all givens');
+     assert(Math.abs(d(A,D)-d(B,C))>1e-6,'Trapezium is not isosceles');
+     assert(near(M.polygonArea([A,B,C,D]),(6+t.rightLength)*t.length*1600/2),'Trapezium area invariant');
+   }else{assert(near(d(A,C),40*t.length)&&near(d(B,C),40*t.length)&&near(sol.circles[0].r,40*t.length),'Circle passes through both chord endpoints');}
+   assert(M.labCheck(sol,t).correct&&M.labCheck(sol,t).precise,'Exact solution passes');
+   const reflected=JSON.parse(JSON.stringify(sol));reflected.points=reflected.points.map(([x,y])=>[x,2*A[1]-y]);assert(M.labCheck(reflected,t).precise,'Reflection accepted');
+   const rotated=JSON.parse(JSON.stringify(sol));rotated.points=rotated.points.map(([x,y])=>[x*Math.cos(.37)-y*Math.sin(.37),x*Math.sin(.37)+y*Math.cos(.37)]);assert(M.labCheck(rotated,t).precise,'Rotation accepted');
+   const missing=JSON.parse(JSON.stringify(sol));if(id==='build-offset-trapezium')missing.segments.pop();else missing.circles=[];assert(!M.labCheck(missing,t).correct,'Missing required object rejected');
+   const distorted=JSON.parse(JSON.stringify(sol));if(id==='build-offset-trapezium')distorted.points[2][1]+=.8;else distorted.circles[0].r+=.8;assert(M.labCheck(distorted,t).correct&&!M.labCheck(distorted,t).precise,'Approximation not exact');
+  }
   if(['build-rectangle-diagonal','build-parallelogram-diagonals'].includes(id)){
    const sol=M.labSolution(t),[A,B,C,D]=sol.points,d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7,mid=(a,b)=>a.map((v,i)=>(v+b[i])/2);
    const angle=(a,o,b)=>Math.acos(Math.max(-1,Math.min(1,((a[0]-o[0])*(b[0]-o[0])+(a[1]-o[1])*(b[1]-o[1]))/(d(a,o)*d(b,o)))))*180/Math.PI;
