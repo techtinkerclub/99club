@@ -29,6 +29,19 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(['build-rectangle-diagonal','build-parallelogram-diagonals'].includes(id)){
+   const sol=M.labSolution(t),[A,B,C,D]=sol.points,d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7,mid=(a,b)=>a.map((v,i)=>(v+b[i])/2);
+   const angle=(a,o,b)=>Math.acos(Math.max(-1,Math.min(1,((a[0]-o[0])*(b[0]-o[0])+(a[1]-o[1])*(b[1]-o[1]))/(d(a,o)*d(b,o)))))*180/Math.PI;
+   assert(near(d(A,B),240)&&near(d(C,D),40*t.length)&&near(d(mid(A,B),mid(C,D)),0),'Oblique diagonal dimensions and bisection: '+id);
+   assert(near(d(A,C),d(B,D))&&near(d(B,C),d(A,D)),'Opposite sides match');
+   if(id==='build-rectangle-diagonal'){assert(near(d(A,C),40*t.rightLength),'Specified side');for(const [a,o,b] of [[D,A,C],[A,C,B],[C,B,D],[B,D,A]])assert(near(angle(a,o,b),90),'Rectangle right angle')}
+   else {const a=angle(B,mid(A,B),C);assert(near(Math.min(a,180-a),t.angle),'Acute angle between diagonals')}
+   assert(M.labCheck(sol,t).correct&&M.labCheck(sol,t).precise,'Exact oblique construction accepted');
+   const reflected=JSON.parse(JSON.stringify(sol));reflected.points=reflected.points.map(([x,y])=>[x,2*A[1]-y]);assert(M.labCheck(reflected,t).precise,'Reflected construction accepted');
+   const rotated=JSON.parse(JSON.stringify(sol));rotated.points=rotated.points.map(([x,y])=>[x*Math.cos(.37)-y*Math.sin(.37),x*Math.sin(.37)+y*Math.cos(.37)]);assert(M.labCheck(rotated,t).precise,'Rotated construction accepted');
+   const missing=JSON.parse(JSON.stringify(sol));missing.segments.pop();assert(!M.labCheck(missing,t).correct,'Missing diagonal rejected');
+   const distorted=JSON.parse(JSON.stringify(sol));distorted.points[2][1]+=.8;assert(M.labCheck(distorted,t).correct&&!M.labCheck(distorted,t).precise,'Approximate is not precise');
+  }
   if(['build-square-diagonal','build-rhombus-diagonals','build-kite-diagonals'].includes(id)){
    const sol=M.labSolution(t),[A,B,C,D]=sol.points,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7,mid=C.map((v,i)=>(v+D[i])/2);
    assert(near(dist(A,B),240)&&near(dist(C,D),40*t.length),'Correct diagonal lengths: '+id);
