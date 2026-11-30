@@ -93,6 +93,22 @@ if(process.argv[2]==='prepare'){
    const geometryIds=new Set(geometryFamilies.map(f=>f.id));
    assert(geometryIds.size===G.angles.FAMILIES.length&&G.angles.FAMILIES.every(f=>geometryIds.has(f[0])),'Publication audit includes every registered geometry family');
    const geometryFinite=(svg,id,kind)=>{assert(svg&&svg.tagName.toLowerCase()==='svg',id+' '+kind+' missing SVG');const [x,y,w,h]=vb(svg);assert([x,y,w,h].every(Number.isFinite)&&w>0&&h>0,id+' '+kind+' invalid viewport');assert(!/\b(?:NaN|Infinity|undefined)\b/.test(svg.outerHTML),id+' '+kind+' invalid SVG content');return svg};
+   // Actual rendered glyph bounds, independent of the placement algorithm.
+   // Reproduce a steep segment with names at either end, as reported by the user.
+   const labelFixture=G.angles.constructionMethodGraphic({title:'Rotated segment',graphics:{viewBox:[0,0,320,300],initial:[{kind:'line',a:[100,35],b:[230,260],style:'given'},{kind:'point',at:[100,35],label:'A',style:'given'},{kind:'point',at:[230,260],label:'B',style:'given'}],frames:[]}},-1);
+   document.body.append(labelFixture);
+   try{
+     const labels=[...labelFixture.querySelectorAll('text[data-ag-label-anchor]')];
+     assert(labels.length===2,'Both endpoints have automatic label anchors');
+     for(const n of labels){
+       assert(n.getAttribute('data-ag-label-layout')==='clear','Diagonal fixture label could not be placed');
+       const b=n.getBBox(),box={p:[b.x+b.width/2,b.y+b.height/2],u:[1,0],v:[0,1],hw:b.width/2+1,hh:b.height/2+1};
+       assert(!G.angles.labelIntersectsLine(box,[100,35],[230,260]),'Rendered endpoint name intersects diagonal segment: '+n.textContent);
+     }
+   }finally{labelFixture.remove()}
+   // A diagnostic inventory, not a blanket claim that every crowded diagram
+   // has passed visual QA. Preserve unresolved placements in the audit result.
+   const labelStats=svg=>({anchored:svg.querySelectorAll('text[data-ag-label-anchor]').length,clear:svg.querySelectorAll('text[data-ag-label-layout="clear"]').length,unresolved:[...svg.querySelectorAll('text[data-ag-label-layout="unresolved"]')].map(n=>n.textContent),dimensionFallbacks:[...svg.querySelectorAll('text[data-ag-dimension-layout="fallback"]')].map(n=>n.textContent)});
    for(const family of geometryFamilies){
      const id=family.id,settings={...P.defaultSettings('angles'),mode:family.mode,level:'medium',enrichment:true};
      try{
@@ -131,7 +147,7 @@ if(process.argv[2]==='prepare'){
          assert(!P.renderItem(replaced,false).isEqualNode(pupil),'Replacement repeats identical pupil card');
        }
        if(!geometryDefault.some(f=>f.id===id))enrichmentItems.push(item);
-       geometryEvidence.push({id,stage:family.year,mode:family.mode,batch:fixed?'single; exhaustion verified':true,current:true,mixed:true,replacement:fixed?'exhaustion verified':true,pupil:true,teacher:true,annex:true});
+       geometryEvidence.push({id,stage:family.year,mode:family.mode,batch:fixed?'single; exhaustion verified':true,current:true,mixed:true,replacement:fixed?'exhaustion verified':true,pupil:true,teacher:true,annex:true,labels:{pupil:labelStats(pupil),teacher:labelStats(teacher),annex:labelStats(graphic)}});
      }catch(err){issues.push('angles/'+id+': '+err.message);geometryEvidence.push({id,error:err.message})}
    }
    for(let start=0;start<enrichmentItems.length;start+=12){
