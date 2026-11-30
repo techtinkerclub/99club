@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===6,'Geoboard supports all six publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===7,'Geoboard supports all seven publication families');
     const draft=P.createDocument();
     for(const {id} of G.types())draft.generate('geoboard',{gridSize:11,responseLines:2},1,id,()=>0.15);
     const items=draft.list(),build=items.find(item=>item.data.type==='build-area');
@@ -684,13 +684,22 @@ async function run(){
     assert(!pupil.querySelector('[data-ge-paper-shape]')&&teacher.querySelector('[data-ge-paper-shape]'),'Construction pupil grid is blank and teacher diagram is solved');
     assert(G.area(G.solution(build.data))===build.data.challenge.targetArea,'Teacher example has the target area');
     assert(P.answerNote(build).includes('only one example'),'Geoboard marking accepts other correct polygons');
+    const equal=items.find(item=>item.data.type==='equal-area-rectangle'),ref=equal.data.challenge.referencePts,answer=G.solution(equal.data),N=equal.data.diagram.gridSize;
+    assert(P.renderItem(equal,false).querySelector('[data-ge-reference]')&&!P.renderItem(equal,false).querySelector('[data-ge-paper-shape]'),'Equivalent area pupil card shows only fixed reference');
+    assert(P.answerGraphic(equal).querySelector('[data-ge-reference]')&&P.answerGraphic(equal).querySelector('[data-ge-paper-shape]'),'Teacher key shows reference and example rectangle');
+    assert(G.equalRectangle(answer,equal.data.challenge,N)&&G.area(ref)===G.area(answer),'Model answer matches reference area');
+    const rect=(x,y,w,h)=>[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}],fixture={targetArea:15,referencePts:[{x:2,y:7},{x:7,y:7},{x:8,y:10},{x:3,y:10}]};
+    assert(G.equalRectangle(rect(0,0,5,3),fixture,11)&&G.equalRectangle(rect(4,0,3,5),fixture,11),'Multiple dimensions, locations and orientations are accepted');
+    assert(!G.equalRectangle(rect(0,0,4,3),fixture,11)&&!G.equalRectangle([{x:0,y:0},{x:5,y:0},{x:6,y:3},{x:1,y:3}],fixture,11),'Wrong area and equal-area non-rectangle rejected');
+    assert(!G.equalRectangle(rect(0,6,5,3),fixture,11)&&!G.equalRectangle([answer[0],answer[2],answer[1],answer[3]],equal.data.challenge,N),'Overlapping region and crossing order rejected');
     assert(P.pages(items,{teacher:true}).some(page=>page.getAttribute('data-worksheet-answer')==='annex'),'Geoboard worksheet includes graphical teacher annex');
     const captured=P.createDocument();captured.addCurrent('geoboard',{diagram:{gridSize:11,pts:G.solution(build.data)},challenge:{...build.data.challenge,revealed:true}});
     assert(P.signature(captured.list()[0])===P.signature(build),'Captured construction task remains blank after reveal');
     for(const gridSize of [5,7,9,11,13])for(const {id} of G.types())for(let i=0;i<20;i++){
       let seed=i+10;const rng=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
       const d=G.generate(id,{gridSize},rng),pts=G.solution(d);
-      assert(pts.every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>=0&&v.y>=0&&v.x<gridSize&&v.y<gridSize),'Generated geometry fits chosen pins');
+      assert(pts.every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>=0&&v.y>=0&&v.x<d.diagram.gridSize&&v.y<d.diagram.gridSize),'Generated geometry fits actual pins');
+      if(id==='equal-area-rectangle')assert(G.equalRectangle(pts,d.challenge,d.diagram.gridSize)&&G.area(d.challenge.referencePts)===d.challenge.targetArea,'Every shaded reference has a valid equal-area rectangle');
       if(id==='build-area')assert(G.area(pts)===d.challenge.targetArea,'Every target area has a valid example');
       if(id==='find-length')assert(parseFloat(d.challenge.answer)===G.length(pts),'Segment length is exact');
       if(id==='find-area')assert(parseFloat(d.challenge.answer)===G.area(pts),'Area is exact');
