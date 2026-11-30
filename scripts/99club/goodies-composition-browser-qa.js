@@ -1104,6 +1104,29 @@ async function run(){
     const marks=[...graphic.querySelectorAll('[data-ag-angle-mark]')],labels=[...graphic.querySelectorAll('[data-ag-angle-label]')];
     assert(marks.length===2&&marks[0].getAttribute('data-ag-radius')!==marks[1].getAttribute('data-ag-radius'),'Adjacent angle arcs have distinct radii');
     assert(labels.length===2&&labels.every(n=>+n.getAttribute('font-size')===29),'Print geometry labels retain a consistent readable size');
+    // Use the emitted print font, not the smaller live label size, when
+    // checking clearance. Exercise narrow, reflex and rotated openings.
+    {
+      const checkPrintedAngles=(svg,type)=>{
+        const [x,y,w,h]=svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+        for(const n of svg.querySelectorAll('[data-ag-angle-label][data-ag-angle-origin]')){
+          const o=n.dataset.agAngleOrigin.split(' ').map(Number),start=Number(n.dataset.agAngleStart),sweep=Number(n.dataset.agAngleSweep),size=Number(n.getAttribute('font-size'));
+          const box=M.labelBox([Number(n.getAttribute('x')),Number(n.getAttribute('y'))],0,n.textContent,size);
+          assert(size>=29,'Printed angle retains readable size: '+type);
+          for(const direction of [start,start+sweep])assert(!M.labelIntersectsLine(box,o,M.polar(...o,3000,direction)),'Printed angle label does not cross its arms: '+type+' '+n.textContent);
+          assert(M.labelCorners(box).every(p=>p[0]>=x&&p[0]<=x+w&&p[1]>=y&&p[1]<=y+h),'Printed angle label lies within diagram: '+type);
+        }
+      };
+      checkPrintedAngles(graphic,'straight');
+      let seed=83013;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+      for(const type of ['straight','point','opposite','triangle','linked-isosceles','linked-parallelogram-angles','reflex']){
+        for(let i=0;i<12;i++){
+          const task=M.generate({type,enrichment:true,level:'hard'},rng),paper=G.publishing.createDocument();
+          paper.addCurrent(id,{task});
+          checkPrintedAngles(G.publishing.answerGraphic(paper.list()[0]),type);
+        }
+      }
+    }
 
     
     doc.querySelector('[data-ag-workflow="challenge"]').click();await tick();
