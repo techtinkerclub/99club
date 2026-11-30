@@ -4933,10 +4933,11 @@ G.anglesTool=function(){
     // must never discard entered answers, written working or drawn objects.
     const tabs=document.createElement('nav');tabs.dataset.agLinkedWorkTabs='1';tabs.className='gd-row';tabs.setAttribute('aria-label','Question and working');tabs.style.cssText='justify-content:center;flex-wrap:wrap;gap:8px;margin:6px 0';
     const panel=document.createElement('div');panel.dataset.agLinkedWorkPanel='1';
-    const buttons=['diagram','working'].map((key,i)=>{const b=document.createElement('button');b.type='button';b.className='gd-btn';b.dataset.agLinkedView=key;b.textContent=i?'Working space':'Question diagram';b.onclick=()=>show(key);tabs.append(b);return b});
-    const show=key=>{
+    const buttons=['diagram','working'].map((key,i)=>{const b=document.createElement('button');b.type='button';b.className='gd-btn';b.dataset.agLinkedView=key;b.textContent=i?'Working space':'Question diagram';b.onclick=()=>show(key,true);tabs.append(b);return b});
+    const show=(key,persist=false)=>{
       if(key==='working'&&task.revealed)key='diagram';
-      task.workingView=key;
+      // Rendering/restoring a question is read-only; only a pupil tab choice changes saved state.
+      if(persist&&!task.revealed)task.workingView=key;
       buttons.forEach(b=>{const selected=b.dataset.agLinkedView===key;b.setAttribute('aria-pressed',String(selected));b.classList.toggle('gd-btn--primary',selected);b.disabled=task.revealed&&b.dataset.agLinkedView==='working'});
       panel.replaceChildren();box.style.maxWidth=key==='working'?'none':'920px';
       box.toggleAttribute('data-ag-fit-diagram',key==='diagram');
