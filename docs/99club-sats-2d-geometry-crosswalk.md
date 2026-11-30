@@ -152,4 +152,7 @@ Initial totals: 42 partial, 14 direct candidate, 32 gap candidate, 5 cross-widge
 - `construct-triangle-property` → `geoboard:build-triangle-property`: right, acute, obtuse, isosceles and scalene alternatives, exact integer-grid predicates.
 - `construct-quadrilateral-property` → `geoboard:build-quad-three-acute`: four genuine vertices and exactly three acute angles; alternative shapes accepted.
 
-These are authored grid variants; source diagram and mark scheme checks and classroom acceptance remain pending.
+- `complete-kite` → `geoboard:complete-kite`: fixed adjacent sides; require a convex quadrilateral with two different pairs of equal adjacent lengths, preserve both given edges and accept alternate completions.
+- `complete-area-parallelogram` → `geoboard:complete-area-parallelogram`: fixed base, exact area and coincident diagonal midpoints; accept both rectangles and slanted parallelograms when they satisfy the prompt.
+
+These are authored grid variants; source diagram and mark scheme checks and classroom acceptance remain pending. The new variants explicitly ask pupils to join all four corners including the given pegs, and show the fixed edges separately from pupil geometry on screen and in print. The convex non-rhombus kite restriction is an authored question condition, not a claim about the original mark scheme.
