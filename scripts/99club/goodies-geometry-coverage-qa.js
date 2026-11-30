@@ -29,6 +29,31 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(['linked-cyclic-angles','linked-intersecting-chords','linked-regular-polygon-reverse'].includes(id)){
+   const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(q=>q.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
+   const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
+   let expected;
+   if(id==='linked-cyclic-angles'){
+     const [A,B,C,D]=p;
+     assert(p.every(q=>near(dist(q,m.centre),m.radius)),'Cyclic quadrilateral vertices lie on circle');
+     assert(near(angle(B,A,C),t.arcBC/2)&&near(angle(B,C,A),t.arcAB/2)&&near(angle(C,A,D),t.arcCD/2),'All given angles match the figure');
+     expected=[angle(A,B,C),angle(A,D,C),angle(A,C,D)];
+     assert(near(expected[0]+expected[1],180),'Opposite cyclic angles supplement each other');
+   }else if(id==='linked-intersecting-chords'){
+     const [A,B,C,D]=p,P=m.crossing;
+     assert(p.every(q=>near(dist(q,m.centre),m.radius))&&dist(P,m.centre)<m.radius,'All chord endpoints on same circle with interior crossing');
+     assert(near(dist(A,P)+dist(P,B),dist(A,B))&&near(dist(C,P)+dist(P,D),dist(C,D)),'P lies inside both chord segments');
+     assert(near(dist(A,P),t.ap)&&near(dist(P,B),t.pb)&&near(dist(C,P),t.cp),'All given lengths match actual chords');
+     assert(near(dist(A,P)*dist(P,B),dist(C,P)*dist(P,D)),'Intersecting chord products agree');
+     expected=[dist(P,D),dist(C,D),dist(A,B)-dist(C,D)];
+     assert(expected[2]>0,'AB longer than CD as stated');
+   }else{
+     const [A,O,B,C]=p,exterior=angle(B,O,C),interior=angle(A,O,B),sides=360/exterior;
+     assert(near(interior+exterior,180)&&near(sides,t.n),'Shown corner implies the intended regular polygon');
+     expected=[exterior,sides,interior*sides];
+   }
+   assert(ans.length===3&&ans.every((v,i)=>near(v,expected[i])),'Linked geometry matches independent figure measurements: '+id);
+  }
   if(['linked-annulus','linked-similar-rectangles'].includes(id)){
    const m=M.linkedGeometry(t),ans=t.parts.map(p=>p.answer),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
    let expected;
