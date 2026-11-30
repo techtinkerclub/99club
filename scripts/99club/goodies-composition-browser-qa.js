@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===12,'Geoboard supports all twelve publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===16,'Geoboard supports all sixteen publication families');
     const draft=P.createDocument();
     for(const {id} of G.types())draft.generate('geoboard',{gridSize:11,responseLines:2},1,id,()=>0.15);
     const items=draft.list(),build=items.find(item=>item.data.type==='build-area');
@@ -687,10 +687,15 @@ async function run(){
     assert(bothPaper.querySelectorAll('[data-worksheet-response-field]').length===2,'Printed perimeter and area task has two separate boxes');
     assert([...bothPaper.querySelectorAll('text')].some(t=>t.textContent==='Perimeter')&&[...bothPaper.querySelectorAll('text')].some(t=>t.textContent==='Area'),'Printed answer boxes are individually labelled');
     assert(P.answerNote(build).includes('only one example'),'Geoboard marking accepts other correct polygons');
-    for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram']){
+    for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares']){
       const item=items.find(x=>x.data.type===type);
       assert(!P.renderItem(item,false).querySelector('[data-ge-paper-shape]')&&P.answerGraphic(item).querySelector('[data-ge-paper-shape]'),'Open construction prints a blank grid and a solved example: '+type);
       assert(P.answerNote(item).includes('only one example'),'Teacher guidance accepts alternative drawings: '+type);
+      if(type.startsWith('cut-')){
+        assert(P.renderItem(item,false).querySelector('[data-ge-reference]')?.localName==='polygon','Pupil receives fixed outline: '+type);
+        assert(P.answerGraphic(item).querySelector('[data-ge-paper-shape]')?.localName==='polyline','Teacher receives one cut: '+type);
+        assert(P.answerGraphic(item).querySelector('[data-ge-paper-metrics]')?.textContent.startsWith('Areas:'),'Teacher key states both resulting areas: '+type);
+      }
       if(type.startsWith('complete-')){
         const pupilGuide=P.renderItem(item,false).querySelector('[data-ge-reference]');
         assert(pupilGuide&&pupilGuide.localName==='polyline'&&pupilGuide.getAttribute('fill')==='none','Given edges printed as open, unshaded lines: '+type);
@@ -701,6 +706,15 @@ async function run(){
     assert(P.answerGraphic(equal).querySelector('[data-ge-reference]')&&P.answerGraphic(equal).querySelector('[data-ge-paper-shape]'),'Teacher key shows reference and example rectangle');
     assert(G.equalRectangle(answer,equal.data.challenge,N)&&G.area(ref)===G.area(answer),'Model answer matches reference area');
     const rect=(x,y,w,h)=>[{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}],dual={type:'build-area-perimeter',targetArea:6,targetPerimeter:10},quad={type:'build-quad-three-acute'},triangle={type:'build-triangle-property',property:'right-angled'};
+    const cut=(ax,ay,bx,by)=>[{x:ax,y:ay},{x:bx,y:by}],sq={type:'cut-square-halves',referencePts:rect(0,0,4,4)};
+    assert(G.openCheck(cut(0,0,4,4),sq,7)&&G.openCheck(cut(1,0,3,4),sq,7)&&G.openCheck(cut(0,2,4,2),sq,7),'Diagonal, oblique and horizontal equal-area cuts accepted');
+    assert(!G.openCheck(cut(0,0,4,0),sq,7)&&!G.openCheck(cut(0,0,3,3),sq,7)&&!G.openCheck(cut(0,1,4,1),sq,7)&&!G.openCheck(cut(0,0,5,5),sq,7),'Boundary-only, interior endpoint, unequal area and outside cut rejected');
+    const tr={type:'cut-triangle-halves',referencePts:[{x:0,y:0},{x:4,y:0},{x:0,y:4}]};
+    assert(G.openCheck(cut(0,4,2,0),tr,7)&&G.openCheck(cut(4,0,0,2),tr,7)&&G.openCheck(cut(0,0,2,2),tr,7),'All three lattice medians accepted');
+    assert(!G.openCheck(cut(0,4,1,0),tr,7)&&!G.openCheck(cut(2,0,0,2),tr,7),'Nonmedian and corner-trimming cut rejected');
+    const rt={type:'cut-rectangle-triangles',referencePts:rect(0,0,4,2)},rs={...rt,type:'cut-rectangle-squares'};
+    assert(G.openCheck(cut(0,0,4,2),rt,7)&&G.openCheck(cut(4,0,0,2),rt,7)&&!G.openCheck(cut(2,0,2,2),rt,7),'Both diagonals but not bisector accepted for two triangles');
+    assert(G.openCheck(cut(2,0,2,2),rs,7)&&!G.openCheck(cut(0,0,4,2),rs,7)&&!G.openCheck(cut(1,0,1,2),rs,7),'Two squares required, not triangles or unequal rectangles');
     const k=[{x:1,y:3},{x:3,y:5},{x:5,y:3}],kite={type:'complete-kite',referencePts:k};
     assert(G.openCheck([...k,{x:3,y:2}],kite,7)&&G.openCheck([...k,{x:3,y:0}],kite,7),'Two distinct convex kites on fixed sides accepted');
     assert(!G.openCheck([...k,{x:3,y:1}],kite,7)&&!G.openCheck([...k,{x:4,y:2}],kite,7),'Rhombus and non-kite rejected');
@@ -726,13 +740,13 @@ async function run(){
       assert(pts.every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>=0&&v.y>=0&&v.x<d.diagram.gridSize&&v.y<d.diagram.gridSize),'Generated geometry fits actual pins');
       if(id==='equal-area-rectangle')assert(G.equalRectangle(pts,d.challenge,d.diagram.gridSize)&&G.area(d.challenge.referencePts)===d.challenge.targetArea,'Every shaded reference has a valid equal-area rectangle');
       if(id==='build-area')assert(G.area(pts)===d.challenge.targetArea,'Every target area has a valid example');
-      if(['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram'].includes(id)){
+      if(['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares'].includes(id)){
         assert(G.openCheck(pts,d.challenge,d.diagram.gridSize),'Every open construction has valid example: '+id);
         assert(G.openCheck(pts.slice().reverse(),d.challenge,d.diagram.gridSize),'Reversed vertex order accepted: '+id);
         const mirror=pts.map(p=>({x:d.diagram.gridSize-1-p.x,y:p.y}));
         const reflected=d.challenge.referencePts?{...d.challenge,referencePts:d.challenge.referencePts.map(p=>({x:d.diagram.gridSize-1-p.x,y:p.y}))}:d.challenge;
         assert(G.openCheck(mirror,reflected,d.diagram.gridSize),'Reflected solution with reflected given edges accepted: '+id);
-        assert(!G.openCheck(pts.slice(0,2),d.challenge,d.diagram.gridSize),'Incomplete polygon rejected: '+id);
+        assert(!G.openCheck(pts.slice(0,id.startsWith('cut-')?1:2),d.challenge,d.diagram.gridSize),'Incomplete drawing rejected: '+id);
       }
       if(id==='find-length')assert(parseFloat(d.challenge.answer)===G.length(pts),'Segment length is exact');
       if(id==='find-area')assert(parseFloat(d.challenge.answer)===G.area(pts),'Area is exact');
@@ -5039,14 +5053,25 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Actual pupil drawing passes equal-area rectangle assessment');
   const completed=geoState.capture('geoboard');geoState.restore('geoboard',completed);await tick();
   assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(completed.model.diagram.pts)&&geoDoc.querySelector('[data-ge-reference]').getAttribute('points')===ref,'Restore preserves reference and answer independently');
-  for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram']){
+  for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares']){
     geoDoc.querySelector('[data-ge-challenge-cat="construct"]').click();
     geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
     geoDoc.getElementById('ge-generate').click();await tick();
     const model=geoState.capture('geoboard').model,solution=model.challenge.solutionPts;
     assert(!model.diagram.pts.length&&geoDoc.querySelector('[data-gd-pupil-check]').disabled,'Open drawing starts blank: '+type);
     if(type.startsWith('complete-'))assert(geoDoc.querySelector('[data-ge-reference]')?.localName==='polyline','Live given sides remain visible: '+type);
+    if(type.startsWith('cut-'))assert(geoDoc.querySelector('[data-ge-reference]')?.localName==='polygon','Live fixed shape remains visible: '+type);
     for(const p of solution)geoDoc.querySelector('[data-gp="'+p.x+','+p.y+'"]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
+    if(type.startsWith('cut-')){
+      assert(geoState.capture('geoboard').model.diagram.pts.length===2,'Cut has two endpoints: '+type);
+      const other={x:(solution[1].x+1)%model.diagram.gridSize,y:solution[1].y};
+      if(other.x!==solution[0].x||other.y!==solution[0].y){
+        geoDoc.querySelector('[data-gp="'+other.x+','+other.y+'"]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
+        assert(geoState.capture('geoboard').model.diagram.pts.length===2,'Third tap replaces second endpoint instead of creating polygon');
+        geoDoc.querySelector('[data-ge-undo-stage]').click();
+        assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(solution),'Undo restores cut');
+      }
+    }
     geoDoc.querySelector('[data-gd-pupil-check]').click();
     assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Actual peg drawing accepted: '+type);
     const saved=geoState.capture('geoboard');geoState.restore('geoboard',saved);await tick();
