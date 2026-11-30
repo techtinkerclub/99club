@@ -443,7 +443,8 @@ function challengeGroups(s={}){
   ['ks3-tangents','Enrichment · Circle constructions',t=>['build-semicircle','build-tangent','build-external-tangents','build-find-circle-centre','build-common-external-tangents','build-common-internal-tangents'].includes(t.id),true],
   ['ks3-loci','Enrichment · Loci',t=>['build-two-distance-locus','build-equidistant-locus'].includes(t.id),true],
   ['ks3-circles','Enrichment · Circle calculations',t=>t.mode==='circle',true],
-  ['ks3','Enrichment · Shape & angle reasoning',t=>t.mode!=='construct'&&t.mode!=='circle'&&!['triangle-centroid-ratio','triangle-centre','euler-ratio'].includes(t.id),true]
+  ['ks3-linked','Enrichment · Multi-step geometry',t=>t.id.startsWith('linked-'),true],
+  ['ks3','Enrichment · Shape & angle reasoning',t=>t.mode!=='construct'&&t.mode!=='circle'&&!t.id.startsWith('linked-')&&!['triangle-centroid-ratio','triangle-centre','euler-ratio'].includes(t.id),true]
  ];
  return defs.map(([id,label,test,enrichment=false])=>({id,label,ids:catalogue.filter(t=>(enrichment?t.year===7:t.year!==7)&&test(t)).map(t=>t.id)})).filter(g=>g.ids.length);
 }
