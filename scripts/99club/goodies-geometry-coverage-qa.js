@@ -29,6 +29,37 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(["linked-triangle-in-rectangle","linked-segment-ratio","linked-strip-length","linked-arc-fraction-length","linked-rectangle-square-difference","linked-equal-perimeter-shapes","linked-nested-perimeter"].includes(id)){
+    const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(x=>x.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
+    const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
+    const perimeter=q=>q.reduce((s,v,i)=>s+dist(v,q[(i+1)%q.length]),0);
+    let expected;
+    if(id==='linked-triangle-in-rectangle'){
+      const [A,B,C,D,E]=p;assert(E[0]>D[0]&&E[0]<C[0]&&E[1]===D[1]&&near(angle(B,A,E),t.angle)&&near(angle(A,B,E),t.rightAngle),'Triangle inside exact rectangle with given angles');
+      expected=[angle(D,A,E),angle(A,E,B),angle(E,B,C)];
+    }else if(id==='linked-segment-ratio'){
+      const a=dist(p[0],p[1]),b=dist(p[1],p[2]);assert(near(a/b,t.width/t.height)&&near(a+b,dist(p[0],p[2])),'Collinear ratio');
+      expected=[a,b];
+    }else if(id==='linked-strip-length'){
+      const total=dist(p[0],p[1]),original=dist(p[5],p[4]);assert(near(original,t.n*t.length)&&near(total-original,t.offset*t.length),'Strip extension length');
+      expected=[original/t.n,total];
+    }else if(id==='linked-arc-fraction-length'){
+      assert(t.n>t.part&&t.part>0&&t.length%t.n===0,'Exact circumference fraction');
+      const a=t.length*t.part/t.n;expected=[a,t.length-a];
+    }else if(id==='linked-rectangle-square-difference'){
+      const a=p.slice(0,4),b=p.slice(4),w=dist(a[0],a[1]),W=dist(b[0],b[1]),H=dist(b[1],b[2]);
+      assert(near(W-w,t.offset)&&near(w-H,t.length),'Rectangle relative dimensions');
+      expected=[W,H,Math.abs(M.polygonArea(a)-M.polygonArea(b))];
+    }else if(id==='linked-equal-perimeter-shapes'){
+      const a=p.slice(0,3),b=p.slice(3);assert(a.every((q,i)=>near(dist(q,a[(i+1)%3]),t.length))&&near(perimeter(a),perimeter(b)),'Equilateral triangle and square equal perimeters');
+      expected=[perimeter(a),dist(b[0],b[1]),M.polygonArea(b)];
+    }else{
+      const w=dist(p[0],p[1]),W=dist(m.inner[0],m.inner[1]),H=dist(m.inner[1],m.inner[2]);
+      assert(near(w,W)&&near(H,W/2)&&near(perimeter(m.inner),3*w),'Inscribed rectangle spans square and is half height');
+      expected=[w,perimeter(p)];
+    }
+    assert(ans.length===expected.length&&ans.every((x,i)=>near(x,expected[i])),'Independent figure verifies answers: '+id);
+  }
   if(["linked-straight-right","linked-vertical-quadrilateral","linked-linear-gaps","linked-cut-square","linked-nested-squares","linked-square-arrangement","linked-isosceles-two-cases"].includes(id)){
     const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(x=>x.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
     const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};

@@ -498,7 +498,7 @@ const FAMILIES=[
  ['line-orientation','Horizontal or vertical','lines',3],['line-pair','Parallel or perpendicular','lines',3],
  ['straight','Missing angle on a straight line','facts',5],['point','Missing angle around a point','facts',5],['opposite','Vertically opposite angles','facts',6],
  ['rectangle','Angles in rectangles','polygon',5],['rectangle-length','Missing length in a rectangle','polygon',5],['isosceles-angle','Missing base angle in an isosceles triangle','polygon',6],['diagonal-equal','Equal diagonals in quadrilaterals','polygon',5],['diagonal-bisect','Diagonals that bisect each other','polygon',6],['diagonal-perpendicular','Perpendicular diagonals','polygon',6],['side-count','Count sides of a polygon','polygon',2],['parallel-count','Count pairs of parallel sides','polygon',3],['shape-family','Recognise inclusive shape families','polygon',5],['quad-reasoning','Quadrilateral reasoning: always, sometimes or never','polygon',6],['geometry-reasoning','Geometry reasoning: always, sometimes or never','polygon',6],['circle-part','Name a circle part','circle',6],['circle-diameter','Find diameter from radius','circle',6],['circle-radius','Find radius from diameter','circle',6],['triangle-type','Classify a triangle by sides','polygon',4],['triangle-angle-type','Classify a triangle by angles','polygon',4],['triangle-centroid-ratio','Divide a median at the centroid','polygon',7],['triangle-centre','Identify a triangle centre','polygon',7],['euler-ratio','Find a distance on the Euler line','polygon',7],['quad-type','Classify a quadrilateral','polygon',4],['regularity','Regular or irregular polygon','polygon',5],
- ['triangle','Missing angle in a triangle','polygon',6],['linked-isosceles','Linked triangle angles','polygon',6],['linked-axes-complement','Angles at perpendicular axes','polygon',6],['linked-right-isosceles-exterior','Isosceles triangle: base and exterior angles','polygon',6],['linked-shaded-triangle-hole','Shaded area: rectangle minus triangle','polygon',6],['linked-rhombus-packing','Four identical parallelograms and a rhombus','polygon',6],['linked-rectangle-diagonal-angles','Rectangle diagonal: three linked angles','polygon',6],['linked-right-triangle-exterior','Right triangle: interior and exterior angles','polygon',6],['linked-circle-fraction-angle','Circle fraction: angles in degrees','polygon',5],['linked-tiled-rectangle','Tiled rectangle: dimensions, area and perimeter','polygon',6],['linked-packed-circles','Packed circles: missing diameter','polygon',6],['linked-isosceles-perimeter-ratio','Isosceles triangle: sides from perimeter and ratio','polygon',6],['linked-straight-right','Straight line with a right angle','polygon',5],['linked-vertical-quadrilateral','Vertically opposite angles and quadrilateral sum','polygon',6],['linked-linear-gaps','Equal gaps between objects','polygon',6],['linked-cut-square','Cut a square in half: new perimeter','polygon',5],['linked-nested-squares','Nested squares: shaded area','polygon',6],['linked-square-arrangement','Squares in a row: missing side and length','polygon',6],['linked-isosceles-two-cases','Isosceles perimeter: two possible triangles','polygon',6],['linked-l-area','Compound shape: missing length, area and perimeter','polygon',6],['linked-right-triangle','Right triangle: length, perimeter and area','polygon',7],['linked-rectangle-perimeter','Rectangle: missing length, area and half-area','polygon',6],['linked-frame-area','Rectangular frame: inner dimensions and shaded area','polygon',6],['linked-trapezium-area','Trapezium: reverse area, perimeter and triangle area','polygon',7],['linked-parallelogram-angles','Parallelogram: linked angles across a diagonal','polygon',7],['linked-joined-squares','Joined squares: missing side, area and perimeter','polygon',6],['linked-rhombus-diagonals','Rhombus: side, perimeter and area from diagonals','polygon',7],['linked-square-circle','Inscribed circle: side, radius and shaded area','polygon',7],['linked-annulus','Circular ring: radii, area and boundary length','polygon',7],['linked-similar-rectangles','Similar rectangles: scale factor, length and area','polygon',7],['linked-cyclic-angles','Cyclic quadrilateral: three linked angles','polygon',7],['linked-intersecting-chords','Intersecting chords: missing length and chord comparison','polygon',7],['linked-regular-polygon-reverse','Regular polygon: exterior angle, sides and angle sum','polygon',7],['quadrilateral','Missing angle in a quadrilateral','polygon',6],['regular','Interior angle of a regular polygon','polygon',6],
+ ['triangle','Missing angle in a triangle','polygon',6],['linked-isosceles','Linked triangle angles','polygon',6],['linked-axes-complement','Angles at perpendicular axes','polygon',6],['linked-right-isosceles-exterior','Isosceles triangle: base and exterior angles','polygon',6],['linked-shaded-triangle-hole','Shaded area: rectangle minus triangle','polygon',6],['linked-rhombus-packing','Four identical parallelograms and a rhombus','polygon',6],['linked-rectangle-diagonal-angles','Rectangle diagonal: three linked angles','polygon',6],['linked-right-triangle-exterior','Right triangle: interior and exterior angles','polygon',6],['linked-circle-fraction-angle','Circle fraction: angles in degrees','polygon',5],['linked-tiled-rectangle','Tiled rectangle: dimensions, area and perimeter','polygon',6],['linked-packed-circles','Packed circles: missing diameter','polygon',6],['linked-isosceles-perimeter-ratio','Isosceles triangle: sides from perimeter and ratio','polygon',6],['linked-straight-right','Straight line with a right angle','polygon',5],['linked-vertical-quadrilateral','Vertically opposite angles and quadrilateral sum','polygon',6],['linked-linear-gaps','Equal gaps between objects','polygon',6],['linked-cut-square','Cut a square in half: new perimeter','polygon',5],['linked-nested-squares','Nested squares: shaded area','polygon',6],['linked-square-arrangement','Squares in a row: missing side and length','polygon',6],['linked-isosceles-two-cases','Isosceles perimeter: two possible triangles','polygon',6],['linked-triangle-in-rectangle','Triangle inside a rectangle: missing angles','polygon',6],['linked-segment-ratio','Divide a line in a given ratio','polygon',6],['linked-strip-length','Joined strips: repeated lengths','polygon',6],['linked-arc-fraction-length','Arc length from a given circumference','polygon',6],['linked-rectangle-square-difference','Rectangle and square: difference of areas','polygon',6],['linked-equal-perimeter-shapes','Equal perimeter: triangle and square','polygon',6],['linked-nested-perimeter','Inscribed rectangle: enclosing square perimeter','polygon',6],['linked-l-area','Compound shape: missing length, area and perimeter','polygon',6],['linked-right-triangle','Right triangle: length, perimeter and area','polygon',7],['linked-rectangle-perimeter','Rectangle: missing length, area and half-area','polygon',6],['linked-frame-area','Rectangular frame: inner dimensions and shaded area','polygon',6],['linked-trapezium-area','Trapezium: reverse area, perimeter and triangle area','polygon',7],['linked-parallelogram-angles','Parallelogram: linked angles across a diagonal','polygon',7],['linked-joined-squares','Joined squares: missing side, area and perimeter','polygon',6],['linked-rhombus-diagonals','Rhombus: side, perimeter and area from diagonals','polygon',7],['linked-square-circle','Inscribed circle: side, radius and shaded area','polygon',7],['linked-annulus','Circular ring: radii, area and boundary length','polygon',7],['linked-similar-rectangles','Similar rectangles: scale factor, length and area','polygon',7],['linked-cyclic-angles','Cyclic quadrilateral: three linked angles','polygon',7],['linked-intersecting-chords','Intersecting chords: missing length and chord comparison','polygon',7],['linked-regular-polygon-reverse','Regular polygon: exterior angle, sides and angle sum','polygon',7],['quadrilateral','Missing angle in a quadrilateral','polygon',6],['regular','Interior angle of a regular polygon','polygon',6],
  ['shape-build','Construct a triangle from dimensions and an angle','construct',6],['build-sss','Construct a triangle from three sides','construct',6],['build-equilateral','Construct an equilateral triangle','construct',5],['build-right','Construct a right-angled triangle','construct',5],['build-rectangle','Construct a rectangle','construct',5],['build-square','Construct a square','construct',4],['build-midpoint','Locate the midpoint of a segment','construct',4],['build-perpendicular','Construct a perpendicular segment','construct',5],['build-circle','Construct a circle of given radius','construct',6],['build-asa','Construct a triangle from two angles and a side','construct',6],['build-bisector','Construct a perpendicular bisector','construct',7],['build-rhombus','Construct a rhombus from a side and angle','construct',7],['build-square-diagonal','Construct a square from its diagonal','construct',6],['build-rhombus-diagonals','Construct a rhombus from its diagonals','construct',7],['build-kite-diagonals','Construct a kite from its diagonals','construct',7],['build-rectangle-diagonal','Construct a rectangle from a diagonal and side','construct',7],['build-parallelogram-diagonals','Construct a parallelogram from its diagonals and angle','construct',7],['build-thirds','Divide a segment into three equal parts','construct',7],['build-parallelogram','Construct a parallelogram from two sides and an angle','construct',7],['build-hypotenuse','Construct a right triangle from hypotenuse and leg','construct',7],['build-semicircle','Construct a right angle on a circle','construct',7],['build-angle-bisector','Construct an angle bisector','construct',7],['build-golden-section','Divide a segment in the golden ratio','construct',7],['build-tangent','Construct a tangent to a circle','construct',7],['build-inscribed-square','Inscribe a square in a circle','construct',7],['build-inscribed-hexagon','Inscribe a regular hexagon in a circle','construct',7],['build-inscribed-octagon','Inscribe a regular octagon in a circle','construct',7],['build-centroid','Construct the centroid of a triangle','construct',7],['build-circumcircle','Construct a triangle circumcircle','construct',7],['build-incircle','Construct a triangle incircle','construct',7],['build-orthocentre','Construct the orthocentre of a triangle','construct',7],['build-external-tangents','Construct two tangents from an external point','construct',7],['build-inscribed-pentagon','Inscribe a regular pentagon in a circle','construct',7],['build-find-circle-centre','Find the centre of a given circle','construct',7],['build-two-distance-locus','Locate both points at a fixed distance from A and B','construct',7],['build-equidistant-locus','Locate both points on a perpendicular bisector and circle','construct',7],['build-perpendicular-from-point','Construct a perpendicular from an external point','construct',7],['build-parallel-through-point','Construct a parallel through an external point','construct',7],['build-isosceles-trapezium','Construct an isosceles trapezium','construct',7],['build-offset-trapezium','Construct a trapezium from bases, height and offset','construct',7],['build-circle-chord-radius','Construct a circle through two points with a given radius','construct',7],['build-copy-angle','Copy a given angle with compass and ruler','construct',7],['build-common-external-tangents','Construct both common external tangents','construct',7],['build-common-internal-tangents','Construct both common internal tangents','construct',7],
  ['exterior','Exterior angle of a regular polygon','polygon',7],['circle-circumference','Find circumference using π','circle',7],['circle-area','Find circle area using π','circle',7],['circle-chord-half','Find half a bisected chord','circle',7],['circle-chord-distance','Find the perpendicular distance to a chord','circle',7],['circle-arc-length','Calculate arc length','circle',7],['circle-sector-area','Calculate sector area','circle',7],['circle-segment-area','Calculate a circular segment area','circle',7],['circle-tangent-angle','Find an angle in a radius–tangent triangle','circle',7],['parallel','Corresponding and alternate angles','facts',7],['co-interior','Co-interior angles','facts',7],['similar-side','Missing length in similar triangles','polygon',7],['triangle-comparison','Congruent, similar or neither','polygon',7],['triangle-criterion','Is the triangle uniquely determined?','polygon',7],['triangle-inequality','Can these sides form a triangle?','polygon',7],['pythagoras','Find a missing right-triangle side','polygon',7],['area-same-base','Triangles with the same base and height','polygon',6],['area-same-perimeter','Find area with a fixed perimeter','polygon',6],['perimeter-same-area','Find perimeter with a fixed area','polygon',6],['polygon-sum','Interior angle sum of a polygon','polygon',7],['polygon-missing','Missing angle in an irregular polygon','polygon',7],['polygon-turn-missing','Missing signed exterior turn','polygon',7],['polygon-diagonal-count','Count all diagonals of a polygon','polygon',7]
 ];
@@ -589,6 +589,13 @@ function generate(s={},rng=Math.random){
    else if(type==='linked-nested-squares'){const length=rand(rng,2,6),factor=rand(rng,2,4);extra={length,factor,width:length*factor}}
    else if(type==='linked-square-arrangement'){const length=rand(rng,2,7),width=length+rand(rng,2,5);extra={width,length}}
    else if(type==='linked-isosceles-two-cases'){const length=2*rand(rng,3,7),offset=rand(rng,1,2);extra={length,offset}}
+   else if(type==='linked-triangle-in-rectangle'){const angle=pick(rng,[30,35,40,45,50,55]),rightAngle=pick(rng,[35,40,45,50,55,60]);extra={angle,rightAngle}}
+   else if(type==='linked-segment-ratio'){const width=rand(rng,1,4),height=width+rand(rng,1,4),factor=rand(rng,3,10);extra={width,height,factor}}
+   else if(type==='linked-strip-length'){const length=rand(rng,2,7),n=rand(rng,3,5),offset=rand(rng,1,2);extra={length,n,offset}}
+   else if(type==='linked-arc-fraction-length'){const n=pick(rng,[3,4,5,6,8,10,12]),part=rand(rng,1,Math.floor((n-1)/2)),length=n*rand(rng,3,9);extra={n,part,length}}
+   else if(type==='linked-rectangle-square-difference'){const width=rand(rng,5,10),offset=rand(rng,1,3),length=rand(rng,1,3);extra={width,offset,length}}
+   else if(type==='linked-equal-perimeter-shapes'){extra={length:4*rand(rng,2,6)}}
+   else if(type==='linked-nested-perimeter'){extra={width:2*rand(rng,4,10)}}
    else if(type==='linked-isosceles')extra={linkedApex:pick(rng,cfg.level==='easy'?[40,60,80,100]:[26,38,50,64,76,92,104,118])};
    else if(type==='linked-l-area'){const width=rand(rng,7,14),height=rand(rng,6,12);extra={width,height,notchWidth:rand(rng,2,width-3),notchHeight:rand(rng,2,height-3)}}
    else if(type==='linked-rectangle-perimeter'){const height=rand(rng,3,9),width=height+rand(rng,2,9);extra={width,height}}
@@ -2141,6 +2148,34 @@ function generate(s={},rng=Math.random){
  }
  function linkedGeometry(d){
    const part=(label,answer,unit)=>({label,answer,unit});
+   if(d.type==='linked-triangle-in-rectangle'){
+     const a=d.angle,b=d.rightAngle,h=4,x=h/Math.tan(a*D),w=x+h/Math.tan(b*D);
+     return {points:[[0,0],[w,0],[w,-h],[0,-h],[x,-h]],parts:[part('a) x',90-a,'°'),part('b) y',180-a-b,'°'),part('c) z',90-b,'°')],prompt:'ABCD is a rectangle and E lies on DC. Angle BAE = '+a+'° and ABE = '+b+'°. Find x = angle DAE, y = angle AEB and z = angle EBC. Give reasons for your answers.',note:'Each rectangle corner is 90°, so x = 90° − '+a+'° = '+(90-a)+'° and z = 90° − '+b+'° = '+(90-b)+'°. The angles of triangle ABE total 180°, so y = 180° − '+a+'° − '+b+'° = '+(180-a-b)+'°.'};
+   }
+   if(d.type==='linked-segment-ratio'){
+     const a=d.width*d.factor,b=d.height*d.factor,w=a+b;
+     return {points:[[0,0],[a,0],[w,0]],parts:[part('a) AB',a,'cm'),part('b) BC',b,'cm')],prompt:'A, B and C lie on a straight line. AC = '+w+' cm and AB : BC = '+d.width+' : '+d.height+'. Find AB and BC.',note:'There are '+(d.width+d.height)+' equal ratio parts. One part is '+w+' ÷ '+(d.width+d.height)+' = '+d.factor+' cm. AB = '+a+' cm and BC = '+b+' cm.'};
+   }
+   if(d.type==='linked-strip-length'){
+     const u=d.length,n=d.n,o=d.offset,W=(n+o)*u;
+     return {points:[[0,0],[W,0],[W,-1],[n*u,-1],[n*u,-2],[0,-2]],parts:[part('a) One equal section',u,'cm'),part('b) Total length',W,'cm')],prompt:'A long strip is divided into '+n+' equal sections and measures '+n*u+' cm. A second strip extends it by '+o+' more sections of the same length. Find one section length and the total end-to-end length.',note:'One section is '+n*u+' ÷ '+n+' = '+u+' cm. The total is ('+n+' + '+o+') × '+u+' = '+W+' cm.'};
+   }
+   if(d.type==='linked-arc-fraction-length'){
+     const a=d.length*d.part/d.n;
+     return {points:[[-1,-1],[1,-1],[1,1],[-1,1]],parts:[part('a) Highlighted arc',a,'cm'),part('b) Remaining arc',d.length-a,'cm')],prompt:'The circumference of a circle is '+d.length+' cm. The highlighted arc is '+d.part+'/'+d.n+' of the circumference. Find the length of the highlighted arc and of the remaining circumference.',note:'Highlighted arc = '+d.length+' ÷ '+d.n+' × '+d.part+' = '+a+' cm. The remainder is '+d.length+' − '+a+' = '+(d.length-a)+' cm.'};
+   }
+   if(d.type==='linked-rectangle-square-difference'){
+     const w=d.width,a=w+d.offset,b=w-d.length,A=w*w,B=a*b,gap=2;
+     return {points:[[0,0],[w,0],[w,-w],[0,-w],[w+gap,0],[w+gap+a,0],[w+gap+a,-b],[w+gap,-b]],parts:[part('a) Rectangle width',a,'cm'),part('b) Rectangle height',b,'cm'),part('c) Difference of areas',Math.abs(A-B),'cm²')],prompt:'A square has side '+w+' cm. A rectangle is '+d.offset+' cm wider and '+d.length+' cm shorter than the square. Find the rectangle dimensions and the difference between the two areas.',note:'The rectangle is '+w+' + '+d.offset+' = '+a+' cm wide and '+w+' − '+d.length+' = '+b+' cm high. Square area = '+A+' cm²; rectangle area = '+B+' cm². Their difference is '+Math.abs(A-B)+' cm².'};
+   }
+   if(d.type==='linked-equal-perimeter-shapes'){
+     const l=d.length,w=3*l/4,h=l*Math.sqrt(3)/2,gap=3;
+     return {points:[[0,0],[l,0],[l/2,-h],[l+gap,0],[l+gap+w,0],[l+gap+w,-w],[l+gap,-w]],parts:[part('a) Common perimeter',3*l,'cm'),part('b) Square side',w,'cm'),part('c) Square area',w*w,'cm²')],prompt:'An equilateral triangle has side '+l+' cm. A square has exactly the same perimeter as the triangle. Find their common perimeter, the square side and the area of the square.',note:'Perimeter = 3 × '+l+' = '+3*l+' cm. Square side = '+3*l+' ÷ 4 = '+w+' cm. Area = '+w+' × '+w+' = '+w*w+' cm².'};
+   }
+   if(d.type==='linked-nested-perimeter'){
+     const w=d.width,h=w/2;
+     return {points:[[0,0],[w,0],[w,-w],[0,-w]],inner:[[0,-w/4],[w,-w/4],[w,-3*w/4],[0,-3*w/4]],parts:[part('a) Square side',w,'cm'),part('b) Outer perimeter',4*w,'cm')],prompt:'A rectangle fits across a square from left edge to right edge. Its height is half its width. The rectangle has perimeter '+2*(w+h)+' cm. Find the side length and perimeter of the enclosing square.',note:'The rectangle perimeter is three times its width because its two short sides together equal one width. Square side = '+2*(w+h)+' ÷ 3 = '+w+' cm. Square perimeter = 4 × '+w+' = '+4*w+' cm.'};
+   }
    if(d.type==='linked-straight-right'){
      const a=d.angle;
      return {points:[[-1,0],[0,0],[1,0],[0,-1],exactPolar(0,0,1,a)],parts:[part('a) x',90-a,'°'),part('b) x plus the right angle',180-a,'°')],prompt:'The two horizontal rays form a straight line. The vertical ray is perpendicular to them. The sloping ray makes '+a+'° with the rightward horizontal ray. Find angle x between the sloping and vertical rays, then find the angle between the sloping ray and the leftward horizontal ray.',note:'The right angle is 90°, so x = 90° − '+a+'° = '+(90-a)+'°. The second angle is 90° + x = '+(180-a)+'°.'};
@@ -3216,6 +3251,68 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(type==='linked-triangle-in-rectangle'){
+     const box=pts.slice(0,4),[A,B,C,E0,E]=pts;
+     polygon(box,['A','B','C','D']);line(A,E,teal,2.5);line(B,E,teal,2.5);
+     circle(E,3,ink);text(E[0],E[1]-24,'E',17,{'data-ag-point-label':'E','data-ag-label-anchor':E.join(' ')});
+     corner([A,B,E],0,d.angle+'°');corner([A,B,E],1,d.rightAngle+'°');corner([A,B,E],2,val(1));
+     corner([E0,A,E],1,val(0));corner([E,B,C],1,val(2));corner(box,2,null);corner(box,3,null);
+     return polygonFrame(pts,95);
+   }
+   if(type==='linked-segment-ratio'){
+     const [A,B,C]=pts;line(A,C,ink,3);
+     [A,B,C].forEach((p,i)=>{circle(p,4,ink);text(p[0],p[1]+31,'ABC'[i],19,{'data-ag-point-label':'ABC'[i]})});
+     const caption=given('AC = '+d.factor*(d.width+d.height)+' cm');
+     dimension(A,B,teacher?val(0):d.width+' ratio parts',{lines:[[A,C]],outside:[400,-100],offset:31});
+     dimension(B,C,teacher?val(1):d.height+' ratio parts',{lines:[[A,C]],outside:[400,-100],offset:31});
+     return polygonFrame([...pts,caption],90);
+   }
+   if(type==='linked-strip-length'){
+     const u=d.length,N=d.n+d.offset,scale=labDist(pts[0],pts[1])/(u*N),project=p=>[pts[0][0]+p[0]*scale,pts[0][1]+p[1]*scale];
+     for(let i=0;i<N;i++){
+       const q=[[i*u,0],[(i+1)*u,0],[(i+1)*u,i<d.n?-2:-1],[i*u,i<d.n?-2:-1]].map(project);
+       add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:i<d.n?'#e3efea':'#f5e8d2',stroke:ink,'stroke-width':2,'data-ag-strip-section':i});
+     }
+     dimension(project([0,0]),project([d.n*u,0]),d.n*u+' cm',{outside:[400,500],offset:35});
+     dimension(project([0,-2]),project([u,-2]),teacher?val(0):'?',{outside:[400,-100],offset:25});
+     if(teacher){const y=Math.max(...pts.map(p=>p[1]))+85;text(400,y,'Total length = '+val(1),20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,[400,y]],90)}
+     return polygonFrame(pts,85);
+   }
+   if(type==='linked-arc-fraction-length'){
+     const o=[400,215],r=140,a=360*d.part/d.n,q=exactPolar(...o,r,0),p=exactPolar(...o,r,a);
+     add('circle',{cx:o[0],cy:o[1],r,fill:'none',stroke:ink,'stroke-width':2.5});
+     add('path',{d:'M '+q.join(' ')+' A '+r+' '+r+' 0 0 0 '+p.join(' '),fill:'none',stroke:teal,'stroke-width':7,'data-ag-highlighted-arc':'1'});
+     line(o,q,ink,1.5,{'stroke-dasharray':'5 4'});line(o,p,ink,1.5,{'stroke-dasharray':'5 4'});circle(o,3,ink);
+     const middle=exactPolar(...o,r*.66,a/2);text(...middle,d.part+'/'+d.n,20);
+     text(400,30,'Circumference = '+d.length+' cm',19,{'data-ag-linked-given':'1'});
+     if(teacher)text(400,405,'Highlighted arc = '+val(0)+'; remaining arc = '+val(1),20,{'data-ag-linked-answer':'1'});
+     return frame(150,0,500,teacher?445:385);
+   }
+   if(type==='linked-rectangle-square-difference'){
+     const a=pts.slice(0,4),b=pts.slice(4);
+     [a,b].forEach((q,i)=>add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3}));
+     dimension(a[0],a[1],d.width+' cm',{lines:edges,outside:[400,500],offset:24});
+     dimension(b[0],b[1],teacher?val(0):'?',{lines:edges,outside:[400,500],offset:24});
+     dimension(b[1],b[2],teacher?val(1):'?',{lines:edges,outside:[900,210],offset:24});
+     return polygonFrame(pts,95);
+   }
+   if(type==='linked-equal-perimeter-shapes'){
+     const a=pts.slice(0,3),b=pts.slice(3);
+     [a,b].forEach(q=>add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3}));
+     dimension(a[0],a[1],d.length+' cm',{lines:a.map((p,i)=>[p,a[(i+1)%3]]),outside:[400,500],offset:25});
+     dimension(b[0],b[1],teacher?val(1):'?',{lines:b.map((p,i)=>[p,b[(i+1)%4]]),outside:[400,500],offset:25});
+     const caption=given('Same perimeter');
+     return polygonFrame([...pts,caption],85);
+   }
+   if(type==='linked-nested-perimeter'){
+     const scale=labDist(pts[0],pts[1])/d.width,inner=m.inner.map(p=>[pts[0][0]+p[0]*scale,pts[0][1]+p[1]*scale]);
+     add('polygon',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3});
+     add('polygon',{points:inner.map(p=>p.join(',')).join(' '),fill:'#dcebe6',stroke:teal,'stroke-width':2.5,'data-ag-inscribed-rectangle':'1'});
+     const caption=given('Inner rectangle perimeter = '+3*d.width+' cm');
+     dim(0,teacher?val(0):'?', [400,500]);
+     if(teacher){const y=Math.max(...pts.map(p=>p[1]))+85;text(400,y,'Square perimeter = '+val(1),20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[400,y]],85)}
+     return polygonFrame([...pts,caption],85);
+   }
    if(type==='linked-straight-right'){
      const o=[400,245],a=d.angle;line([160,245],[640,245],ink,3);line(o,[400,45],ink,3);line(o,exactPolar(...o,205,a),teal,3);
      labelArc(...o,25,90,90,null);labelArc(...o,42,0,a,a+'°');labelArc(...o,48,a,90-a,teacher?val(0):'x');
