@@ -225,7 +225,7 @@ function withDocumentCardLayout(render,{denseDiagram=false}={}){
  const previous=documentCardLayout,previousDense=documentDenseDiagram;documentCardLayout=true;documentDenseDiagram=!!denseDiagram;
  try{return render()}finally{documentCardLayout=previous;documentDenseDiagram=previousDense}
 }
-function composeWorksheetCardSvg(diagram,{title='Challenge',prompt='',responseLabel='Answer',responseLines=1,responseMode='auto',paperStyle='card',brand='99 Club Studio',answer='',showAnswer=false,diagramMaxHeight=null,compactEquation=false,printDiagramScale=null}={}){
+function composeWorksheetCardSvg(diagram,{title='Challenge',prompt='',responseLabel='Answer',responseLines=1,responseMode='auto',responseFields=[],paperStyle='card',brand='99 Club Studio',answer='',showAnswer=false,diagramMaxHeight=null,compactEquation=false,printDiagramScale=null}={}){
   if(!diagram)throw new Error('A diagram is required.');
   const source=stripPaperBrand(diagram.cloneNode(true));
   source.removeAttribute('id');
@@ -246,11 +246,12 @@ function composeWorksheetCardSvg(diagram,{title='Challenge',prompt='',responseLa
   const diagramY=pad+titleH+promptH+(compact?3:plain?12:18);
   const resolvedMode=responseMode==='auto'?(responseLines>1?'lines':'box'):responseMode;
   const answerRows=Math.max(1,Math.min(4,Math.round(Number(responseLines)||1))),writingPitch=compact?44:32,boxHeight=compact?50:42;
+  const fields=Array.isArray(responseFields)?responseFields.filter(f=>f&&f.label).slice(0,8):[],fieldCols=Math.min(2,fields.length||1),fieldPitch=boxHeight+48,fieldRows=Math.ceil(fields.length/fieldCols);
   const answerLines=showAnswer&&answer?wrapPaperText(answer,contentW-4,20,750):[];
   const responseVisible=showAnswer?!!answer:resolvedMode!=='none';
   const responseFont=compact?20:15,labelStep=compact?24:20;
   const labelLines=wrapPaperText(responseLabel||'Answer',contentW-4,responseFont,850),labelH=Math.max(1,labelLines.length)*labelStep;
-  const responseH=!responseVisible?0:showAnswer?labelH+22+answerLines.length*27:(resolvedMode==='lines'?labelH+12+answerRows*writingPitch:labelH+boxHeight+18);
+  const responseH=!responseVisible?0:showAnswer?labelH+22+answerLines.length*27:fields.length?fieldRows*fieldPitch+(resolvedMode==='lines'?labelH+12+answerRows*writingPitch:0):(resolvedMode==='lines'?labelH+12+answerRows*writingPitch:labelH+boxHeight+18);
   const answerY=diagramY+diagramH+(responseVisible?(compact?5:20):0);
   const height=Math.max(plain?diagramY+diagramH+(compact?12:30):560,answerY+responseH+(compact?12:plain?26:42));
 
@@ -282,6 +283,19 @@ function composeWorksheetCardSvg(diagram,{title='Challenge',prompt='',responseLa
       out.appendChild(svgEl('line',{x1:pad,y1:answerY,x2:width-pad,y2:answerY,stroke:'#c8d4d6','stroke-width':1.4}));
       labelLines.forEach((line,i)=>out.appendChild(svgEl('text',{x:pad,y:answerY+20+i*20,'font-family':'Arial,sans-serif','font-size':16,'font-weight':850,fill:'#526a70'},line)));
       answerLines.forEach((line,i)=>out.appendChild(svgEl('text',{x:pad,y:answerY+labelH+26+i*27,'font-family':'Arial,sans-serif','font-size':20,'font-weight':750,fill:'#284b50'},line)));
+    }else if(fields.length){
+      const gap=24,cellW=(contentW-gap*(fieldCols-1))/fieldCols;
+      fields.forEach((f,i)=>{
+        const x=pad+(i%fieldCols)*(cellW+gap),y=answerY+Math.floor(i/fieldCols)*fieldPitch,w=Math.min(cellW-12,310);
+        out.appendChild(svgEl('text',{x,y:y+responseFont,'font-family':'Arial,sans-serif','font-size':responseFont,'font-weight':750,fill:'#526a70'},f.label));
+        out.appendChild(svgEl('rect',{x,y:y+labelStep+5,width:w,height:boxHeight,rx:4,fill:'#fff',stroke:'#9fafb3','stroke-width':1.8,'data-worksheet-response-field':i}));
+        if(f.unit)out.appendChild(svgEl('text',{x:x+w-9,y:y+labelStep+5+boxHeight*.65,'text-anchor':'end','font-family':'Arial,sans-serif','font-size':responseFont,fill:'#526a70'},f.unit));
+      });
+      if(resolvedMode==='lines'){
+        const y=answerY+fieldRows*fieldPitch;
+        out.appendChild(svgEl('text',{x:pad,y:y+responseFont,'font-family':'Arial,sans-serif','font-size':responseFont,fill:'#526a70'},'Show your working'));
+        for(let i=0;i<answerRows;i++){const yy=y+labelStep+17+i*writingPitch;out.appendChild(svgEl('line',{x1:pad,y1:yy,x2:width-pad,y2:yy,stroke:'#aebdc1','stroke-width':1.5}))}
+      }
     }else if(resolvedMode==='lines'){
       labelLines.forEach((line,i)=>out.appendChild(svgEl('text',{x:pad,y:answerY+responseFont+i*labelStep,'font-family':'Arial,sans-serif','font-size':responseFont,'font-weight':850,fill:'#64777d'},line)));
       for(let i=0;i<answerRows;i++){
