@@ -769,10 +769,10 @@ function generate(s={},rng=Math.random){
    }
    return null;
  }
- function angleLabelPlacement(o,r,start,sweep,label,size=18,minimum=r+22){
+ function angleLabelPlacement(o,r,start,sweep,label,size=18,minimum=r+22,minFont=10){
    const dir=start+sweep/2;
    const arms=[polar(...o,3000,start),polar(...o,3000,start+sweep)];
-   for(let font=size;font>=10;font-=2){
+   for(let font=size;font>=minFont;font-=2){
      for(let radius=Math.max(minimum,r+font*.8+6);radius<=Math.max(minimum+100,230);radius+=4){
        const p=polar(...o,radius,dir),box=labelBox(p,0,label,font);
        if(arms.some(a=>labelIntersectsLine(box,o,a)))continue;
@@ -785,10 +785,12 @@ function generate(s={},rng=Math.random){
    // Degenerate or exceptionally narrow sectors: put the annotation
    // alongside the sector instead of laying text across its arms.
    for(const delta of [15,-15,30,-30,45,-45,90,-90])for(const radius of [Math.max(minimum,r+36),Math.max(minimum,r+58),Math.max(minimum,r+80)]){
-     const p=polar(...o,radius,dir+delta),box=labelBox(p,0,label,12);
-     if(!arms.some(a=>labelIntersectsLine(box,o,a)))return {p,size:12,box};
+     const font=Math.max(12,minFont),p=polar(...o,radius,dir+delta),box=labelBox(p,0,label,font);
+     if(!arms.some(a=>labelIntersectsLine(box,o,a)))return {p,size:font,box};
    }
-   const p=polar(...o,r+55,dir+90);return {p,size:10,box:labelBox(p,0,label,10)};
+   // Fixed-size print labels need clearance even when the sector is too narrow.
+   if(minFont>10){for(let radius=Math.max(minimum,r+minFont*3);radius<=r+minFont*12;radius+=12)for(const delta of [0,45,-45,90,-90,135,-135,180]){const p=polar(...o,radius,dir+delta),box=labelBox(p,0,label,minFont);if(!arms.some(a=>labelIntersectsLine(box,o,a)))return {p,size:minFont,box};}}
+   const p=polar(...o,r+55,dir+90);return {p,size:minFont,box:labelBox(p,0,label,minFont)};
  }
 
  // Point names belong in the unmarked sector, including reflex angles.
@@ -2503,7 +2505,7 @@ function diagramRaw(d,teacher=false,options={}){
    if(shade&&a>0&&a<360){const p=polar(x,y,r,start),q=polar(x,y,r,start+a);path('M '+x+' '+y+' L '+p.join(' ')+' A '+r+' '+r+' 0 '+(a>180?1:0)+' 0 '+q.join(' ')+' Z',{fill:color,'fill-opacity':.16,stroke:'none','data-ag-angle-shade':'1'})}
    if(Math.abs(a-90)<.01){const p=polar(x,y,r*.75,start),v=polar(x,y,r*.75,start+90),u=[p[0]+v[0]-x,p[1]+v[1]-y];path('M '+p.join(' ')+' L '+u.join(' ')+' L '+v.join(' '),meta)}
    else arc(x,y,r,start,a,meta);
-   if(label!=null){const q=angleLabelPlacement([x,y],r,start,a,label,labelSize,labelRadius);text(q.p[0],q.p[1],label,q.size,{'dominant-baseline':'central','font-weight':'500','data-ag-angle-label':'1'})}
+   if(label!=null){const size=options.paper?Math.max(29,labelSize):labelSize,q=angleLabelPlacement([x,y],r,start,a,label,size,labelRadius,options.paper?size:10);if(options.paper)dimensions.push(q.box);text(q.p[0],q.p[1],label,q.size,{'dominant-baseline':'central','font-weight':'500','data-ag-angle-label':'1','data-ag-angle-origin':x+' '+y,'data-ag-angle-start':start,'data-ag-angle-sweep':a,'data-ag-angle-radius':r})}
  };
  const ray=(x,y,r,a,color=ink)=>line([x,y],polar(x,y,r,a),color);
  const arrow=(x,y,r,a,color=ink)=>{const p=polar(x,y,r,a),l=polar(p[0],p[1],16,a+150),rr=polar(p[0],p[1],16,a-150);line([x,y],p,color,5);line(p,l,color,5);line(p,rr,color,5)};
