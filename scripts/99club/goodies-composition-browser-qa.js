@@ -1046,6 +1046,20 @@ async function run(){
       viewportSize(1000,760);
       L.restore(id,copy({...snapshot,model:{...snapshot.model,lab:null,attempt:null,pupil:{values:[],status:'',correct:false}}}));
       auditLayout(task.type,[1000,760],'unanswered');
+      if(['linked-cyclic-angles','linked-intersecting-chords','linked-regular-polygon-reverse'].includes(task.type)){
+        const visual=doc.querySelector('.gd-ag-visual'),diagram=visual.querySelector('svg'),fields=doc.querySelectorAll('[data-gd-pupil-field]');
+        assert(fields.length===3&&Array.from(fields).every(f=>!f.value),'New linked challenge starts with three empty independent fields: '+task.type);
+        assert(!diagram.querySelector('[data-ag-linked-answer]'),'No teacher answer annotation in pupil diagram');
+        if(task.type!=='linked-regular-polygon-reverse'){
+          assert(diagram.querySelector('[data-ag-linked-circle]'),'Circle reasoning has a genuine circle diagram');
+          const names=Array.from(diagram.querySelectorAll('[data-ag-point-label]')).map(n=>n.textContent).sort().join('');
+          assert(names===(task.type==='linked-cyclic-angles'?'ABCD':'ABCDP'),'Named geometry matches question: '+task.type);
+        }else assert(!diagram.querySelector('polygon'),'Reverse polygon does not reveal its side count');
+        doc.querySelector('[data-ag-linked-view="working"]').click();
+        assert(doc.querySelector('[data-ag-linked-drawing] .gd-ag-lab-canvas'),'New linked challenge provides actual drawing workspace');
+        doc.querySelector('[data-ag-linked-view="diagram"]').click();
+        assert(Array.from(doc.querySelectorAll('[data-gd-pupil-field]')).every(f=>!f.value),'Returning to question preserves unanswered fields');
+      }
       const banner=doc.querySelector('.gd-challenge-banner'),kicker=banner.querySelector('.gd-challenge-kicker').getBoundingClientRect(),actions=banner.querySelector('.gd-challenge-actions').getBoundingClientRect();
       assert(Math.abs((kicker.top+kicker.height/2)-(actions.top+actions.height/2))<5,'Geometry navigation shares header row: '+task.type);
       L.restore(id,copy(snapshot));const saved=L.capture(id);
