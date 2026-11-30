@@ -8157,6 +8157,353 @@
       "prerequisites": [
         "midpoint"
       ]
+    },
+    {
+      "id": "offset-trapezium",
+      "title": "Construct a trapezium from bases, height and offset",
+      "category": "Quadrilaterals",
+      "given": [
+        "segment AB",
+        "length CD shorter than AB",
+        "height DF",
+        "offset AF"
+      ],
+      "instruments": [
+        "ruler",
+        "set square",
+        "compass"
+      ],
+      "objective": "Construct trapezium ABCD.",
+      "steps": [
+        "Mark F the specified distance from A along AB.",
+        "Construct a perpendicular through F and mark D at the specified height.",
+        "Through D draw a parallel to AB towards B and mark C at the specified upper base length.",
+        "Join the four sides."
+      ],
+      "why": "The perpendicular fixes the height, and the parallel fixes the direction of the shorter base. The offset fixes its position.",
+      "checks": [
+        "AB parallel to CD",
+        "CD, DF and AF match givens",
+        "All four sides are drawn"
+      ],
+      "conditions": "Choose positive AF and CD with AF + CD shorter than AB; avoid equal offsets at the two ends for a non-isosceles example. Either reflection is valid.",
+      "graphics": {
+        "viewBox": [
+          0,
+          0,
+          400,
+          300
+        ],
+        "initial": [
+          {
+            "kind": "line",
+            "a": [
+              80,
+              220
+            ],
+            "b": [
+              320,
+              220
+            ],
+            "style": "given"
+          },
+          {
+            "kind": "point",
+            "at": [
+              80,
+              220
+            ],
+            "label": "A",
+            "style": "given"
+          },
+          {
+            "kind": "point",
+            "at": [
+              320,
+              220
+            ],
+            "label": "B",
+            "style": "given"
+          }
+        ],
+        "frames": [
+          {
+            "add": [
+              {
+                "kind": "point",
+                "at": [
+                  120,
+                  220
+                ],
+                "label": "F",
+                "style": "given"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "line",
+                "a": [
+                  120,
+                  220
+                ],
+                "b": [
+                  120,
+                  120
+                ],
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  120,
+                  220
+                ],
+                "radius": 100,
+                "start": -112,
+                "end": -68,
+                "style": "construction"
+              },
+              {
+                "kind": "point",
+                "at": [
+                  120,
+                  120
+                ],
+                "label": "D",
+                "style": "given"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "line",
+                "a": [
+                  120,
+                  120
+                ],
+                "b": [
+                  240,
+                  120
+                ],
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  120,
+                  120
+                ],
+                "radius": 120,
+                "start": -22,
+                "end": 22,
+                "style": "construction"
+              },
+              {
+                "kind": "point",
+                "at": [
+                  240,
+                  120
+                ],
+                "label": "C",
+                "style": "given"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "line",
+                "a": [
+                  80,
+                  220
+                ],
+                "b": [
+                  120,
+                  120
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  120,
+                  120
+                ],
+                "b": [
+                  240,
+                  120
+                ],
+                "style": "result"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  240,
+                  120
+                ],
+                "b": [
+                  320,
+                  220
+                ],
+                "style": "result"
+              }
+            ]
+          }
+        ]
+      },
+      "prerequisites": [
+        "perpendicular-at-point",
+        "parallel-through-point"
+      ]
+    },
+    {
+      "id": "circle-through-two-points",
+      "title": "Construct a circle through two points with a given radius",
+      "category": "Circles",
+      "given": [
+        "segment AB",
+        "radius greater than half AB"
+      ],
+      "instruments": [
+        "ruler",
+        "compass"
+      ],
+      "objective": "Construct one circle of the stated radius through A and B.",
+      "steps": [
+        "Set the compass to the specified radius. Draw arcs from A and B on the same side of AB.",
+        "Mark their intersection C, the centre of the required circle.",
+        "Keep the compass opening unchanged and draw the complete circle centred at C."
+      ],
+      "why": "The centre must be one radius away from both endpoints. The intersections of the equal-radius arcs give the possible centres.",
+      "checks": [
+        "CA = CB = specified radius",
+        "A full circle centred at C passes through A and B"
+      ],
+      "conditions": "There are two centres for a radius greater than half AB; either solution is valid.",
+      "graphics": {
+        "viewBox": [
+          80,
+          30,
+          240,
+          245
+        ],
+        "initial": [
+          {
+            "kind": "line",
+            "a": [
+              125,
+              210
+            ],
+            "b": [
+              275,
+              210
+            ],
+            "style": "given"
+          },
+          {
+            "kind": "point",
+            "at": [
+              125,
+              210
+            ],
+            "label": "A",
+            "style": "given"
+          },
+          {
+            "kind": "point",
+            "at": [
+              275,
+              210
+            ],
+            "label": "B",
+            "style": "given"
+          }
+        ],
+        "frames": [
+          {
+            "add": [
+              {
+                "kind": "arc",
+                "center": [
+                  125,
+                  210
+                ],
+                "radius": 90,
+                "start": -55.55730976192071,
+                "end": -11.557309761920713,
+                "style": "construction"
+              },
+              {
+                "kind": "arc",
+                "center": [
+                  275,
+                  210
+                ],
+                "radius": 90,
+                "start": -168.4426902380793,
+                "end": -124.44269023807931,
+                "style": "construction"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "point",
+                "at": [
+                  200,
+                  160.250628144669
+                ],
+                "label": "C",
+                "style": "result"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "kind": "line",
+                "a": [
+                  200,
+                  160.250628144669
+                ],
+                "b": [
+                  125,
+                  210
+                ],
+                "style": "construction"
+              },
+              {
+                "kind": "line",
+                "a": [
+                  200,
+                  160.250628144669
+                ],
+                "b": [
+                  275,
+                  210
+                ],
+                "style": "construction"
+              },
+              {
+                "kind": "circle",
+                "center": [
+                  200,
+                  160.250628144669
+                ],
+                "radius": 90,
+                "style": "result"
+              }
+            ]
+          }
+        ]
+      },
+      "prerequisites": [
+        "circle-given-radius"
+      ]
     }
   ],
   "presentation": {
