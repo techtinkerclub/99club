@@ -442,7 +442,7 @@ function checkPupil(panel,s){
   if(!pupilReady(s)||s.correct||s.challenge.revealed)return;
   const ok=pupilAnswerCorrect(s.spec,s.values,s.challenge.answer);
   s.correct=ok;
-  s.status=ok?(s.spec.explain?'Correct choice. Now explain why.':'Correct ✓'):s.spec.kind==='ordered-parts'?(s.spec.parts.filter((part,i)=>Number.isFinite(numericAnswer(s.values[i]))&&Math.abs(numericAnswer(s.values[i])-Number(part.answer))<1e-8).length+' of '+s.spec.parts.length+' correct — check your working and try again.'):'Not quite — try again.';
+  s.status=(s.spec.kind==='model'&&typeof s.spec.feedback==='function'&&s.spec.feedback(ok))||(ok?(s.spec.explain?'Correct choice. Now explain why.':'Correct ✓'):s.spec.kind==='ordered-parts'?(s.spec.parts.filter((part,i)=>Number.isFinite(numericAnswer(s.values[i]))&&Math.abs(numericAnswer(s.values[i])-Number(part.answer))<1e-8).length+' of '+s.spec.parts.length+' correct — check your working and try again.'):'Not quite — try again.');
   updatePupilUi(panel,s);
 }
 function pupilEvent(e){
