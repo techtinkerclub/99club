@@ -41,6 +41,33 @@ for(const [id,label,mode,year] of M.FAMILIES){
    const distorted=JSON.parse(JSON.stringify(sol));distorted.points[2][1]+=.8;assert(M.labCheck(distorted,t).correct&&!M.labCheck(distorted,t).precise,'Approximate construction is not exact');
    const swapped=JSON.parse(JSON.stringify(sol));[swapped.points[2],swapped.points[3]]=[swapped.points[3],swapped.points[2]];assert(M.labCheck(swapped,t).precise,'Swapped opposite vertices accepted');
   }
+  // Independently check the geometry and all answer parts for the new linked
+  // families, not just the presence of finite values in the generated record.
+  if(['linked-rectangle-perimeter','linked-frame-area','linked-trapezium-area','linked-parallelogram-angles'].includes(id)){
+   const m=M.linkedGeometry(t),p=m.points,answers=t.parts.map(v=>v.answer);
+   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+   const approx=(a,b)=>Math.abs(a-b)<1e-7;
+   const perimeter=p.reduce((s,a,i)=>s+dist(a,p[(i+1)%p.length]),0);
+   const opening=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)))))*180/Math.PI};
+   let expected;
+   if(id==='linked-rectangle-perimeter'){
+    assert(approx(perimeter,2*(t.width+t.height)),'Rectangle perimeter invariant');
+    expected=[dist(p[0],p[1]),M.polygonArea(p),M.polygonArea(p.slice(0,3))];
+   }else if(id==='linked-frame-area'){
+    expected=[t.width-2*t.length,t.height-2*t.length,2*t.length*(t.width+t.height)-4*t.length*t.length];
+    assert(expected[0]>0&&expected[1]>0&&expected[2]<M.polygonArea(p),'Valid positive rectangular hole');
+   }else if(id==='linked-trapezium-area'){
+    const upper=dist(p[2],p[3]),foot=[p[2][0],p[1][1]];
+    assert(approx(dist(p[1],p[2]),t.length)&&approx(dist(p[0],p[3]),t.length),'Equal physical trapezium legs');
+    assert(approx(M.polygonArea(p),(t.width+upper)*t.height/2),'Trapezium area invariant');
+    expected=[upper,perimeter,M.polygonArea([p[1],p[2],foot])];
+   }else{
+    assert(approx(opening(p[3],p[0],p[1]),t.angle)&&approx(opening(p[1],p[0],p[2]),t.rightAngle),'Parallelogram diagram matches both given angles');
+    assert(approx(dist(p[0],p[1]),dist(p[2],p[3]))&&approx(dist(p[1],p[2]),dist(p[3],p[0])),'Parallelogram opposite sides equal');
+    expected=[opening(p[0],p[1],p[2]),opening(p[1],p[2],p[0]),opening(p[0],p[2],p[3])];
+   }
+   assert(answers.length===expected.length&&answers.every((v,i)=>approx(v,expected[i])),'Linked geometry answer does not match diagram: '+id);
+  }
   assert(t.type===id&&t.mode===mode&&typeof t.prompt==='string'&&t.prompt.length&&typeof t.answer==='string'&&t.answer.length&&typeof t.note==='string'&&t.note.length,'Missing task/answer/marking data: '+id+' '+level);
   let route;
   if(t.choices){route='Choice';counts.choice++;assert(t.choices.includes(t.answer),'Expected answer missing from choices: '+id)}

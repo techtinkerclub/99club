@@ -1113,7 +1113,7 @@ async function run(){
     const vertexDir=(Math.atan2(220-Number(vertexName.getAttribute('y')),Number(vertexName.getAttribute('x'))-400)*180/Math.PI-(namedTask.rotation||0)+720)%360;
     assert(vertexDir>=namedTask.angle,'Vertex name is outside the marked angle sector');
     const namesPaper=TT99Goodies.publishing.createDocument();namesPaper.addCurrent(id,cap());
-    assert(TT99Goodies.publishing.renderItem(namesPaper.list()[0],false).querySelector('[data-ag-point-label="A"]').getAttribute('x')===vertexName.getAttribute('x'),'Published angle uses the same exterior vertex placement');
+    const paperVertex=TT99Goodies.publishing.renderItem(namesPaper.list()[0],false).querySelector('[data-ag-point-label="A"]'),paperDir=(Math.atan2(220-Number(paperVertex.getAttribute('y')),Number(paperVertex.getAttribute('x'))-400)*180/Math.PI-(namedTask.rotation||0)+720)%360;assert(paperDir>=namedTask.angle&&Number(paperVertex.getAttribute('font-size'))===29,'Published vertex remains outside the marked sector at print font size');
     doc.querySelector('[data-ag-challenge-mode="linked-isosceles"]').click();await tick();
     {
       const t=cap().task,inputs=[...doc.querySelectorAll('[data-gd-pupil-field]')],check=doc.querySelector('[data-gd-pupil-check]'),put=(i,v)=>{inputs[i].value=String(v);inputs[i].dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}))};
@@ -4515,13 +4515,13 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     if(id==='angles'){
       const catalogue=panel.querySelector('.gd-ag-challenge-catalogue'),settings=panel.querySelector('details[data-ag-section="settings"]');
       assert(catalogue&&catalogue.querySelectorAll('details[data-ag-section]').length===9&&!catalogue.querySelector('details[open]'),'Geometry full challenge panel starts with nine compact primary categories');
-      const linkedSection=catalogue.querySelector('details[data-ag-section="linked"]');assert(linkedSection&&[...linkedSection.querySelectorAll('[data-ag-challenge-mode]')].map(n=>n.dataset.agChallengeMode).sort().join(',')==='linked-isosceles,linked-l-area','Multi-step category contains only the two primary-level families before enrichment opt-in');
+      const linkedSection=catalogue.querySelector('details[data-ag-section="linked"]');assert(linkedSection&&[...linkedSection.querySelectorAll('[data-ag-challenge-mode]')].map(n=>n.dataset.agChallengeMode).sort().join(',')===fixture.doc.defaultView.TT99Goodies.angles.FAMILIES.filter(f=>f[0].startsWith('linked-')&&f[3]!==7).map(f=>f[0]).sort().join(','),'Multi-step category contains every primary-level linked family and no enrichment families before opt-in');
       const section=catalogue.querySelector('details[data-ag-section="properties"]');section.open=true;settings.open=true;
       const en=panel.querySelector('#ag-enrich');en.checked=true;en.dispatchEvent(new Event('change',{bubbles:true}));await tick(100);
       assert(panel.querySelector('details[data-ag-section="properties"]').open&&panel.querySelector('details[data-ag-section="settings"]').open,'Open geometry sections survive generation settings changes');
       assert(panel.querySelector('details[data-ag-section="ks3"]')&&fixture.doc.querySelector('#ag-enrich').checked,'KS3 questions appear only after opt-in');
       const sections=[...panel.querySelectorAll('.gd-ag-challenge-catalogue details[data-ag-section]')],enrichmentSections=sections.filter(e=>e.dataset.agSection.startsWith('ks3'));
-      assert(sections.length===16&&enrichmentSections.length===7,'Enrichment is separated into seven compact, topic-based sections');
+      assert(sections.length===17&&enrichmentSections.length===8&&panel.querySelector('details[data-ag-section="ks3-linked"]'),'Enrichment includes a dedicated compact multi-step category');
       const challengeIds=sections.flatMap(e=>[...e.querySelectorAll('[data-ag-challenge-mode]')].map(n=>n.dataset.agChallengeMode));
       const expectedIds=fixture.doc.defaultView.TT99Goodies.angles.types({enrichment:true}).map(t=>t.id);
       assert(challengeIds.length===expectedIds.length&&new Set(challengeIds).size===challengeIds.length&&expectedIds.every(id=>challengeIds.includes(id)),'Every available question appears once in the catalogue');
