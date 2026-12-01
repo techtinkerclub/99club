@@ -4875,6 +4875,27 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       select('overview');await tick();
 
     }
+    for(const type of ['measure-side-angle','measure-longest-largest','measure-quad-features']){
+      const pack=P.createDocument();pack.generate(id,P.defaultSettings(id),1,type);const item=pack.list()[0],t=item.data,pupil=P.renderItem(item,false),key=P.answerGraphic(item);
+      assert(pupil.querySelectorAll('[data-worksheet-response-field]').length===t.parts.length,'Each measurement has an independent response field');
+      assert(!pupil.querySelector('[data-ag-calibrated-answer]')&&key.querySelectorAll('[data-ag-calibrated-answer]').length===t.parts.length,'Measurement answers appear only in teacher graphic');
+      const nested=pupil.querySelector('svg'),scale=Number(nested.getAttribute('width'))/nested.viewBox.baseVal.width,mm=Number(pupil.getAttribute('data-gd-mm-per-unit'));
+      assert(Math.abs(scale*mm*40-10)<1e-8,'True-size paper geometry is exactly 10 mm per model centimetre');
+      assert(pupil.querySelector('[data-ag-calibration-bar]')&&pupil.textContent.includes('Check: 5 cm'),'Pupil paper includes 50 mm calibration reference');
+      const spec=G.angles.pupilSpec(t),answers=t.parts.map(p=>String(p.answer)),ck=G.challengeKit;
+      assert(ck.pupilAnswerCorrect(spec,answers,t.answer),'Exact measurements accepted');
+      for(let i=0;i<t.parts.length;i++){const p=t.parts[i],near=answers.slice(),far=answers.slice();near[i]=String(p.answer+p.tolerance);far[i]=String(p.answer+2*p.tolerance);assert(ck.pupilAnswerCorrect(spec,near,t.answer)&&!ck.pupilAnswerCorrect(spec,far,t.answer),'Measurement tolerance applied independently');}
+    }
+    for(const type of ['linked-mixed-tile-dimensions','linked-tiled-rectangle']){
+      const pack=P.createDocument();pack.generate(id,P.defaultSettings(id),1,type);const item=pack.list()[0],pupil=P.renderItem(item,false),key=P.answerGraphic(item);
+      for(const svg of [pupil,key]){
+        const guides=[...svg.querySelectorAll('[data-ag-distance-guide]')];
+        assert(guides.length===2&&guides.every(g=>g.hasAttribute('data-ag-dimension-from')&&g.hasAttribute('data-ag-dimension-to')),'Tile dimensions identify both exact endpoints');
+        if(type==='linked-mixed-tile-dimensions'){
+          const tiles=[...svg.querySelectorAll('[data-ag-mixed-tile]')];assert(tiles.length>1&&new Set(tiles.map(t=>t.getAttribute('fill'))).size===1,'Identical rotated tiles use identical styling');
+        }
+      }
+    }
     for(const type of ['circle-match-basic','circle-match-lines','circle-match-regions']){
       const pack=P.createDocument();pack.generate(id,{...P.defaultSettings(id),enrichment:true},1,type);const item=pack.list()[0],t=item.data,pupil=P.renderItem(item,false),key=P.answerGraphic(item);
       assert(pupil.querySelectorAll('[data-ag-match-outline]').length===3&&pupil.querySelectorAll('[data-ag-match-feature]').length===3,'Each matching question shows three complete numbered diagrams');
