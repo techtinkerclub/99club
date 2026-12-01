@@ -156,3 +156,10 @@ Initial totals: 42 partial, 14 direct candidate, 32 gap candidate, 5 cross-widge
 - `complete-area-parallelogram` → `geoboard:complete-area-parallelogram`: fixed base, exact area and coincident diagonal midpoints; accept both rectangles and slanted parallelograms when they satisfy the prompt.
 
 These are authored grid variants; source diagram and mark scheme checks and classroom acceptance remain pending. The new variants explicitly ask pupils to join all four corners including the given pegs, and show the fixed edges separately from pupil geometry on screen and in print. The convex non-rhombus kite restriction is an authored question condition, not a claim about the original mark scheme.
+
+## Single-cut partition batch
+
+- `bisect-area-line` → `geoboard:cut-square-halves`: any straight chord between boundary pegs dividing the square into two equal-area pieces, including diagonal, horizontal, vertical and oblique solutions.
+- `partition-shape` → `geoboard:cut-triangle-halves`, `geoboard:cut-rectangle-triangles`, `geoboard:cut-rectangle-squares`: one-cut partitions of convex reference shapes, requiring the requested resulting polygon types and/or equal areas. Exact lattice boundary paths yield the resulting polygons; collinear intermediate boundary pegs are not counted as vertices. Both endpoint orders are valid. The pupil view and print retain the reference but omit the solution; teacher diagrams show an example and resulting areas.
+
+These are authored variants, not yet source-diagram or mark-scheme verified. Multi-cut partitions, general concave reference shapes, and cuts with non-lattice endpoints remain outstanding. No coordinate axes are introduced.
