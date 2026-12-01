@@ -5102,6 +5102,11 @@ function geoboard(){
       y:clamp((N-1)-Math.round((vy-pad)/step),0,N-1)
     };
   }
+  function cutContext(){
+    const count=geCutCount(challenge.type);
+    if(pts.length===count)return 'Check your drawing, or drag an endpoint to adjust a cut.';
+    return (geMultiCut(challenge.type)?(pts.length<2?'First cut: ':'Second cut: '):'')+(pts.length%2?'tap the other boundary peg.':'tap a boundary peg to start.');
+  }
   function updateGeometry(){
     updateChallengeAnswer();
     const poly=q('[data-ge-poly]',q('#gd-stage'));
@@ -5121,7 +5126,7 @@ function geoboard(){
     });
     const readout=q('#ge-readout');if(readout)readout.textContent=metricText();
     const context=q('#ge-context-text');
-    if(context)context.textContent=selected>=0&&pts[selected]
+    if(context)context.textContent=geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]
       ? 'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')'
       : 'Tap a vertex to select it, or drag it straight to another peg.';
     const del=q('[data-ge-delete]');
@@ -5231,10 +5236,10 @@ function geoboard(){
     const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geMultiCut(challenge.type)?'Tap two boundary pegs for the first cut, then two different pegs for the second.':geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geCutBuild(challenge.type)?pts.length===geCutCount(challenge.type):challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-geo gd-geoboard-direct">'+
       '<svg id="ge-svg" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="Interactive geoboard '+N+' by '+N+' pins">'+grid+poly+hitGrid+vertices+'</svg>'+
-      (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
+      (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
         '<button type="button" class="gd-context-history" data-ge-undo-stage'+(!undoStack.length?' disabled':'')+'>Undo</button>'+
         '<button type="button" class="gd-context-history" data-ge-redo-stage'+(!redoStack.length?' disabled':'')+'>Redo</button>'+
-        '<button type="button" class="gd-context-delete" data-ge-delete'+(selected>=0&&pts[selected]?'':' hidden')+'>Delete vertex</button>'+
+        '<button type="button" class="gd-context-delete" data-ge-delete'+(selected>=0&&pts[selected]?'':' hidden')+'>'+(geMultiCut(challenge?.type)?'Delete cut':'Delete vertex')+'</button>'+
       '</div></div>')+
       (challenge?.mode!=='standard'?'<div class="gd-readout" id="ge-readout">'+metricText()+'</div>':'')+
     '</div>';
