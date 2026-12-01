@@ -541,7 +541,7 @@ function snapAngle(raw,max=180,previous=0){
 function classify(a){return a===0?'Zero':a<90?'Acute':a===90?'Right':a<180?'Obtuse':a===180?'Straight':a<360?'Reflex':'Full turn'}
 function trianglePoints(a,b,x=140,y=315,length=400){const c=180-a-b,other=length*Math.sin(b*D)/Math.sin(c*D);return [[x,y],[x+length,y],exactPolar(x,y,other,a)]}
 const polyInterior=n=>180*(n-2)/n,polyExterior=n=>360/n;
-function linePairGeometry(d){const centre=[400,220],start=d.rotation||0,angle=d.angle||0,parallel=(d.relation||(!angle?'Parallel':angle===90?'Perpendicular':'Neither'))==='Parallel';const lines=parallel?[-65,65].map(off=>{const c=polar(...centre,off,start+90);return [polar(...c,180,start),polar(...c,180,start+180)]}):[[polar(...centre,180,start),polar(...centre,180,start+180)],[polar(...centre,155,start+angle),polar(...centre,155,start+angle+180)]];return {lines,points:[...lines.flat(),...(!parallel?[centre]:[])],parallel,centre};}
+function linePairGeometry(d){const centre=[400,220],start=d.rotation||0,angle=d.angle||0,parallel=(d.relation||(!angle?'Parallel':angle===90?'Perpendicular':'Neither'))==='Parallel';const lines=parallel?[-65,65].map(off=>{const c=exactPolar(...centre,off,start+90);return [exactPolar(...c,180,start),exactPolar(...c,180,start+180)]}):[[exactPolar(...centre,180,start),exactPolar(...centre,180,start+180)],[exactPolar(...centre,155,start+angle),exactPolar(...centre,155,start+angle+180)]];return {lines,points:[...lines.flat(),...(!parallel?[centre]:[])],parallel,centre};}
 const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-quad-features'];
  // The coordinates are in centimetres. Rotation and centring never rescale them.
  function calibratedGeometry(d){
