@@ -163,3 +163,9 @@ These are authored grid variants; source diagram and mark scheme checks and clas
 - `partition-shape` → `geoboard:cut-triangle-halves`, `geoboard:cut-rectangle-triangles`, `geoboard:cut-rectangle-squares`: one-cut partitions of convex reference shapes, requiring the requested resulting polygon types and/or equal areas. Exact lattice boundary paths yield the resulting polygons; collinear intermediate boundary pegs are not counted as vertices. Both endpoint orders are valid. The pupil view and print retain the reference but omit the solution; teacher diagrams show an example and resulting areas.
 
 These are authored variants, not yet source-diagram or mark-scheme verified. Multi-cut partitions, general concave reference shapes, and cuts with non-lattice endpoints remain outstanding. No coordinate axes are introduced.
+
+## Two-cut partition batch
+
+- `partition-shape` → `geoboard:cut-square-thirds`, `geoboard:cut-rectangle-three-squares`, `geoboard:cut-rectangle-three-rectangles`. Two distinct non-crossing chords produce three actual convex polygons. Reuse exact lattice boundary splitting, verify all three areas and, when required, all right angles and equal side lengths. Cut order and endpoint direction are irrelevant. Accept oblique cuts for equal-area-only questions. The UI stores four pegs as two independent segments; deleting an endpoint removes that segment, undo restores it, and teacher print and export draw independent lines rather than a closed polygon.
+
+The authored instructions explicitly require four distinct original-boundary pegs. Shared endpoints, junctions, intersecting cuts, cuts ending inside a shape and concave references are not part of this batch. Source diagram/mark scheme and physical classroom verification still pending.
