@@ -1645,7 +1645,7 @@ async function run(){
         const base=M.generate({type:'line-pair'},()=>.4),t={...base,relation,angle:relation==='Parallel'?0:relation==='Perpendicular'?90:85,rotation:35,answer:relation},m=M.linePairGeometry(t);
         const p=m.lines.map(([a,b])=>[b[0]-a[0],b[1]-a[1]]),cos=(p[0][0]*p[1][0]+p[0][1]*p[1][1])/(Math.hypot(...p[0])*Math.hypot(...p[1]));
         assert(relation==='Parallel'?Math.abs(Math.abs(cos)-1)<1e-8:relation==='Perpendicular'?Math.abs(cos)<1e-8:Math.abs(cos)>1e-4&&Math.abs(cos)<.99,'Actual rotated line geometry matches relationship');
-        const item=P.record(id,'challenge',t),pupil=P.renderItem(item,false),key=P.answerGraphic(item);
+        const pub=TT99Goodies.publishing,item=pub.record(id,'challenge',t),pupil=pub.renderItem(item,false),key=pub.answerGraphic(item);
         assert(pupil.querySelectorAll('[data-ag-line-pair]').length===2&&!pupil.querySelector('[data-ag-angle-mark],[data-ag-line-pair-answer],[data-geometry-instrument]'),'Pupil diagram contains only the two unmarked lines');
         assert(key.querySelector('[data-ag-line-pair-answer]').textContent===relation,'Teacher key identifies line relationship');
       }
