@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===39,'Geoboard supports all thirty-nine publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===46,'Geoboard supports all forty-six publication families');
     const multi=id=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
     const draft=P.createDocument();
@@ -746,6 +746,15 @@ async function run(){
     const describe=items.find(item=>item.data.type==='translate-describe'),describePaper=P.renderItem(describe,false);
     assert(describePaper.querySelector('[data-ge-reference]')&&describePaper.querySelector('[data-ge-target]')&&!describePaper.querySelector('[data-ge-paper-metrics]'),'Translation description shows both shapes without answer');
     assert(P.answerGraphic(describe).querySelector('[data-ge-paper-metrics]').textContent===describe.data.challenge.expectedChoice,'Translation teacher key explains movement');
+    const inverseTypes=['translate-inverse','rotate-inverse','rotate-centre-quarter','rotate-centre-half','rotate-describe','transform-identify','reflect-then-translate'];
+    for(const item of items.filter(item=>inverseTypes.includes(item.data.type))){
+      const pupil=P.renderItem(item,false),key=P.answerGraphic(item),c=item.data.challenge;
+      assert(pupil.querySelector('[data-ge-reference]')&&!pupil.querySelector('[data-ge-paper-shape]'),'Inverse task preserves source without revealing solution');
+      if(c.type.startsWith('rotate-centre')){
+        assert(pupil.querySelector('[data-ge-target]')&&!pupil.querySelector('[data-ge-centre]')&&key.querySelector('[data-ge-centre][data-ge-paper-shape]'),'Missing centre is revealed only on teacher graphic');
+      }else if(c.choices)assert(pupil.querySelector('[data-ge-target]')&&key.querySelector('[data-ge-paper-metrics]').textContent===c.expectedChoice,'Description/identification paper and key agree');
+      else assert(key.querySelector('[data-ge-paper-shape]'),'Teacher key shows original or composed outline');
+    }
     const judge=items.find(item=>item.data.type==='symmetry-axis-judge');
     assert(P.renderItem(judge,false).querySelector('[data-ge-mirror]')&&!P.renderItem(judge,false).querySelector('[data-ge-paper-metrics]'),'Proposed line printed without answer');
     assert(P.answerGraphic(judge).querySelector('[data-ge-paper-metrics]').textContent.startsWith(judge.data.challenge.expectedChoice),'Teacher key explains axis judgment');
@@ -854,6 +863,22 @@ async function run(){
           const shifted=target.map(p=>({x:p.x+1,y:p.y}));
           assert(!G.openCheck(shifted,c,d.diagram.gridSize),'Incorrect location rejected even when congruent');
         }else assert(c.choices.length===4&&new Set(c.choices).size===4&&c.choices.includes(c.expectedChoice),'Four distinct translation descriptions with a unique answer');
+      }
+      if(inverseTypes.includes(id)){
+        const c=d.challenge,N=d.diagram.gridSize,ref=c.referencePts,target=c.targetPts||pts;
+        if(id.startsWith('rotate-centre')){
+          const p=pts[0],mean=arr=>({x:arr.reduce((n,q)=>n+q.x,0)/arr.length,y:arr.reduce((n,q)=>n+q.y,0)/arr.length}),a=mean(ref),b=mean(target);
+          const dx=a.x-p.x,dy=a.y-p.y,turn=c.turns,q=turn===1?{x:-dy,y:dx}:turn===-1?{x:dy,y:-dx}:{x:-dx,y:-dy};
+          assert(Math.abs(p.x+q.x-b.x)<1e-9&&Math.abs(p.y+q.y-b.y)<1e-9,'Independent centroid relationship confirms rotation centre');
+          let valid=0;
+          for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(G.openCheck([{x,y}],c,N))valid++;
+          assert(valid===1&&G.openCheck(pts,c,N),'Exactly one valid centre on the whole grid');
+        }else if(c.choices){
+          assert(c.choices.length===3&&new Set(c.choices).size===3&&c.choices.includes(c.expectedChoice),'Three distinct choices with correct transformation');
+        }else{
+          assert(G.openCheck(pts,c,N)&&G.openCheck(pts.slice().reverse(),c,N)&&!G.openCheck(ref,c,N),'Inverse/composite drawing accepts reversed boundary but not the unchanged shape');
+          assert(G.area(ref)===G.area(pts),'Inverse/composite isometry preserves area');
+        }
       }
       if(id==='symmetry-axis-judge')assert(G.openCheck(d.challenge.mirrorPts,{...d.challenge,type:'symmetry-axis-one'},d.diagram.gridSize)===(d.challenge.expectedChoice==='Yes'),'Proposed axis judgment agrees with exact reflection');
       if(id==='find-length')assert(parseFloat(d.challenge.answer)===G.length(pts),'Segment length is exact');
@@ -5302,6 +5327,32 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   assert(moveChoices.length===4&&geoDoc.querySelector('[data-ge-target]'),'Translation description has two outlines and four choices');
   moveChoices.find(b=>b.textContent.trim()===movement.expectedChoice).click();geoDoc.querySelector('[data-gd-pupil-check]').click();
   assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct translation description accepted');
+  for(const type of ['translate-inverse','rotate-inverse','rotate-centre-quarter','rotate-centre-half','rotate-describe','transform-identify','reflect-then-translate']){
+    geoDoc.querySelector('[data-ge-challenge-cat="transform"]').click();geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
+    geoDoc.getElementById('ge-generate').click();await tick();
+    const model=geoState.capture('geoboard').model,c=model.challenge;
+    const tap=p=>geoDoc.querySelector('[data-gp="'+p.x+','+p.y+'"]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
+    assert(geoDoc.querySelector('[data-ge-reference]')&&!model.diagram.pts.length,'New reasoning task starts unanswered');
+    if(type.startsWith('rotate-centre')){
+      assert(!geoDoc.querySelector('[data-ge-centre]')&&geoDoc.querySelector('[data-ge-target]'),'Centre is initially missing');
+      const p=c.solutionPts[0],wrong={x:(p.x+1)%model.diagram.gridSize,y:p.y};
+      tap(wrong);assert(geoDoc.querySelector('[data-ge-centre]'),'Single selected peg is marked with cross');
+      geoDoc.querySelector('[data-gd-pupil-check]').click();assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Wrong centre rejected');
+      tap(p);assert(geoState.capture('geoboard').model.diagram.pts.length===1,'Second tap replaces rather than adds another centre');
+      geoDoc.querySelector('[data-ge-undo-stage]').click();assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify([wrong]),'Undo restores previous centre');
+      geoDoc.querySelector('[data-ge-redo-stage]').click();
+    }else if(c.choices){
+      const choices=[...geoDoc.querySelectorAll('[data-gd-pupil-choice]')];
+      assert(choices.length===3&&geoDoc.querySelector('[data-ge-target]'),'Identification presents two fixed shapes and three choices');
+      choices.find(b=>b.textContent.trim()===c.expectedChoice).click();
+    }else{
+      for(const p of c.solutionPts)tap(p);
+      if(type==='reflect-then-translate')assert(geoDoc.querySelector('[data-ge-mirror]'),'Composite retains fixed mirror');
+    }
+    geoDoc.querySelector('[data-gd-pupil-check]').click();assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct reasoning task accepted: '+type);
+    const saved=geoState.capture('geoboard');geoState.restore('geoboard',saved);await tick();
+    assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(saved.model.diagram.pts),'Reasoning drawing saved and restored');
+  }
   api.remove(qaGeo.record.id);
   assert(api.objects().length===0,'Saved-board fixture starts with an empty board at every viewport width');
   const saveAb=await addForSave('abacus');

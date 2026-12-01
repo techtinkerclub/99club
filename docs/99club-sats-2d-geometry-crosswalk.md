@@ -213,3 +213,14 @@ Validation: 2,000 generated tasks across all five grid-size settings, all 128,00
 The separate Transformations category retains the source polygon, uses a high-contrast rotation centre in live/pupil/teacher graphics, and uses exact integer quarter-turn and translation operations in a mathematical y-up convention. Boundary comparison accepts cyclic starts, reversed traversal and redundant collinear pegs. The generator fits the source, intermediate and final polygons and centre inside the actual selected grid. Teacher keys show the correct final outline; pupil drawing cards do not reveal it. Numbered coordinate-axis exercises remain in the coordinate-grid widget.
 
 Validation: 5,000 seeded generated tasks across all five grid sizes, independently checked against explicit rotation formulas and area preservation; 28,000 accepted/rejected drawing checks and 1,000 unique-answer description checks. Browser regressions added; integrated QA pending. Transformation classification, reverse/missing-centre tasks, intermediate drawings, reflection compositions, non-square guides and source/mark-scheme audit remain outstanding.
+
+## Inverse transformations and transformation reasoning batch
+
+- `geoboard:translate-inverse`: recover the original polygon from its translated image by reversing the movement.
+- `geoboard:rotate-inverse`: recover the original from a quarter- or half-turn image about a fixed centre.
+- `geoboard:rotate-centre-quarter`, `geoboard:rotate-centre-half`: mark the unique centre on an unnumbered grid from two fixed polygons and the specified rotation. A second tap replaces the centre; dragging and undo/redo supported. No answer cross appears on the pupil worksheet.
+- `geoboard:rotate-describe`: distinguish 90-degree clockwise, 90-degree anticlockwise and 180-degree rotation about a specified centre.
+- `geoboard:transform-identify`: distinguish translation, rotation and reflection of a scalene triangle (unique correspondence, eliminating symmetry-based ambiguity).
+- `geoboard:reflect-then-translate`: apply reflection about the given dashed axis and then a stated translation; draw only the final outline.
+
+All tasks preserve the existing unnumbered-grid contract and separate online/paper/teacher responses. The centre checker evaluates the entire transformed boundary, not merely a chosen vertex. Independent validation: 3,500 seeded questions across five grid sizes; 89,000 candidate centres exhaustively assessed, 1,000 independent description/classification checks and 1,500 inverse/composite drawing checks. Integrated browser QA pending. Classification currently uses scalene triangles and centre tasks use lattice-pegged centres. Similarity, enlargement, more complex compositions, non-square guides and source fidelity/mark-scheme verification remain outstanding.
