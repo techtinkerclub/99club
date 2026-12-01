@@ -5088,6 +5088,17 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Actual peg drawing accepted: '+type);
     const saved=geoState.capture('geoboard');geoState.restore('geoboard',saved);await tick();
     assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(saved.model.diagram.pts),'Open drawing survives restore: '+type);
+    if(type.startsWith('cut-')&&solution.length===4){
+      const p=solution[0];
+      geoDoc.querySelector('[data-gp="'+p.x+','+p.y+'"]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
+      const del=geoDoc.querySelector('[data-ge-delete]');
+      assert(del.textContent==='Delete cut','Removal explains whole-cut behaviour');
+      del.click();
+      assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(solution.slice(2)),'Removing a cut preserves the other segment');
+      assert(geoDoc.querySelector('[data-gd-pupil-check]').disabled,'Incomplete multi-cut drawing cannot be submitted');
+      geoDoc.querySelector('[data-ge-undo-stage]').click();
+      assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(solution),'Undo restores both separate cuts');
+    }
   }
   api.remove(qaGeo.record.id);
   assert(api.objects().length===0,'Saved-board fixture starts with an empty board at every viewport width');
