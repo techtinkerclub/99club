@@ -29,6 +29,12 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(id.startsWith('circle-match-')){
+   const names=id==='circle-match-basic'?['Radius','Diameter','Circumference']:id==='circle-match-lines'?['Chord','Tangent','Arc']:['Sector','Segment','Annulus'];
+   assert(t.circleParts.length===3&&new Set(t.circleParts).size===3&&names.every(n=>t.circleParts.includes(n)),'Circle matching permutation');
+   assert(t.circleRotations.length===3&&t.circleRotations.every(a=>Number.isInteger(a)&&a>=0&&a<360),'Circle matching rotations');
+   assert(t.parts.length===3&&t.parts.every((p,i)=>p.label===names[i]&&t.circleParts[p.answer-1]===p.label)&&new Set(t.parts.map(p=>p.answer)).size===3,'All three matches have exactly one correct diagram');
+  }
   if(['linked-hexagon-fraction','linked-curved-perimeter','linked-triangle-strip','linked-mixed-tile-dimensions','linked-parallel-triangle'].includes(id)){
    const m=M.linkedGeometry(t),p=m.points,answers=t.parts.map(q=>q.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
    let expected;
