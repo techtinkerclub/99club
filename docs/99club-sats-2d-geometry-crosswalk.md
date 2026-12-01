@@ -287,3 +287,11 @@ Explicit endpoint extension and dimension lines added to ten further linked chal
 ### Remaining linked-geometry dimension guides
 
 All dimension calls within the linked-geometry renderer now request an explicit guide, including the common side-dimension helper, diagonal lengths, inner square dimensions, radii and the two isosceles cases. Dimension labels carry their measured endpoint pair; the diagram frame includes guide vertices and label extents on screen and paper. The browser audit iterates all linked challenge IDs with two seeded variants and checks label-to-guide correspondence and containment for both pupil and teacher output. This is a structural audit, not proof that all labels fit or every generated diagram is visually clear. CI, physical print and classroom verification remain pending.
+
+## Concave and mixed-polygon partition batch
+
+- `geoboard:cut-concave-rectangles`: split a randomly rotated/reflected L-shape into two rectangles, with either valid cut accepted. A square counts as a rectangle; equal areas are not required.
+- `geoboard:cut-concave-halves`: split an L-shape into two equal-area parts using a straight interior chord.
+- `geoboard:cut-triangle-quadrilateral`: split a triangle into one triangle and one quadrilateral; accepts any valid lattice cut between the appropriate boundary points.
+
+The shared partition engine now rejects proper boundary crossings, grazing a third boundary vertex, boundary-overlapping chords and exterior chords before computing actual polygon areas and side counts. Existing single/two-cut tasks reuse the stricter predicate. Browser checks cover alternative solutions, invalid chords, reflection, reversed endpoints, generation at all supported grid sizes, live interaction, save/restore and printable answer examples. Total Geoboard families: 66. This batch still requires boundary lattice pegs and one straight cut; general multi-cut junctions, non-lattice endpoints and source/mark-scheme verification remain outstanding. CI pending.
