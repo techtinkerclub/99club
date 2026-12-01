@@ -29,6 +29,11 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(id==='line-pair'){
+   const m=M.linePairGeometry(t),[u,v]=m.lines.map(([a,b])=>b.map((x,i)=>x-a[i])),norm=Math.hypot(...u)*Math.hypot(...v),dot=(u[0]*v[0]+u[1]*v[1])/norm,cross=(u[0]*v[1]-u[1]*v[0])/norm;
+   assert(t.relation==='Parallel'?Math.abs(cross)<1e-12:t.relation==='Perpendicular'?Math.abs(dot)<1e-12:Math.abs(dot)>1e-3&&Math.abs(cross)>1e-3,'Exact line relationship at every generated orientation');
+   if(t.relation==='Parallel'){const w=m.lines[1][0].map((x,i)=>x-m.lines[0][0][i]);assert(Math.abs(u[0]*w[1]-u[1]*w[0])/Math.hypot(...u)>1,'Parallel lines remain distinct');}
+  }
   if(['measure-side-angle','measure-longest-largest','measure-quad-features'].includes(id)){
    const m=M.calibratedGeometry(t),raw=t.measurePoints,n=raw.length;
    const length=i=>Math.hypot(raw[i][0]-raw[(i+1)%n][0],raw[i][1]-raw[(i+1)%n][1]);
