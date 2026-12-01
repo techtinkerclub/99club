@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===53,'Geoboard supports all fifty-three publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===59,'Geoboard supports all fifty-nine publication families');
     const multi=id=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
     const draft=P.createDocument();
@@ -763,6 +763,14 @@ async function run(){
         assert(pupil.querySelector('[data-ge-centre]')&&key.querySelector('[data-ge-paper-shape]')&&!pupil.querySelector('[data-ge-target]'),'Scale drawing shows centre and blank response; key shows image');
         assert(!pupil.querySelector('[data-worksheet-response-field]'),'Scale drawing has no redundant response box');
       }else assert(pupil.querySelector('[data-ge-target]')&&!pupil.querySelector('[data-ge-paper-metrics]')&&key.querySelector('[data-ge-paper-metrics]').textContent===c.expectedChoice,'Similarity comparison shows both shapes and hides answer');
+    }
+    const advancedScaleTypes=['enlarge-fractional','enlarge-negative','enlarge-centre','similarity-factor-from-area','similarity-original-area','similarity-original-perimeter'];
+    for(const item of items.filter(item=>advancedScaleTypes.includes(item.data.type))){
+      const pupil=P.renderItem(item,false),key=P.answerGraphic(item),c=item.data.challenge;
+      assert(pupil.querySelector('[data-ge-reference]')&&!pupil.querySelector('[data-ge-paper-shape]'),'Advanced scale tasks do not leak solution');
+      if(c.type==='enlarge-centre')assert(pupil.querySelector('[data-ge-target]')&&!pupil.querySelector('[data-ge-centre]')&&key.querySelector('[data-ge-centre][data-ge-paper-shape]'),'Missing enlargement centre appears only in key');
+      else if(c.solutionPts)assert(pupil.querySelector('[data-ge-centre]')&&key.querySelector('[data-ge-paper-shape]'),'Scale drawing preserves centre and solved outline');
+      else assert(pupil.querySelector('[data-ge-target]')&&!pupil.querySelector('[data-ge-paper-metrics]')&&key.querySelector('[data-ge-paper-metrics]').textContent===c.expectedChoice,'Inverse reasoning hides answer on pupil paper');
     }
     const judge=items.find(item=>item.data.type==='symmetry-axis-judge');
     assert(P.renderItem(judge,false).querySelector('[data-ge-mirror]')&&!P.renderItem(judge,false).querySelector('[data-ge-paper-metrics]'),'Proposed line printed without answer');
@@ -910,6 +918,22 @@ async function run(){
             const expected=id==='similarity-scale-factor'?(c.scaleDen===1?String(c.scaleNum):c.scaleNum+'/'+c.scaleDen):String(n)+(id==='similarity-area'?' square units':' units');
             assert(c.expectedChoice===expected&&c.choices.length===4&&new Set(c.choices).size===4&&c.choices.includes(expected),'Independent scale reasoning verifies unique answer');
           }
+        }
+      }
+      if(advancedScaleTypes.includes(id)){
+        const c=d.challenge,N=d.diagram.gridSize,a=c.referencePts,b=c.targetPts||c.solutionPts,k=c.scaleNum/c.scaleDen;
+        assert([...a,...b].every(p=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<N&&p.y>=0&&p.y<N),'Advanced scale task fits selected grid');
+        assert(Math.abs(G.area(b)-G.area(a)*k*k)<1e-9,'Signed and fractional area ratio is squared');
+        const maps=(p,o,q)=>(p.x-o.x)*c.scaleNum===(q.x-o.x)*c.scaleDen&&(p.y-o.y)*c.scaleNum===(q.y-o.y)*c.scaleDen;
+        if(id==='enlarge-centre'){
+          assert(a.every((p,i)=>maps(p,pts[0],b[i])),'Independent rational formula confirms centre');
+          let count=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(G.openCheck([{x,y}],c,N))count++;
+          assert(count===1&&G.openCheck(pts,c,N),'Exactly one centre is accepted');
+        }else if(c.solutionPts){
+          assert(a.every((p,i)=>maps(p,c.centre,b[i]))&&G.openCheck(b,c,N)&&G.openCheck(b.slice().reverse(),c,N)&&!G.openCheck(a,c,N),'Signed and rational constructions accept exact image only');
+        }else{
+          const expected=id==='similarity-factor-from-area'?(c.scaleDen===1?String(c.scaleNum):c.scaleNum+'/'+c.scaleDen):String(id==='similarity-original-area'?G.area(a):G.perimeter(a))+(id==='similarity-original-area'?' square units':' units');
+          assert(c.expectedChoice===expected&&c.choices.length===4&&new Set(c.choices).size===4,'Inverse scale reasoning answer verified');
         }
       }
       if(id==='symmetry-axis-judge')assert(G.openCheck(d.challenge.mirrorPts,{...d.challenge,type:'symmetry-axis-one'},d.diagram.gridSize)===(d.challenge.expectedChoice==='Yes'),'Proposed axis judgment agrees with exact reflection');
@@ -5402,6 +5426,30 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     geoDoc.querySelector('[data-gd-pupil-check]').click();assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct similarity response accepted: '+type);
     const saved=geoState.capture('geoboard');geoState.restore('geoboard',saved);await tick();
     assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(saved.model.diagram.pts),'Scale response survives restore');
+  }
+  for(const type of ['enlarge-fractional','enlarge-negative','enlarge-centre','similarity-factor-from-area','similarity-original-area','similarity-original-perimeter']){
+    geoDoc.querySelector('[data-ge-challenge-cat="similarity"]').click();geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
+    geoDoc.getElementById('ge-generate').click();await tick();
+    const model=geoState.capture('geoboard').model,c=model.challenge;
+    const tap=p=>geoDoc.querySelector('[data-gp="'+p.x+','+p.y+'"]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
+    assert(geoDoc.querySelector('[data-ge-reference]')&&!model.diagram.pts.length,'Advanced similarity starts unanswered');
+    if(type==='enlarge-centre'){
+      assert(!geoDoc.querySelector('[data-ge-centre]')&&geoDoc.querySelector('[data-ge-target]'),'Missing enlargement centre is hidden');
+      const p=c.solutionPts[0],wrong={x:(p.x+1)%model.diagram.gridSize,y:p.y};
+      tap(wrong);geoDoc.querySelector('[data-gd-pupil-check]').click();
+      assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Incorrect enlargement centre rejected');
+      tap(p);assert(geoState.capture('geoboard').model.diagram.pts.length===1,'Centre replacement uses one peg');
+      geoDoc.querySelector('[data-ge-undo-stage]').click();assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify([wrong]),'Undo restores previous centre');
+      geoDoc.querySelector('[data-ge-redo-stage]').click();
+    }else if(c.solutionPts){for(const p of c.solutionPts)tap(p)}
+    else{
+      const choices=[...geoDoc.querySelectorAll('[data-gd-pupil-choice]')];
+      assert(choices.length===4&&geoDoc.querySelector('[data-ge-target]'),'Inverse reasoning shows both shapes and choices');
+      choices.find(b=>b.textContent.trim()===c.expectedChoice).click();
+    }
+    geoDoc.querySelector('[data-gd-pupil-check]').click();assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct advanced similarity accepted: '+type);
+    const saved=geoState.capture('geoboard');geoState.restore('geoboard',saved);await tick();
+    assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(saved.model.diagram.pts),'Advanced similarity response survives reopening');
   }
   api.remove(qaGeo.record.id);
   assert(api.objects().length===0,'Saved-board fixture starts with an empty board at every viewport width');
