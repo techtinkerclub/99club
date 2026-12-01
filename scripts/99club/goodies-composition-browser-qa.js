@@ -4906,6 +4906,18 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       assert(ck.pupilAnswerCorrect(spec,answers,t.answer),'Exact measurements accepted');
       for(let i=0;i<t.parts.length;i++){const p=t.parts[i],near=answers.slice(),far=answers.slice();near[i]=String(p.answer+p.tolerance);far[i]=String(p.answer+2*p.tolerance);assert(ck.pupilAnswerCorrect(spec,near,t.answer)&&!ck.pupilAnswerCorrect(spec,far,t.answer),'Measurement tolerance applied independently');}
     }
+    for(const [type,minimum] of [['linked-segment-ratio',2],['linked-strip-length',2],['linked-curved-perimeter',1],['linked-rectangle-square-difference',3],['linked-equal-perimeter-shapes',2],['linked-linear-gaps',3],['linked-square-arrangement',3],['linked-similar-rectangles',4],['linked-joined-squares',1],['linked-frame-area',2]]){
+      const t=M.generate({type,enrichment:true},()=>.37),item=P.record(id,'challenge',t);
+      for(const svg of [P.renderItem(item,false),P.answerGraphic(item)]){
+        const guides=[...svg.querySelectorAll('[data-ag-distance-guide]')];
+        assert(guides.length>=minimum,'Explicit dimensions for '+type);
+        for(const g of guides){
+          const a=g.getAttribute('data-ag-dimension-from').split(' ').map(Number),b=g.getAttribute('data-ag-dimension-to').split(' ').map(Number);
+          assert(a.length===2&&b.length===2&&[...a,...b].every(Number.isFinite)&&Math.hypot(a[0]-b[0],a[1]-b[1])>0,'Dimension guide identifies two distinct endpoints');
+          assert(!/NaN|Infinity/.test(g.getAttribute('d')),'Valid guide path');
+        }
+      }
+    }
     for(const type of ['linked-mixed-tile-dimensions','linked-tiled-rectangle']){
       const pack=P.createDocument();pack.generate(id,P.defaultSettings(id),1,type);const item=pack.list()[0],pupil=P.renderItem(item,false),key=P.answerGraphic(item);
       for(const svg of [pupil,key]){
