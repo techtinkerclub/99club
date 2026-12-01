@@ -253,3 +253,10 @@ The generator selects lattice-compatible polygons and fits both images and centr
 - Additional `linked-parallel-triangle`: alternate interior angles and straight-line sum in a triangle between parallel lines.
 
 Each uses the shared ordered-parts assessment, mathematical model and pupil/teacher graphics. Independent model checks verified 5,000 generated tasks; full geometry inventory regression executed with 155 families and 11,160 seeded samples. Browser/print rendering, original SATs source/mark-scheme verification, and physical classroom acceptance remain outstanding.
+
+## Multi-select shape properties batch
+
+- `geoboard:property-parallel-one`, `property-parallel-two`: select quadrilaterals with exactly one or exactly two pairs of parallel sides; other polygons are distractors. The exact wording avoids ambiguity over inclusive trapezium definitions.
+- `geoboard:property-right-angle`, `property-equal-sides`: select all shapes containing a right angle or having every side the same length. Mixed convex and concave polygons and rotated/reflected examples. Integer cross products, adjacent dot products and squared lengths determine the answer, independently of diagram orientation.
+
+Four additional Geoboard publication families (63 total). Pupil diagrams omit selection marks and property captions; teacher graphics show all correct selections and a property-specific explanation under each diagram. Existing tap/keyboard selection, undo, redo and saved state are reused. Browser regression includes independent angle/length predicates, all 64 response subsets per representative task, paper/teacher rendering and live interaction for each family. CI and original source diagram/mark-scheme verification pending. These are authored variants, not claims of exact source reproduction.
