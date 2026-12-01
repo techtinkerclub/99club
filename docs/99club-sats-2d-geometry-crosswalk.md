@@ -268,3 +268,10 @@ Four additional Geoboard publication families (63 total). Pupil diagrams omit se
 - `circle-match-regions`: KS3 opt-in distinguish sector, segment and annulus by the shaded region.
 
 Each term has its own numeric matching field. Pupils enter the diagram number once per term; the three-part assessment rejects a wrong or duplicate match. All diagrams have equal radii, external number labels, and no answer text until the teacher key. The source SATs layout is not reproduced verbatim: this is an authored three-diagram alternative to matching labels on the same diagram. Browser regressions check exact radius, diameter, chord and tangent geometry, three response fields, answer separation and ordered-parts marking; generator tests cover valid permutations. CI and source/mark-scheme/physical print verification are outstanding.
+
+## Calibrated multi-instrument measurements and dimension clarity
+
+- `measure-side-angle`, `measure-longest-largest`, `measure-quad-features`: pupils use virtual physical rulers and protractors without automatic measurement readouts. The figures retain 40 model units per centimetre under rotations. The print cards have a fixed physical scale and a 5 cm calibration reference. Lengths are rounded to the nearest millimetre with a 1 mm marking tolerance; angles to the nearest degree with a 1 degree tolerance. Each measurement has its own answer field. Physical printer output remains to be checked at 100% scaling.
+- `linked-mixed-tile-dimensions`, `linked-tiled-rectangle`: dimension guides identify the actual endpoints of each measured segment, rather than floating nearby. Identical rotated tiles share the same styling; wording distinguishes a single tile from the whole rectangle and explicitly states that all tiles have the same dimensions even when rotated. This is the first targeted pass of the dimension-guide visual audit, not certification of all geometry figures.
+
+Generation and browser regressions cover independent measurements, tolerance limits, true-size paper metadata, dimension endpoints and consistent tile styling. CI and physical classroom/print verification pending.
