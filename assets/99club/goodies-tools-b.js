@@ -4456,6 +4456,9 @@ const GE_TEMPLATES=[
     {id:'cut-triangle-halves',category:'construct',title:'Divide a triangle into equal areas',desc:'Draw one straight cut making two equal-area triangles.'},
     {id:'cut-rectangle-triangles',category:'construct',title:'Split a rectangle into two triangles',desc:'Draw one cut making two triangles.'},
     {id:'cut-rectangle-squares',category:'construct',title:'Split a rectangle into two squares',desc:'Draw one cut making two squares.'},
+    {id:'cut-square-thirds',category:'construct',title:'Divide a square into three equal areas',desc:'Draw two separate straight cuts to make three equal-area parts.'},
+    {id:'cut-rectangle-three-squares',category:'construct',title:'Split a rectangle into three squares',desc:'Draw two separate straight cuts to make three squares.'},
+    {id:'cut-rectangle-three-rectangles',category:'construct',title:'Split a rectangle into three equal rectangles',desc:'Draw two separate straight cuts to make three equal-area rectangles.'},
     {id:'area-perimeter-units',category:'reason',title:'Same number, same measure?',desc:'Reason about area and perimeter when their numerical values match.'}
   ];
 const GE_GRID_SIZES=[5,7,9,11,13];
@@ -4469,7 +4472,10 @@ function gePerimeter(pts){return pts.length<3?0:pts.reduce((sum,a,i)=>{const b=p
 function geLength(pts){return pts.length===2?Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y):0}
 function geMetric(v){return String(Number(v.toFixed(2)))}
 const geGivenBuild=type=>['complete-kite','complete-area-parallelogram'].includes(type);
-const geCutBuild=type=>['cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares'].includes(type);
+const geMultiCut=type=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(type);
+const geCutBuild=type=>geMultiCut(type)||['cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares'].includes(type);
+const geCutCount=type=>geMultiCut(type)?4:2;
+const geCutSegments=pts=>Array.from({length:Math.floor(pts.length/2)},(_,i)=>pts.slice(2*i,2*i+2));
 const geOpenBuild=type=>['build-area-perimeter','build-triangle-property','build-quad-three-acute'].includes(type)||geGivenBuild(type)||geCutBuild(type);
 // Convex reference shapes only: enumerate lattice points on the boundary in order.
 // The two boundary paths plus the chord are the two actual resulting polygons.
@@ -4489,8 +4495,29 @@ function geCutParts(pts,ref,N){
  if(parts.some(p=>p.length<3||geArea(p)<=0)||geArea(parts[0])+geArea(parts[1])!==geArea(ref))return null;
  return parts;
 }
+// Each chord has distinct endpoints on the original boundary. The second
+// chord must split exactly one of the two convex pieces; crossing cuts fail.
+function gePartitionParts(pts,c,N){
+ if(!Array.isArray(pts)||pts.length!==geCutCount(c.type))return null;
+ const first=geCutParts(pts.slice(0,2),c.referencePts,N);if(!first||!geMultiCut(c.type))return first;
+ if(new Set(pts.map(p=>p.x+','+p.y)).size!==4||!geCutParts(pts.slice(2),c.referencePts,N))return null;
+ for(let i=0;i<2;i++){
+   const pieces=geCutParts(pts.slice(2),first[i],N);
+   if(pieces)return [...pieces,first[1-i]];
+ }
+ return null;
+}
+function geRightQuad(p,square=false){
+ if(p.length!==4)return false;
+ const v=p.map((a,i)=>({x:p[(i+1)%4].x-a.x,y:p[(i+1)%4].y-a.y}));
+ return v.every((a,i)=>a.x*v[(i+1)%4].x+a.y*v[(i+1)%4].y===0&&(!square||a.x*a.x+a.y*a.y===v[0].x*v[0].x+v[0].y*v[0].y));
+}
 function geCutCheck(pts,c,N){
- const parts=geCutParts(pts,c.referencePts,N);if(!parts)return false;
+ const parts=gePartitionParts(pts,c,N);if(!parts)return false;
+ if(geMultiCut(c.type)){
+   const equal=parts.every(p=>geArea(p)===geArea(parts[0]));
+   return equal&&(c.type==='cut-square-thirds'||parts.every(p=>geRightQuad(p,c.type==='cut-rectangle-three-squares')));
+ }
  const equal=geArea(parts[0])===geArea(parts[1]);
  if(c.type==='cut-square-halves')return equal;
  if(c.type==='cut-triangle-halves')return equal&&parts.every(p=>p.length===3);
@@ -4524,7 +4551,7 @@ function geOpenCheck(pts,c,N){
  return c.property==='right-angled'?corners.some(q=>q.dot===0):c.property==='acute-angled'?corners.every(q=>q.dot>0):c.property==='obtuse-angled'?corners.some(q=>q.dot<0):c.property==='isosceles'?sides.size<=2:c.property==='scalene'?sides.size===3:false;
 }
 function geOpenFeedback(pts,c,N){
- if(geCutBuild(c.type))return geCutCheck(pts,c,N)?'Correct — your cut makes the requested parts.':!geCutParts(pts,c.referencePts,N)?'Choose two boundary pegs so the line passes through the inside of the shape.':'Not quite — recheck the shapes or areas of both pieces.';
+ if(geCutBuild(c.type))return geCutCheck(pts,c,N)?'Correct — your drawing makes the requested parts.':!gePartitionParts(pts,c,N)?(geMultiCut(c.type)?'Draw two separate cuts joining four different boundary pegs. The cuts must not cross.':'Choose two boundary pegs so the line passes through the inside of the shape.'):'Not quite — recheck the shapes or areas of all the pieces.';
  if(!G.challengeKit.simplePolygon(pts)||geArea(pts)<=0)return 'Use distinct pegs in boundary order to make a non-crossing polygon.';
  if(c.type==='build-area-perimeter'){
    const a=Math.abs(geArea(pts)-c.targetArea)<1e-8,p=Math.abs(gePerimeter(pts)-c.targetPerimeter)<1e-8;
@@ -4594,7 +4621,15 @@ function geGenerate(type,settings={},rng=Math.random){
    prompt='Join four pegs to draw a quadrilateral with exactly three acute interior angles.';answer='Accept any non-crossing quadrilateral with exactly three acute interior angles; the example is not unique.';extra={solutionPts,hiddenMetrics:['area','perimeter']};
  }else if(geCutBuild(type)){
    let referencePts,solutionPts;
-   if(type==='cut-square-halves'){
+   if(geMultiCut(type)){
+     const unit=r(1,Math.floor(max/3)),long=3*unit,other=type==='cut-square-thirds'?long:type==='cut-rectangle-three-squares'?unit:r(1,max),vertical=rng()<.5;
+     referencePts=rectangle(vertical?other:long,vertical?long:other);
+     const a=referencePts[0],b=referencePts[1],d=referencePts[3];
+     solutionPts=[1,2].flatMap(i=>vertical?[{x:a.x,y:a.y+i*unit},{x:b.x,y:a.y+i*unit}]:[{x:a.x+i*unit,y:a.y},{x:a.x+i*unit,y:d.y}]);
+     const shape=type==='cut-square-thirds'?'square':'rectangle',target=type==='cut-square-thirds'?'three parts of equal area':type==='cut-rectangle-three-squares'?'three squares':'three rectangles of equal area';
+     prompt='Draw two straight cuts to divide the '+shape+' into '+target+'. Use four different boundary pegs; the cuts must not cross.';
+     answer='Accept any two separate straight cuts making '+target+'. Each part has area '+geArea(referencePts)/3+' square units.';
+   }else if(type==='cut-square-halves'){
      const side=2*r(1,Math.floor(max/2));referencePts=rectangle(side,side);
      const [a,b,c,d]=referencePts;
      solutionPts=pick([[a,c],[b,d],[{x:a.x+side/2,y:a.y},{x:d.x+side/2,y:d.y}],[{x:a.x,y:a.y+side/2},{x:b.x,y:b.y+side/2}]]);
@@ -4656,14 +4691,16 @@ function gePaper(data,teacher=false,graphicOnly=false){
  add('rect',{width:W,height:H,fill:'#fff'});
  for(let i=0;i<N;i++){const a=gridPad+i*step;add('line',{x1:a,y1:gridPad,x2:a,y2:W-gridPad,stroke:'#e1e8e8','stroke-width':1});add('line',{x1:gridPad,y1:a,x2:W-gridPad,y2:a,stroke:'#e1e8e8','stroke-width':1})}
  if(c?.referencePts)add(geGivenBuild(c.type)?'polyline':'polygon',{points:c.referencePts.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' '),fill:geGivenBuild(c.type)?'none':'#c7c7c7','fill-opacity':.65,stroke:'#303030','stroke-width':2.5,'data-ge-reference':'1'});
- if(pts.length>1)add(pts.length>2?'polygon':'polyline',{points:pts.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' '),fill:pts.length>2?'#d8ede9':'none','fill-opacity':.65,stroke:'#287b72','stroke-width':3,'stroke-linejoin':'round','data-ge-paper-shape':'1'});
+ if(geMultiCut(c?.type)){
+   for(const segment of geCutSegments(pts))add('polyline',{points:segment.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' '),fill:'none',stroke:'#287b72','stroke-width':3,'data-ge-paper-shape':'1'});
+ }else if(pts.length>1)add(pts.length>2?'polygon':'polyline',{points:pts.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' '),fill:pts.length>2?'#d8ede9':'none','fill-opacity':.65,stroke:'#287b72','stroke-width':3,'stroke-linejoin':'round','data-ge-paper-shape':'1'});
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=xy({x,y});add('circle',{cx:v.x,cy:v.y,r:Math.min(3.7,step*.09),fill:'#849a9e','data-ge-paper-pin':x+','+y})}
  pts.forEach((p,i)=>{const v=xy(p);add('circle',{cx:v.x,cy:v.y,r:Math.min(6,step*.15),fill:'#fff',stroke:'#287b72','stroke-width':2,'data-ge-paper-vertex':i});text(v.x+8,v.y-8,String.fromCharCode(65+i),{'font-size':Math.min(16,step*.38),stroke:'#fff','stroke-width':3,'paint-order':'stroke'})});
  if(teacher||!c){
    let summary=N+' × '+N+' pins · 1 unit between adjacent pins';
    text(W/2,W+13,summary,{'text-anchor':'middle','font-size':13,fill:'#52666d'});
    let metrics='';
-   if(geCutBuild(c?.type)&&pts.length===2){const parts=geCutParts(pts,c.referencePts,N);if(parts)metrics='Areas: '+parts.map(p=>geMetric(geArea(p))).join(' and ')+' square units';}
+   if(geCutBuild(c?.type)&&pts.length===geCutCount(c.type)){const parts=gePartitionParts(pts,c,N);if(parts)metrics='Areas: '+parts.map(p=>geMetric(geArea(p))).join(' and ')+' square units';}
    else if(pts.length===2)metrics='Length: '+geMetric(geLength(pts))+' units';
    else if(pts.length>2)metrics=G.challengeKit?.simplePolygon&&!G.challengeKit.simplePolygon(pts)?'Crossing polygon — measurements not shown':'Perimeter: '+geMetric(gePerimeter(pts))+' units · Area: '+geMetric(geArea(pts))+' square units';
    if(metrics)text(W/2,W+36,metrics,{'text-anchor':'middle','font-size':14,'data-ge-paper-metrics':'1'});
@@ -4864,7 +4901,9 @@ function geoboard(){
       svg.appendChild(geSvgEl('circle',{cx:v.x,cy:v.y,r:5.5,fill:'#82979b'}));
     }
     if(challenge?.referencePts){for(let i=0;i<N;i++){const a=gridPad+i*gridStep;svg.appendChild(geSvgEl('line',{x1:a,y1:gridPad,x2:a,y2:gridPad+gridW,stroke:'#c8d0d0'}));svg.appendChild(geSvgEl('line',{x1:gridPad,y1:a,x2:gridPad+gridW,y2:a,stroke:'#c8d0d0'}))}svg.appendChild(geSvgEl(geGivenBuild(challenge.type)?'polyline':'polygon',{points:challenge.referencePts.map(p=>{const v=px(p);return v.x+','+v.y}).join(' '),fill:geGivenBuild(challenge.type)?'none':'#c7c7c7','fill-opacity':.65,stroke:'#303030','stroke-width':3,'data-ge-reference':'1'}))}
-    if(pts.length){
+    if(geMultiCut(challenge?.type)){
+      for(const segment of geCutSegments(pts))svg.appendChild(geSvgEl('polyline',{points:segment.map(p=>{const v=px(p);return v.x+','+v.y}).join(' '),fill:'none',stroke:'#2f6f68','stroke-width':4,'data-ge-export-shape':'1'}));
+    }else if(pts.length){
       const coords=pts.map(p=>{const v=px(p);return v.x+','+v.y});
       if(pts.length>2)coords.push(coords[0]);
       svg.appendChild(geSvgEl('polyline',{points:coords.join(' '),fill:pts.length>2?'#cbe7e2':'none','fill-opacity':pts.length>2?.32:0,stroke:'#2f6f68','stroke-width':4,'stroke-linejoin':'round','stroke-linecap':'round','data-ge-export-shape':'1'}));
@@ -4875,6 +4914,10 @@ function geoboard(){
       svg.appendChild(geSvgEl('text',{x:v.x+15,y:v.y-13,'font-family':'Arial,sans-serif','font-size':16,'font-weight':800,fill:'#344d54'},label));
     });
     const parts=[];
+    if(geCutBuild(challenge?.type)){
+      const pieces=gePartitionParts(pts,challenge,N);
+      if(pieces&&!pupil)parts.push('Areas: '+pieces.map(p=>geMetric(geArea(p))).join(' · ')+' square units');
+    }else{
     const vertexText=exportMetricHidden('vertices',pupil)?'?':String(pts.length);
     parts.push('Vertices: '+vertexText);
     if(pts.length===2){
@@ -4882,6 +4925,7 @@ function geoboard(){
     }else if(pts.length>=3){
       parts.push('Perimeter ≈ '+(exportMetricHidden('perimeter',pupil)?'?':perimeter().toFixed(2)+' units'));
       parts.push('Area = '+(exportMetricHidden('area',pupil)?'?':area().toFixed(2)+' square units'));
+    }
     }
     if(!pupil)svg.appendChild(geSvgEl('text',{x:width/2,y:readY,'text-anchor':'middle','font-family':'Arial,sans-serif','font-size':17,'font-weight':700,fill:'#425b62'},parts.join('   ·   ')));
     svg.appendChild(geSvgEl('text',{x:width-48,y:height-20,'text-anchor':'end','font-family':'Arial,sans-serif','font-size':10,fill:'#87969a'},'99 Club Studio'));
@@ -5030,6 +5074,9 @@ function geoboard(){
   function pointPx(p){
     return{x:pad+p.x*step,y:pad+(N-1-p.y)*step};
   }
+  function cutPath(){
+    return geCutSegments(pts).map(segment=>segment.map((p,i)=>{const v=pointPx(p);return (i?'L':'M')+v.x+' '+v.y}).join(' ')).join(' ');
+  }
   function polyPoints(){
     if(!pts.length)return'';
     const list=pts.map(p=>{const v=pointPx(p);return v.x+','+v.y;});
@@ -5055,10 +5102,15 @@ function geoboard(){
       y:clamp((N-1)-Math.round((vy-pad)/step),0,N-1)
     };
   }
+  function cutContext(){
+    const count=geCutCount(challenge.type);
+    if(pts.length===count)return 'Check your drawing, or drag an endpoint to adjust a cut.';
+    return (geMultiCut(challenge.type)?(pts.length<2?'First cut: ':'Second cut: '):'')+(pts.length%2?'tap the other boundary peg.':'tap a boundary peg to start.');
+  }
   function updateGeometry(){
     updateChallengeAnswer();
     const poly=q('[data-ge-poly]',q('#gd-stage'));
-    if(poly){poly.setAttribute('points',polyPoints());poly.style.fill=pts.length<3?'none':''}
+    if(poly){if(geMultiCut(challenge?.type)){poly.setAttribute('d',cutPath());poly.style.fill='none'}else{poly.setAttribute('points',polyPoints());poly.style.fill=pts.length<3?'none':''}}
     qa('[data-ge-vertex]',q('#gd-stage')).forEach(el=>{
       const i=+el.dataset.geVertex,p=pts[i];if(!p)return;
       const v=pointPx(p);
@@ -5074,7 +5126,7 @@ function geoboard(){
     });
     const readout=q('#ge-readout');if(readout)readout.textContent=metricText();
     const context=q('#ge-context-text');
-    if(context)context.textContent=selected>=0&&pts[selected]
+    if(context)context.textContent=geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]
       ? 'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')'
       : 'Tap a vertex to select it, or drag it straight to another peg.';
     const del=q('[data-ge-delete]');
@@ -5092,7 +5144,7 @@ function geoboard(){
   function deleteVertex(index){
     if(shapeFrozen()||index<0||index>=pts.length)return;
     remember();
-    pts.splice(index,1);
+    if(geMultiCut(challenge?.type))pts.splice(Math.floor(index/2)*2,2);else pts.splice(index,1);
     selected=-1;
     draw();
   }
@@ -5113,7 +5165,7 @@ function geoboard(){
       const [x,y]=peg.dataset.gp.split(',').map(Number);
       const existing=occupied(x,y);
       if(existing>=0){selected=existing;draw();return;}
-      if(geCutBuild(challenge?.type)&&pts.length===2){remember();pts[1]={x,y};selected=1;draw();return;}
+      if(geCutBuild(challenge?.type)&&pts.length===geCutCount(challenge.type)){remember();pts[pts.length-1]={x,y};selected=pts.length-1;draw();return;}
       remember();
       pts.push({x,y});
       selected=pts.length-1;
@@ -5175,19 +5227,19 @@ function geoboard(){
       grid+='<circle class="gd-ge-peg" cx="'+v.x+'" cy="'+v.y+'" r="'+Math.min(5,step*.12)+'" pointer-events="none"></circle>';
     }
     const hitGrid=Array.from({length:N*N},(_,i)=>{const x=i%N,y=Math.floor(i/N),v=pointPx({x,y});return '<circle class="gd-ge-peg-hit" cx="'+v.x+'" cy="'+v.y+'" r="'+Math.min(16,step*.45)+'" fill="transparent" data-gp="'+x+','+y+'"></circle>'}).join('');
-    const poly='<polyline class="gd-poly" data-ge-poly'+(pts.length<3?' style="fill:none"':'')+' points="'+polyPoints()+'"></polyline>';
+    const poly=geMultiCut(challenge?.type)?'<path class="gd-poly" data-ge-poly style="fill:none" d="'+cutPath()+'"/>':'<polyline class="gd-poly" data-ge-poly'+(pts.length<3?' style="fill:none"':'')+' points="'+polyPoints()+'"></polyline>';
     const vertices=pts.map((p,i)=>{
       const v=pointPx(p),label=String.fromCharCode(65+i);
       return '<circle class="gd-point gd-ge-vertex'+(i===selected?' is-selected':'')+'" data-ge-vertex="'+i+'" data-ge-pos="'+p.x+','+p.y+'" tabindex="'+(shapeFrozen()?'-1':'0')+'" role="'+(shapeFrozen()?'img':'button')+'" aria-label="Vertex '+label+' at '+p.x+', '+p.y+(shapeFrozen()?'. Fixed for this challenge.':'. Drag to move.')+'" cx="'+v.x+'" cy="'+v.y+'" r="10"></circle>'+
         '<text class="gd-ge-label" pointer-events="none" data-ge-label="'+i+'" x="'+(v.x+11)+'" y="'+(v.y-11)+'">'+label+'</text>';
     }).join('');
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geCutBuild(challenge.type)?pts.length===2:challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geMultiCut(challenge.type)?'Tap two boundary pegs for the first cut, then two different pegs for the second.':geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geCutBuild(challenge.type)?pts.length===geCutCount(challenge.type):challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-geo gd-geoboard-direct">'+
       '<svg id="ge-svg" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="Interactive geoboard '+N+' by '+N+' pins">'+grid+poly+hitGrid+vertices+'</svg>'+
-      (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
+      (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
         '<button type="button" class="gd-context-history" data-ge-undo-stage'+(!undoStack.length?' disabled':'')+'>Undo</button>'+
         '<button type="button" class="gd-context-history" data-ge-redo-stage'+(!redoStack.length?' disabled':'')+'>Redo</button>'+
-        '<button type="button" class="gd-context-delete" data-ge-delete'+(selected>=0&&pts[selected]?'':' hidden')+'>Delete vertex</button>'+
+        '<button type="button" class="gd-context-delete" data-ge-delete'+(selected>=0&&pts[selected]?'':' hidden')+'>'+(geMultiCut(challenge?.type)?'Delete cut':'Delete vertex')+'</button>'+
       '</div></div>')+
       (challenge?.mode!=='standard'?'<div class="gd-readout" id="ge-readout">'+metricText()+'</div>':'')+
     '</div>';
