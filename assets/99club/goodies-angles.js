@@ -2758,7 +2758,7 @@ function diagramRaw(d,teacher=false,options={}){
  Object.entries({viewBox:'0 0 '+W+' '+H,xmlns:ns,role:'img','aria-label':'Geometry diagram'}).forEach(([k,v])=>svg.setAttribute(k,v));
  const text=(x,y,v,size=21,extra={})=>add('text',{x,y,fill:ink,'font-family':'Arial,sans-serif','font-size':size,'text-anchor':'middle',...extra},v);
  const dimensions=[];
- const dimension=(a,b,value,{size=16,offset=20,outside=null,lines=[],bounds=null,manualOffset=null,independent=false}={})=>{const actual=options.paper?Math.max(29,size):size,opts={offset:independent?Math.max(offset,actual*.63+22):offset,outside,lines,bounds,manualOffset,occupied:dimensions},clear=dimensionPlacement(a,b,value,{...opts,size:actual}),q=clear||dimensionPlacement(a,b,value,{...opts,size});if(!q)return;dimensions.push(labelBox(q.p,q.angle,value,actual));if(independent)add('path',{d:distanceGuide(a,b,q),fill:'none',stroke:teal,'stroke-width':1.2,'data-ag-distance-guide':'1','data-ag-dimension-from':a.join(' '),'data-ag-dimension-to':b.join(' ')});text(q.p[0],q.p[1],value,size,{'dominant-baseline':'central',transform:'rotate('+q.angle+' '+q.p.join(' ')+')','data-ag-dimension':'1','data-ag-dimension-layout':clear?'clear':'fallback'})};
+ const dimension=(a,b,value,{size=16,offset=20,outside=null,lines=[],bounds=null,manualOffset=null,independent=false}={})=>{const actual=options.paper?Math.max(29,size):size,opts={offset:independent?Math.max(offset,actual*.63+22):offset,outside,lines,bounds,manualOffset,occupied:dimensions},clear=dimensionPlacement(a,b,value,{...opts,size:actual}),q=clear||dimensionPlacement(a,b,value,{...opts,size});if(!q)return;dimensions.push(labelBox(q.p,q.angle,value,actual));if(independent)add('path',{d:distanceGuide(a,b,q),fill:'none',stroke:teal,'stroke-width':1.2,'data-ag-distance-guide':'1','data-ag-dimension-from':a.join(' '),'data-ag-dimension-to':b.join(' ')});text(q.p[0],q.p[1],value,size,{'dominant-baseline':'central',transform:'rotate('+q.angle+' '+q.p.join(' ')+')','data-ag-dimension':'1','data-ag-dimension-layout':clear?'clear':'fallback',...(independent?{'data-ag-dimension-from':a.join(' '),'data-ag-dimension-to':b.join(' ')}:{})})};
  const line=(a,b,stroke=ink,width=5,extra={})=>add('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke,'stroke-width':width,'stroke-linecap':'round',...extra});
  const path=(p,extra={})=>add('path',{d:p,fill:'none',stroke:teal,'stroke-width':3,...extra});
  const circle=(p,r,fill=teal)=>add('circle',{cx:p[0],cy:p[1],r,fill});
@@ -3337,7 +3337,7 @@ function diagramRaw(d,teacher=false,options={}){
    return frame(15,0,770,base+(teacher?24:0))
  }
  if(mode==='polygon'&&type.startsWith('linked-')){
-   const m=linkedGeometry(d),pts=fit(m.points),edges=pts.map((p,i)=>[p,pts[(i+1)%pts.length]]),val=i=>teacher?m.parts[i].answer+m.parts[i].unit:['x','y','z'][i],dim=(i,label,outside)=>dimension(pts[i],pts[(i+1)%pts.length],label,{outside,lines:edges,size:17,offset:25});
+   const m=linkedGeometry(d),pts=fit(m.points),edges=pts.map((p,i)=>[p,pts[(i+1)%pts.length]]),val=i=>teacher?m.parts[i].answer+m.parts[i].unit:['x','y','z'][i],dim=(i,label,outside)=>dimension(pts[i],pts[(i+1)%pts.length],label,{outside,lines:edges,size:17,offset:25,independent:true});
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
@@ -3469,13 +3469,13 @@ function diagramRaw(d,teacher=false,options={}){
      add('polygon',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3});
      const a=labAt(pts[0],labSub(pts[3],pts[0]),.5),b=labAt(pts[1],labSub(pts[2],pts[1]),.5);line(a,b,teal,2.5,{'stroke-dasharray':'7 5'});
      const caption=given('Original perimeter = '+4*d.width+' cm');
-     if(teacher){dim(0,val(0),[400,500]);dimension(a,pts[0],d.width/2+' cm',{lines:edges,outside:[0,210],offset:25});const y=Math.max(...pts.map(p=>p[1]))+85;text(400,y,'New perimeter = '+val(1),20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[400,y]],90)}
+     if(teacher){dim(0,val(0),[400,500]);dimension(a,pts[0],d.width/2+' cm',{lines:edges,outside:[0,210],offset:25,independent:true});const y=Math.max(...pts.map(p=>p[1]))+85;text(400,y,'New perimeter = '+val(1),20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[400,y]],90)}
      return polygonFrame([...pts,caption],85);
    }
    if(type==='linked-nested-squares'){
      const scale=labDist(pts[0],pts[1])/d.width,inner=m.hole.map(p=>[pts[0][0]+p[0]*scale,pts[0][1]+p[1]*scale]),closed=p=>'M '+p.map(q=>q.join(' ')).join(' L ')+' Z';
      add('path',{d:closed(pts)+' '+closed(inner),fill:'#d6dddb','fill-rule':'evenodd',stroke:ink,'stroke-width':3,'data-ag-nested-square':'1'});
-     dim(0,d.width+' cm',[400,500]);dimension(inner[2],inner[3],teacher?val(0):'?',{lines:[...edges,...inner.map((p,i)=>[p,inner[(i+1)%4]])],outside:[400,-100],offset:22});
+     dim(0,d.width+' cm',[400,500]);dimension(inner[2],inner[3],teacher?val(0):'?',{lines:[...edges,...inner.map((p,i)=>[p,inner[(i+1)%4]])],outside:[400,-100],offset:22,independent:true});
      if(teacher){const y=Math.max(...pts.map(p=>p[1]))+80;text(400,y,'Shaded area = '+val(1),20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,[400,y]],85)}
      return polygonFrame(pts,85);
    }
@@ -3494,8 +3494,8 @@ function diagramRaw(d,teacher=false,options={}){
        add('polygon',{points:p.map(q=>q.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':2.5});
        const all=p.map((q,j)=>[q,p[(j+1)%3]]);
        for(const j of [0,1]){const a=p[j],b=p[2],mid=labAt(a,labSub(b,a),.5),theta=Math.atan2(b[1]-a[1],b[0]-a[0]);line([mid[0]-7*Math.sin(theta),mid[1]+7*Math.cos(theta)],[mid[0]+7*Math.sin(theta),mid[1]-7*Math.cos(theta)],teal,2)}
-       dimension(p[0],p[1],i===0?k+' cm':teacher?val(1):'?',{lines:all,outside:[400,500],offset:24});
-       dimension(p[1],p[2],i===1?k+' cm':teacher?val(0):'?',{lines:all,outside:[p[1][0]+150,p[1][1]-80],offset:24});
+       dimension(p[0],p[1],i===0?k+' cm':teacher?val(1):'?',{lines:all,outside:[400,500],offset:24,independent:true});
+       dimension(p[1],p[2],i===1?k+' cm':teacher?val(0):'?',{lines:all,outside:[p[1][0]+150,p[1][1]-80],offset:24,independent:true});
        text((p[0][0]+p[1][0])/2,Math.max(...pts.map(q=>q[1]))+76,i===0?'Case A: known base':'Case B: known equal side',16);
      });
      const caption=given('Perimeter of each triangle = '+(3*k+2*d.offset)+' cm');
@@ -3631,7 +3631,7 @@ function diagramRaw(d,teacher=false,options={}){
      add('polygon',{points:pts.map(p=>p.join(',')).join(' '),fill:'#dce8e5',stroke:ink,'stroke-width':3});
      add('circle',{cx:o[0],cy:o[1],r,fill:'#fff',stroke:ink,'stroke-width':2.5,'data-ag-inscribed-circle':'1'});
      const q=[o[0]+r,o[1]];line(o,q,teal,2,{'stroke-dasharray':'5 4'});circle(o,3,ink);
-     dimension(o,q,teacher?d.length+' cm':'r',{lines:[...edges,[o,q]],offset:22,outside:[o[0],o[1]-70]});
+     dimension(o,q,teacher?d.length+' cm':'r',{lines:[...edges,[o,q]],offset:22,outside:[o[0],o[1]-70],independent:true});
      dim(0,teacher?d.width+' cm':'?',[400,440]);
      const caption=given('Square perimeter = '+4*d.width+' cm'),bottom=Math.max(...pts.map(p=>p[1]))+75;
      if(teacher)text(400,bottom,'Shaded area = '+m.parts[2].answer.toFixed(2)+' cm²',20,{'data-ag-linked-answer':'1'});
@@ -3650,8 +3650,8 @@ function diagramRaw(d,teacher=false,options={}){
    if(type==='linked-rhombus-diagonals'){
      polygon(pts);const o=labAt(pts[0],labSub(pts[2],pts[0]),.5);
      line(pts[0],pts[2],teal,2);line(pts[1],pts[3],teal,2);labelArc(...o,20,0,90,null);
-     dimension(pts[0],pts[2],2*d.width+' cm',{lines:[...edges,[pts[1],pts[3]]],offset:25,outside:[400,440]});
-     dimension(pts[1],pts[3],2*d.height+' cm',{lines:[...edges,[pts[0],pts[2]]],offset:25,outside:[760,210]});
+     dimension(pts[0],pts[2],2*d.width+' cm',{lines:[...edges,[pts[1],pts[3]]],offset:25,outside:[400,440],independent:true});
+     dimension(pts[1],pts[3],2*d.height+' cm',{lines:[...edges,[pts[0],pts[2]]],offset:25,outside:[760,210],independent:true});
      dim(1,teacher?d.length+' cm':'x',[760,0]);
      const bottom=Math.max(...pts.map(p=>p[1]))+70;
      if(teacher){text(400,bottom,'Perimeter = '+m.parts[1].answer+' cm',20,{'data-ag-linked-answer':'1'});text(400,bottom+32,'Area = '+m.parts[2].answer+' cm²',20,{'data-ag-linked-answer':'1'})}
