@@ -593,7 +593,7 @@ function generate(s={},rng=Math.random){
    else if(type==='linked-segment-ratio'){const width=rand(rng,1,4),height=width+rand(rng,1,4),factor=rand(rng,3,10);extra={width,height,factor}}
    else if(type==='linked-strip-length'){const length=rand(rng,2,7),n=rand(rng,3,5),offset=rand(rng,1,2);extra={length,n,offset}}
    else if(type==='linked-hexagon-fraction'){extra={part:rand(rng,1,5),length:rand(rng,3,12),rotation:rand(rng,0,5)*60}}
-   else if(type==='linked-curved-perimeter'){const width=2*rand(rng,2,8),length=width+rand(rng,3,12),circumference=width*3+rand(rng,1,4);extra={width,length,circumference}}
+   else if(type==='linked-curved-perimeter'){const circumference=rand(rng,14,54),width=circumference/Math.PI,length=Math.ceil(width)+rand(rng,3,12);extra={width,length,circumference}}
    else if(type==='linked-triangle-strip'){extra={n:rand(rng,3,8),length:rand(rng,3,12)}}
    else if(type==='linked-mixed-tile-dimensions'){extra={factor:rand(rng,2,4),cols:rand(rng,2,4),length:rand(rng,2,7)}}
    else if(type==='linked-parallel-triangle'){const angle=rand(rng,5,13)*5,rightAngle=rand(rng,5,13)*5;extra={angle,rightAngle}}
@@ -3331,7 +3331,7 @@ function diagramRaw(d,teacher=false,options={}){
      return polygonFrame([...pts,caption],80);
    }
    if(type==='linked-mixed-tile-dimensions'){
-     const scale=labDist(pts[0],pts[1])/(d.cols*d.factor*d.length),project=p=>[pts[0][0]+p[0]*scale,pts[0][1]-p[1]*scale];
+     const scale=labDist(pts[0],pts[1])/(d.cols*d.factor*d.length);
      // fit() preserves the input's screen-oriented y values.
      const sign=Math.sign(pts[3][1]-pts[0][1]),map=p=>[pts[0][0]+p[0]*scale,pts[0][1]-sign*p[1]*scale];
      m.tiles.forEach((tile,i)=>add('polygon',{points:tile.map(map).map(q=>q.join(',')).join(' '),fill:i<d.cols?'#e3efea':'#f5e8d2',stroke:ink,'stroke-width':1.8,'data-ag-mixed-tile':i}));
