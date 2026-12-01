@@ -233,3 +233,13 @@ All tasks preserve the existing unnumbered-grid contract and separate online/pap
 - `geoboard:similarity-perimeter`, `geoboard:similarity-area`: distinguish the linear perimeter factor from the squared area factor, including reductions.
 
 The dedicated Similarity category keeps these more advanced tasks separate from rigid transformations. Fixed shaded sources, outlined comparison shapes, high-contrast centres and teacher keys use the same diagram contract. Drawing tasks accept alternate boundary traversal; numeric reasoning uses distinct online choices and written responses on paper. Rectangular metric examples avoid hidden diagonal lengths or Pythagoras. Independent validation: 7,000 seeded questions across five grid sizes, 14,000 drawing checks and 5,000 classification/numerical reasoning checks. Browser QA pending. General similarity proofs, fractional factors other than reciprocals, negative scale factors, missing enlargement centres, source/mark-scheme fidelity and classroom visual acceptance remain outstanding.
+
+## Advanced similarity and signed enlargement batch
+
+- `geoboard:enlarge-fractional`: construct an enlargement or reduction about a marked centre with scale factor 3/2 or 2/3, using exact rational arithmetic.
+- `geoboard:enlarge-negative`: construct an image with factor -1 or -2 on the opposite side of the centre (advanced extension).
+- `geoboard:enlarge-centre`: identify the unique centre from two shapes and a given signed, integer or fractional factor. A single movable cross, replacement on second tap and undo/redo use the existing centre-marking workflow; the answer cross is absent from pupil paper.
+- `geoboard:similarity-factor-from-area`: recover the positive linear factor from the ratio of areas.
+- `geoboard:similarity-original-area`, `geoboard:similarity-original-perimeter`: reverse the squared or linear scaling law to recover the original measurement.
+
+The generator selects lattice-compatible polygons and fits both images and centre on all five grid sizes. The checker recomputes the full transformed boundary rather than accepting only one correct point. The numerical tasks preserve the existing online choice and written paper response contracts. Independent validation: 6,000 seeded questions, 89,000 exhaustive centre candidates compared with direct coordinate formulas, 12,000 positive/negative drawing checks and 3,000 inverse numerical reasoning checks. Both signed area and absolute perimeter scaling laws verified. Integrated browser QA pending. General similarity proof, off-lattice centres, arbitrary rational factors, broader source fidelity/mark-scheme verification and classroom visual acceptance remain outstanding.
