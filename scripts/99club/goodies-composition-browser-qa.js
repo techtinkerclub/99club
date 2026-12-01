@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===24,'Geoboard supports all twenty-four publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===26,'Geoboard supports all twenty-six publication families');
     const multi=id=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
     const draft=P.createDocument();
@@ -689,7 +689,7 @@ async function run(){
     assert(bothPaper.querySelectorAll('[data-worksheet-response-field]').length===2,'Printed perimeter and area task has two separate boxes');
     assert([...bothPaper.querySelectorAll('text')].some(t=>t.textContent==='Perimeter')&&[...bothPaper.querySelectorAll('text')].some(t=>t.textContent==='Area'),'Printed answer boxes are individually labelled');
     assert(P.answerNote(build).includes('only one example'),'Geoboard marking accepts other correct polygons');
-    for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half']){
+    for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half']){
       const item=items.find(x=>x.data.type===type);
       assert(!P.renderItem(item,false).querySelector('[data-ge-paper-shape]')&&P.answerGraphic(item).querySelector('[data-ge-paper-shape]'),'Open construction prints a blank grid and a solved example: '+type);
       if(reflection(type)){
@@ -697,6 +697,11 @@ async function run(){
         const paper=P.renderItem(item,false);
         assert(paper.querySelector('[data-ge-mirror]')?.getAttribute('stroke-dasharray')&&paper.querySelector('[data-ge-reference]'),'Pupil receives mirror guide and original polygon: '+type);
         assert(!paper.querySelector('[data-ge-paper-shape]'),'No reflected answer leaked: '+type);
+      }else if(type==='symmetry-axis-all'){
+        const teacher=P.answerGraphic(item);
+        assert(teacher.querySelectorAll('[data-ge-paper-shape]').length===item.data.challenge.axisCount,'All axes printed as separate lines');
+        assert(!P.renderItem(item,false).querySelector('[data-ge-mirror]'),'No solution axis leaked');
+        assert(P.answerNote(item).includes('endpoint spans'),'Alternative endpoint spans accepted');
       }else assert(P.answerNote(item).includes('only one example'),'Teacher guidance accepts alternative drawings: '+type);
       if(type==='symmetry-axis-one'){
         assert(!P.renderItem(item,false).querySelector('[data-ge-mirror]'),'No axis given in axis drawing question');
@@ -713,6 +718,9 @@ async function run(){
         assert(pupilGuide&&pupilGuide.localName==='polyline'&&pupilGuide.getAttribute('fill')==='none','Given edges printed as open, unshaded lines: '+type);
       }
     }
+    const judge=items.find(item=>item.data.type==='symmetry-axis-judge');
+    assert(P.renderItem(judge,false).querySelector('[data-ge-mirror]')&&!P.renderItem(judge,false).querySelector('[data-ge-paper-metrics]'),'Proposed line printed without answer');
+    assert(P.answerGraphic(judge).querySelector('[data-ge-paper-metrics]').textContent.startsWith(judge.data.challenge.expectedChoice),'Teacher key explains axis judgment');
     const equal=items.find(item=>item.data.type==='equal-area-rectangle'),ref=equal.data.challenge.referencePts,answer=G.solution(equal.data),N=equal.data.diagram.gridSize;
     assert(P.renderItem(equal,false).querySelector('[data-ge-reference]')&&!P.renderItem(equal,false).querySelector('[data-ge-paper-shape]'),'Equivalent area pupil card shows only fixed reference');
     assert(P.answerGraphic(equal).querySelector('[data-ge-reference]')&&P.answerGraphic(equal).querySelector('[data-ge-paper-shape]'),'Teacher key shows reference and example rectangle');
@@ -738,6 +746,10 @@ async function run(){
     const axis={type:'symmetry-axis-one',referencePts:rect(1,1,4,4)};
     assert(G.openCheck(cut(3,0,3,6),axis,7)&&G.openCheck(cut(1,1,5,5),axis,7)&&G.openCheck(cut(0,6,6,0),axis,7)&&G.openCheck(cut(1,3,5,3),axis,7),'All four square axes accepted with varied endpoint spans');
     assert(!G.openCheck(cut(2,0,2,6),axis,7)&&!G.openCheck(cut(3,2,3,4),axis,7)&&!G.openCheck(cut(1,2,5,4),axis,7),'Offset, too-short and equal-area nonsymmetry cuts rejected');
+    const allAxis={...axis,type:'symmetry-axis-all',axisCount:4},four=[...cut(3,0,3,6),...cut(1,1,5,5),...cut(0,6,6,0),...cut(1,3,5,3)];
+    assert(G.openCheck(four,allAxis,7)&&G.openCheck(four.slice().reverse(),allAxis,7),'All four axes accepted in any line/endpoint order');
+    assert(!G.openCheck(four.slice(0,-2),allAxis,7)&&!G.openCheck([...four.slice(0,-2),...cut(3,1,3,5)],allAxis,7),'Missing and duplicate axes rejected even with different endpoint spans');
+    assert(!G.openCheck([...four.slice(0,-2),...cut(2,0,2,6)],allAxis,7),'Invalid fourth axis rejected');
     const oblong={type:'symmetry-axis-one',referencePts:rect(0,1,6,4)};
     assert(!G.openCheck(cut(0,1,6,5),oblong,7)&&G.openCheck(cut(3,0,3,6),oblong,7),'Rectangle diagonal is not a reflection axis');
     const source=[{x:0,y:1},{x:2,y:1},{x:2,y:3},{x:1,y:3},{x:1,y:4},{x:0,y:4}],reflect={type:'reflect-vertical',referencePts:source,mirrorPts:cut(3,0,3,6)};
@@ -771,15 +783,16 @@ async function run(){
       assert(pts.every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>=0&&v.y>=0&&v.x<d.diagram.gridSize&&v.y<d.diagram.gridSize),'Generated geometry fits actual pins');
       if(id==='equal-area-rectangle')assert(G.equalRectangle(pts,d.challenge,d.diagram.gridSize)&&G.area(d.challenge.referencePts)===d.challenge.targetArea,'Every shaded reference has a valid equal-area rectangle');
       if(id==='build-area')assert(G.area(pts)===d.challenge.targetArea,'Every target area has a valid example');
-      if(['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half'].includes(id)){
+      if(['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half'].includes(id)){
         assert(G.openCheck(pts,d.challenge,d.diagram.gridSize),'Every open construction has valid example: '+id);
         assert(G.openCheck(pts.slice().reverse(),d.challenge,d.diagram.gridSize),'Reversed vertex order accepted: '+id);
         const mirror=pts.map(p=>({x:d.diagram.gridSize-1-p.x,y:p.y}));
         const flip=p=>({x:d.diagram.gridSize-1-p.x,y:p.y});
         const reflected=d.challenge.referencePts?{...d.challenge,referencePts:d.challenge.referencePts.map(flip),...(d.challenge.mirrorPts?{mirrorPts:d.challenge.mirrorPts.map(flip)}:{})}:d.challenge;
         assert(G.openCheck(mirror,reflected,d.diagram.gridSize),'Reflected solution with reflected given edges accepted: '+id);
-        assert(!G.openCheck(pts.slice(0,id.startsWith('cut-')||id==='symmetry-axis-one'?pts.length-1:2),d.challenge,d.diagram.gridSize),'Incomplete drawing rejected: '+id);
+        assert(!G.openCheck(pts.slice(0,id.startsWith('cut-')||id.startsWith('symmetry-axis-')?pts.length-1:2),d.challenge,d.diagram.gridSize),'Incomplete drawing rejected: '+id);
       }
+      if(id==='symmetry-axis-judge')assert(G.openCheck(d.challenge.mirrorPts,{...d.challenge,type:'symmetry-axis-one'},d.diagram.gridSize)===(d.challenge.expectedChoice==='Yes'),'Proposed axis judgment agrees with exact reflection');
       if(id==='find-length')assert(parseFloat(d.challenge.answer)===G.length(pts),'Segment length is exact');
       if(id==='find-area')assert(parseFloat(d.challenge.answer)===G.area(pts),'Area is exact');
       if(id==='find-perimeter'||id==='perimeter-area')assert(pts.every((p,i)=>p.x===pts[(i+1)%pts.length].x||p.y===pts[(i+1)%pts.length].y),'Primary grid perimeter never requires an unlabelled diagonal length');
@@ -5111,7 +5124,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Actual pupil drawing passes equal-area rectangle assessment');
   const completed=geoState.capture('geoboard');geoState.restore('geoboard',completed);await tick();
   assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(completed.model.diagram.pts)&&geoDoc.querySelector('[data-ge-reference]').getAttribute('points')===ref,'Restore preserves reference and answer independently');
-  for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half']){
+  for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half']){
     const sym=type.startsWith('symmetry-')||type.startsWith('reflect-');
     geoDoc.querySelector('[data-ge-challenge-cat="'+(sym?'symmetry':'construct')+'"]').click();
     geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
@@ -5120,7 +5133,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     assert(!model.diagram.pts.length&&geoDoc.querySelector('[data-gd-pupil-check]').disabled,'Open drawing starts blank: '+type);
     if(type.startsWith('complete-'))assert(geoDoc.querySelector('[data-ge-reference]')?.localName==='polyline','Live given sides remain visible: '+type);
     if(type.startsWith('cut-')||sym)assert(geoDoc.querySelector('[data-ge-reference]')?.localName==='polygon','Live fixed shape remains visible: '+type);
-    if(sym)assert(!!geoDoc.querySelector('[data-ge-mirror]')===(type!=='symmetry-axis-one'),'Live mirror guide only when provided');
+    if(sym)assert(!!geoDoc.querySelector('[data-ge-mirror]')===!type.startsWith('symmetry-axis-'),'Live mirror guide only when provided');
     for(const p of solution)geoDoc.querySelector('[data-gp="'+p.x+','+p.y+'"]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
     if(type.startsWith('cut-')){
       const count=solution.length,last=solution[count-1];
@@ -5134,11 +5147,18 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
         assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(solution),'Undo restores cut');
       }
     }
+    if(type==='symmetry-axis-all')assert((geoDoc.querySelector('[data-ge-poly]').getAttribute('d').match(/M/g)||[]).length===model.challenge.axisCount,'All pupil axes drawn as independent paths');
     if(sym)assert(!geoDoc.querySelector('[data-ge-label]'),'No unnecessary labels over symmetry drawings');
     geoDoc.querySelector('[data-gd-pupil-check]').click();
     assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Actual peg drawing accepted: '+type);
     const saved=geoState.capture('geoboard');geoState.restore('geoboard',saved);await tick();
     assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(saved.model.diagram.pts),'Open drawing survives restore: '+type);
+    if(type==='symmetry-axis-all'){
+      const p=solution[0];geoDoc.querySelector('[data-gp="'+p.x+','+p.y+'"]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
+      const del=geoDoc.querySelector('[data-ge-delete]');assert(del.textContent==='Delete line','Axis removal labelled correctly');del.click();
+      assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(solution.slice(2)),'Removing axis preserves other lines');
+      geoDoc.querySelector('[data-ge-undo-stage]').click();assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(solution),'Undo restores axes');
+    }
     if(type.startsWith('cut-')&&solution.length===4){
       const p=solution[0];
       geoDoc.querySelector('[data-gp="'+p.x+','+p.y+'"]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
@@ -5151,6 +5171,12 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(solution),'Undo restores both separate cuts');
     }
   }
+  geoDoc.querySelector('[data-ge-challenge-cat="symmetry"]').click();geoDoc.querySelector('[data-ge-challenge-type="symmetry-axis-judge"]').click();
+  geoDoc.getElementById('ge-generate').click();await tick();
+  const judgment=geoState.capture('geoboard').model.challenge,choices=[...geoDoc.querySelectorAll('[data-gd-pupil-choice]')];
+  assert(choices.length===2&&geoDoc.querySelector('[data-ge-mirror]'),'Proposed-axis question offers two choices and a fixed guide');
+  choices.find(b=>b.textContent.trim()===judgment.expectedChoice).click();geoDoc.querySelector('[data-gd-pupil-check]').click();
+  assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct proposed-axis choice accepted');
   api.remove(qaGeo.record.id);
   assert(api.objects().length===0,'Saved-board fixture starts with an empty board at every viewport width');
   const saveAb=await addForSave('abacus');
