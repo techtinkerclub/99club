@@ -29,6 +29,27 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(['linked-hexagon-fraction','linked-curved-perimeter','linked-triangle-strip','linked-mixed-tile-dimensions','linked-parallel-triangle'].includes(id)){
+   const m=M.linkedGeometry(t),p=m.points,answers=t.parts.map(q=>q.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
+   let expected;
+   if(id==='linked-hexagon-fraction'){
+    const areas=p.map((q,i)=>M.polygonArea([[0,0],q,p[(i+1)%6]]));assert(p.length===6&&areas.every(a=>near(a,areas[0]))&&t.part>=1&&t.part<=5,'Six equal hexagon triangles');
+    expected=[t.part,6*t.length,t.part*t.length];
+   }else if(id==='linked-curved-perimeter'){
+    assert(near(t.width*Math.PI,t.circumference)&&near(dist(p[0],p[1]),t.length),'Exact original circumference and straight side');
+    expected=[t.circumference,t.circumference+2*dist(p[0],p[1])];
+   }else if(id==='linked-triangle-strip'){
+    const edges=new Map();for(const ids of m.pieces)for(let i=0;i<3;i++){const a=ids[i],b=ids[(i+1)%3],k=[a,b].sort((x,y)=>x-y).join(',');assert(near(dist(p[a],p[b]),t.length),'Equilateral triangle edge');edges.set(k,(edges.get(k)||0)+1)}
+    const exposed=[...edges].filter(e=>e[1]===1).length;expected=[exposed,exposed*t.length];
+   }else if(id==='linked-mixed-tile-dimensions'){
+    const total=m.tiles.reduce((a,q)=>a+M.polygonArea(q),0);assert(near(total,M.polygonArea(p))&&m.tiles.every(q=>near(M.polygonArea(q),t.factor*t.length*t.length)),'Congruent tiles fill large rectangle');
+    expected=[t.length,dist(p[1],p[2]),total];
+   }else{
+    const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
+    const [A,B,C]=p;expected=[angle(B,A,C),angle(A,B,C),angle(A,C,B)];
+   }
+   assert(answers.length===expected.length&&answers.every((v,i)=>near(v,expected[i])),'Independent linked geometry check: '+id);
+  }
   if(["linked-triangle-in-rectangle","linked-segment-ratio","linked-strip-length","linked-arc-fraction-length","linked-rectangle-square-difference","linked-equal-perimeter-shapes","linked-nested-perimeter"].includes(id)){
     const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(x=>x.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7;
     const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};

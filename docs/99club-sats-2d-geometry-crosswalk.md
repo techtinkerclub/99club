@@ -243,3 +243,13 @@ The dedicated Similarity category keeps these more advanced tasks separate from 
 - `geoboard:similarity-original-area`, `geoboard:similarity-original-perimeter`: reverse the squared or linear scaling law to recover the original measurement.
 
 The generator selects lattice-compatible polygons and fits both images and centre on all five grid sizes. The checker recomputes the full transformed boundary rather than accepting only one correct point. The numerical tasks preserve the existing online choice and written paper response contracts. Independent validation: 6,000 seeded questions, 89,000 exhaustive centre candidates compared with direct coordinate formulas, 12,000 positive/negative drawing checks and 3,000 inverse numerical reasoning checks. Both signed area and absolute perimeter scaling laws verified. Integrated browser QA pending. General similarity proof, off-lattice centres, arbitrary rational factors, broader source fidelity/mark-scheme verification and classroom visual acceptance remain outstanding.
+
+## Linked reasoning extension
+
+- `hexagon-area-fraction` → `linked-hexagon-fraction`: regular hexagon divided into six equal triangles, count shaded sixths and derive whole/shaded areas. Numeric sixths response avoids dependence on fraction text parsing.
+- `curved-perimeter` → `linked-curved-perimeter`: combine two semicircular ends from a given circumference with two straight lengths. Internal diameters are shown dashed and excluded from the perimeter. No calculation using pi required of pupils.
+- `joined-perimeter` → `linked-triangle-strip`: count exposed edges of joined equilateral triangles, then calculate perimeter; shared edges excluded.
+- `tiled-dimensions` → `linked-mixed-tile-dimensions`: identical rectangles in perpendicular orientations, derive short side, total height and area.
+- Additional `linked-parallel-triangle`: alternate interior angles and straight-line sum in a triangle between parallel lines.
+
+Each uses the shared ordered-parts assessment, mathematical model and pupil/teacher graphics. Independent model checks verified 5,000 generated tasks; full geometry inventory regression executed with 155 families and 11,160 seeded samples. Browser/print rendering, original SATs source/mark-scheme verification, and physical classroom acceptance remain outstanding.
