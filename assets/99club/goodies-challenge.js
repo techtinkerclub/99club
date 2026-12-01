@@ -212,6 +212,10 @@ function timeAnswer(v,periodRequired=false){
   if(!m||+m[2]>59||+m[1]>23||m[3]&&(+m[1]<1||+m[1]>12)||periodRequired&&!m[3])return null;
   return {h:m[3]?(+m[1]%12)+(m[3]==='pm'?12:0):+m[1],m:+m[2],period:m[3]};
 }
+function orderedPartCorrect(part,value){
+ const actual=numericAnswer(value),expected=Number(part.answer),tolerance=Number(part.tolerance);
+ return Number.isFinite(actual)&&Number.isFinite(expected)&&Math.abs(actual-expected)<=(Number.isFinite(tolerance)&&tolerance>0?tolerance+1e-8:1e-8);
+}
 function pupilAnswerCorrect(spec,values,expected){
   const a=String(values[0]??'').trim(),b=String(expected??'').trim();
   if(spec.kind==='model')return !!spec.check?.();
@@ -222,7 +226,7 @@ function pupilAnswerCorrect(spec,values,expected){
     case 'target-expression':return !!G.numberChallenges?.targetAnswerCorrect(spec.question,a);
     case 'choice':return cleanAnswer(a)===cleanAnswer(spec.expected??b);
     case 'number':return equal(numericAnswer(a),numericAnswer(b));
-    case 'ordered-parts':return Array.isArray(spec.parts)&&values.length===spec.parts.length&&spec.parts.every((part,i)=>equal(numericAnswer(values[i]),Number(part.answer)));
+    case 'ordered-parts':return Array.isArray(spec.parts)&&values.length===spec.parts.length&&spec.parts.every((part,i)=>orderedPartCorrect(part,values[i]));
     case 'quotient-remainder':return equal(numericAnswer(a),spec.quotient)&&equal(numericAnswer(values[1]),spec.remainder);
     case 'multiplication-equation':{
       const parse=v=>{const sides=cleanAnswer(v).replace(/×|x/gi,'*').split('=');if(sides.length!==2)return null;const product=sides.find(s=>s.includes('*'));if(!product)return null;const factors=product.split('*').map(numericAnswer).sort((x,y)=>x-y),total=numericAnswer(sides[sides.indexOf(product)===0?1:0]);if(factors.length!==2||!equal(factors[0]*factors[1],total))return null;return{factors,total}};
@@ -442,7 +446,7 @@ function checkPupil(panel,s){
   if(!pupilReady(s)||s.correct||s.challenge.revealed)return;
   const ok=pupilAnswerCorrect(s.spec,s.values,s.challenge.answer);
   s.correct=ok;
-  s.status=(s.spec.kind==='model'&&typeof s.spec.feedback==='function'&&s.spec.feedback(ok))||(ok?(s.spec.explain?'Correct choice. Now explain why.':'Correct ✓'):s.spec.kind==='ordered-parts'?(s.spec.parts.filter((part,i)=>Number.isFinite(numericAnswer(s.values[i]))&&Math.abs(numericAnswer(s.values[i])-Number(part.answer))<1e-8).length+' of '+s.spec.parts.length+' correct — check your working and try again.'):'Not quite — try again.');
+  s.status=(s.spec.kind==='model'&&typeof s.spec.feedback==='function'&&s.spec.feedback(ok))||(ok?(s.spec.explain?'Correct choice. Now explain why.':'Correct ✓'):s.spec.kind==='ordered-parts'?(s.spec.parts.filter((part,i)=>orderedPartCorrect(part,s.values[i])).length+' of '+s.spec.parts.length+' correct — check your working and try again.'):'Not quite — try again.');
   updatePupilUi(panel,s);
 }
 function pupilEvent(e){
