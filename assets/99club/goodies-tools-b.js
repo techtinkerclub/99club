@@ -4757,14 +4757,12 @@ function geGenerate(type,settings={},rng=Math.random){
    }
    const count=r(3,Math.min(8,pairs.length)),chosen=[];
    for(let i=0;i<count;i++)chosen.push(pairs.splice(r(0,pairs.length-1),1)[0]);
-   const referenceCells=[];
-   chosen.forEach(([a,b],i)=>{
+   const referenceCells=[],sideOf=p=>orientation==='vertical'?p.x<mid:orientation==='horizontal'?p.y<mid:flip?p.x+p.y<side-1:p.x<p.y;
+   chosen.forEach(pair=>{
+     const [a,b]=sideOf(pair[0])?pair:[pair[1],pair[0]],i=referenceCells.length;
      if(type==='symmetry-shade-partial'){
        if(i===0)referenceCells.push(a);else if(i===1)referenceCells.push(b);else if(i===2)referenceCells.push(a,b);else referenceCells.push(rng()<.5?a:b);
-     }else{
-       const sideOf=p=>orientation==='vertical'?p.x<mid:orientation==='horizontal'?p.y<mid:flip?p.x+p.y<side-1:p.x<p.y;
-       referenceCells.push(sideOf(a)!==flip?a:b);
-     }
+     }else referenceCells.push(flip?b:a);
    });
    if(onAxis.length&&rng()<.5)referenceCells.push(pick(onAxis));
    const solutionPts=geShadeMissing({referenceCells,mirrorPts},N);
