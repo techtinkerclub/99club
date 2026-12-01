@@ -1008,6 +1008,12 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    return Object.keys(s.dimensionLabels||{}).filter(k=>!segments.has(k)).flatMap(key=>{const ids=key.split(':').map(n=>s.names.indexOf(n));if(ids.length!==2||ids.some(i=>i<0))return [];const [i,j]=ids,value=labDimensionText(s,i,j,false);return value&&labDist(s.points[i],s.points[j])>.001?[{key,ids,value,offset:s.dimensionLabels[key].offset}]:[]});
  }
  function distanceGuide(a,b,q){const v=labSub(b,a),len=Math.hypot(...v),u=v.map(x=>x/len),n=[-u[1],u[0]],h=labDot(labSub(q.p,a),n),p=labAt(a,n,h),r=labAt(b,n,h),gap=Math.min(len*.42,q.box.hw+4),mid=labDot(labSub(q.p,p),u),sign=Math.sign(h)||1;
+   // Short dimensions or offset labels need a continuous line separated from
+   // the text instead of a truncated gap that draws through the characters.
+   if(mid-q.box.hw-6<0||mid+q.box.hw+6>len){
+     const shift=Math.max(6,Math.abs(h)-q.box.hh-6)*sign,P=labAt(a,n,shift),Q=labAt(b,n,shift),tick=4;
+     return 'M '+labAt(a,n,sign*3).join(' ')+' L '+labAt(P,n,sign*4).join(' ')+' M '+labAt(b,n,sign*3).join(' ')+' L '+labAt(Q,n,sign*4).join(' ')+' M '+P.join(' ')+' L '+Q.join(' ')+' M '+labAt(P,n,-tick).join(' ')+' L '+labAt(P,n,tick).join(' ')+' M '+labAt(Q,n,-tick).join(' ')+' L '+labAt(Q,n,tick).join(' ');
+   }
    const x=labAt(p,u,Math.max(0,Math.min(len,mid-gap))),y=labAt(p,u,Math.max(0,Math.min(len,mid+gap))),tick=4;
    return 'M '+labAt(a,n,sign*3).join(' ')+' L '+labAt(p,n,sign*4).join(' ')+' M '+labAt(b,n,sign*3).join(' ')+' L '+labAt(r,n,sign*4).join(' ')+' M '+p.join(' ')+' L '+x.join(' ')+' M '+y.join(' ')+' L '+r.join(' ')+' M '+labAt(p,n,-tick).join(' ')+' L '+labAt(p,n,tick).join(' ')+' M '+labAt(r,n,-tick).join(' ')+' L '+labAt(r,n,tick).join(' ');
  }
@@ -2752,7 +2758,7 @@ function diagramRaw(d,teacher=false,options={}){
  Object.entries({viewBox:'0 0 '+W+' '+H,xmlns:ns,role:'img','aria-label':'Geometry diagram'}).forEach(([k,v])=>svg.setAttribute(k,v));
  const text=(x,y,v,size=21,extra={})=>add('text',{x,y,fill:ink,'font-family':'Arial,sans-serif','font-size':size,'text-anchor':'middle',...extra},v);
  const dimensions=[];
- const dimension=(a,b,value,{size=16,offset=20,outside=null,lines=[],bounds=null,manualOffset=null,independent=false}={})=>{const actual=options.paper?Math.max(29,size):size,opts={offset,outside,lines,bounds,manualOffset,occupied:dimensions},clear=dimensionPlacement(a,b,value,{...opts,size:actual}),q=clear||dimensionPlacement(a,b,value,{...opts,size});if(!q)return;dimensions.push(labelBox(q.p,q.angle,value,actual));if(independent)add('path',{d:distanceGuide(a,b,q),fill:'none',stroke:teal,'stroke-width':1.2,'data-ag-distance-guide':'1','data-ag-dimension-from':a.join(' '),'data-ag-dimension-to':b.join(' ')});text(q.p[0],q.p[1],value,size,{'dominant-baseline':'central',transform:'rotate('+q.angle+' '+q.p.join(' ')+')','data-ag-dimension':'1','data-ag-dimension-layout':clear?'clear':'fallback'})};
+ const dimension=(a,b,value,{size=16,offset=20,outside=null,lines=[],bounds=null,manualOffset=null,independent=false}={})=>{const actual=options.paper?Math.max(29,size):size,opts={offset:independent?Math.max(offset,actual*.63+22):offset,outside,lines,bounds,manualOffset,occupied:dimensions},clear=dimensionPlacement(a,b,value,{...opts,size:actual}),q=clear||dimensionPlacement(a,b,value,{...opts,size});if(!q)return;dimensions.push(labelBox(q.p,q.angle,value,actual));if(independent)add('path',{d:distanceGuide(a,b,q),fill:'none',stroke:teal,'stroke-width':1.2,'data-ag-distance-guide':'1','data-ag-dimension-from':a.join(' '),'data-ag-dimension-to':b.join(' ')});text(q.p[0],q.p[1],value,size,{'dominant-baseline':'central',transform:'rotate('+q.angle+' '+q.p.join(' ')+')','data-ag-dimension':'1','data-ag-dimension-layout':clear?'clear':'fallback'})};
  const line=(a,b,stroke=ink,width=5,extra={})=>add('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke,'stroke-width':width,'stroke-linecap':'round',...extra});
  const path=(p,extra={})=>add('path',{d:p,fill:'none',stroke:teal,'stroke-width':3,...extra});
  const circle=(p,r,fill=teal)=>add('circle',{cx:p[0],cy:p[1],r,fill});
@@ -3347,8 +3353,8 @@ function diagramRaw(d,teacher=false,options={}){
      const [A,B,C]=pts;line(A,C,ink,3);
      [A,B,C].forEach((p,i)=>{circle(p,4,ink);text(p[0],p[1]+31,'ABC'[i],19,{'data-ag-point-label':'ABC'[i]})});
      const caption=given('AC = '+d.factor*(d.width+d.height)+' cm');
-     dimension(A,B,teacher?val(0):d.width+' ratio parts',{lines:[[A,C]],outside:[400,-100],offset:31});
-     dimension(B,C,teacher?val(1):d.height+' ratio parts',{lines:[[A,C]],outside:[400,-100],offset:31});
+     dimension(A,B,teacher?val(0):d.width+' ratio parts',{lines:[[A,C]],outside:[400,-100],offset:31,independent:true});
+     dimension(B,C,teacher?val(1):d.height+' ratio parts',{lines:[[A,C]],outside:[400,-100],offset:31,independent:true});
      return polygonFrame([...pts,caption],90);
    }
    if(type==='linked-strip-length'){
@@ -3357,8 +3363,8 @@ function diagramRaw(d,teacher=false,options={}){
        const q=[[i*u,0],[(i+1)*u,0],[(i+1)*u,i<d.n?-2:-1],[i*u,i<d.n?-2:-1]].map(project);
        add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:i<d.n?'#e3efea':'#f5e8d2',stroke:ink,'stroke-width':2,'data-ag-strip-section':i});
      }
-     dimension(project([0,0]),project([d.n*u,0]),d.n*u+' cm',{outside:[400,500],offset:35});
-     dimension(project([0,-2]),project([u,-2]),teacher?val(0):'?',{outside:[400,-100],offset:25});
+     dimension(project([0,0]),project([d.n*u,0]),d.n*u+' cm',{outside:[400,500],offset:35,independent:true});
+     dimension(project([0,-2]),project([u,-2]),teacher?val(0):'?',{outside:[400,-100],offset:25,independent:true});
      if(teacher){const y=Math.max(...pts.map(p=>p[1]))+85;text(400,y,'Total length = '+val(1),20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,[400,y]],90)}
      return polygonFrame(pts,85);
    }
@@ -3376,13 +3382,13 @@ function diagramRaw(d,teacher=false,options={}){
      add('path',{d:'M '+b.join(' ')+' A '+R+' '+R+' 0 0 1 '+c.join(' '),fill:'none',stroke:teal,'stroke-width':3,'data-ag-curved-end':'1'});
      add('path',{d:'M '+e.join(' ')+' A '+R+' '+R+' 0 0 1 '+a.join(' '),fill:'none',stroke:teal,'stroke-width':3,'data-ag-curved-end':'1'});
      line(a,e,ink,1.4,{'stroke-dasharray':'5 4'});line(b,c,ink,1.4,{'stroke-dasharray':'5 4'});
-     dimension(a,b,d.length+' cm',{outside:[400,500],offset:28});
+     dimension(a,b,d.length+' cm',{outside:[400,500],offset:28,independent:true});
      text(400,37,'Original circumference = '+d.circumference+' cm',20,{'data-ag-linked-given':'1'});
      if(teacher)text(400,355,'Perimeter = '+val(1),20,{'data-ag-linked-answer':'1'});
      return frame(110,0,580,teacher?390:335);
    }
    if(type==='linked-triangle-strip'){
-     m.pieces.forEach((ids,i)=>add('polygon',{points:ids.map(j=>pts[j].join(',')).join(' '),fill:i%2?'#f4e9d4':'#e3efea',stroke:ink,'stroke-width':2.5,'data-ag-strip-triangle':i}));
+     m.pieces.forEach((ids,i)=>add('polygon',{points:ids.map(j=>pts[j].join(',')).join(' '),fill:options.paper?'none':'#e3efea',stroke:ink,'stroke-width':2.5,'data-ag-strip-triangle':i}));
      const caption=given('Each triangle side = '+d.length+' cm');
      if(teacher){const y=Math.max(...pts.map(p=>p[1]))+64;text(400,y,'Outside perimeter = '+val(1),20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[400,y]],70)}
      return polygonFrame([...pts,caption],80);
@@ -3416,16 +3422,16 @@ function diagramRaw(d,teacher=false,options={}){
    if(type==='linked-rectangle-square-difference'){
      const a=pts.slice(0,4),b=pts.slice(4);
      [a,b].forEach((q,i)=>add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3}));
-     dimension(a[0],a[1],d.width+' cm',{lines:edges,outside:[400,500],offset:24});
-     dimension(b[0],b[1],teacher?val(0):'?',{lines:edges,outside:[400,500],offset:24});
-     dimension(b[1],b[2],teacher?val(1):'?',{lines:edges,outside:[900,210],offset:24});
+     dimension(a[0],a[1],d.width+' cm',{lines:edges,outside:[400,500],offset:24,independent:true});
+     dimension(b[0],b[1],teacher?val(0):'?',{lines:edges,outside:[400,500],offset:24,independent:true});
+     dimension(b[1],b[2],teacher?val(1):'?',{lines:edges,outside:[900,210],offset:24,independent:true});
      return polygonFrame(pts,95);
    }
    if(type==='linked-equal-perimeter-shapes'){
      const a=pts.slice(0,3),b=pts.slice(3);
      [a,b].forEach(q=>add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3}));
-     dimension(a[0],a[1],d.length+' cm',{lines:a.map((p,i)=>[p,a[(i+1)%3]]),outside:[400,500],offset:25});
-     dimension(b[0],b[1],teacher?val(1):'?',{lines:b.map((p,i)=>[p,b[(i+1)%4]]),outside:[400,500],offset:25});
+     dimension(a[0],a[1],d.length+' cm',{lines:a.map((p,i)=>[p,a[(i+1)%3]]),outside:[400,500],offset:25,independent:true});
+     dimension(b[0],b[1],teacher?val(1):'?',{lines:b.map((p,i)=>[p,b[(i+1)%4]]),outside:[400,500],offset:25,independent:true});
      const caption=given('Same perimeter');
      return polygonFrame([...pts,caption],85);
    }
@@ -3454,9 +3460,9 @@ function diagramRaw(d,teacher=false,options={}){
      const scale=labDist(pts[0],pts[1])/(d.n*d.width+(d.n-1)*d.length),project=p=>[pts[0][0]+p[0]*scale,pts[0][1]+p[1]*scale],pieces=m.blocks.map(p=>p.map(project));
      pieces.forEach(p=>add('polygon',{points:p.map(q=>q.join(',')).join(' '),fill:'#d9e9e4',stroke:ink,'stroke-width':2.5,'data-ag-gap-block':'1'}));
      const all=pieces.flatMap(p=>p.map((q,i)=>[q,p[(i+1)%4]]));
-     dimension(pts[0],pts[1],(d.n*d.width+(d.n-1)*d.length)+' cm',{lines:all,outside:[400,500],offset:38});
-     dimension(pieces[0][3],pieces[0][2],d.width+' cm',{lines:all,outside:[400,-100],offset:24});
-     dimension(pieces[0][2],pieces[1][3],teacher?val(1):'?',{lines:all,outside:[400,-100],offset:24});
+     dimension(pts[0],pts[1],(d.n*d.width+(d.n-1)*d.length)+' cm',{lines:all,outside:[400,500],offset:38,independent:true});
+     dimension(pieces[0][3],pieces[0][2],d.width+' cm',{lines:all,outside:[400,-100],offset:24,independent:true});
+     dimension(pieces[0][2],pieces[1][3],teacher?val(1):'?',{lines:all,outside:[400,-100],offset:24,independent:true});
      return polygonFrame(pts,90);
    }
    if(type==='linked-cut-square'){
@@ -3477,9 +3483,9 @@ function diagramRaw(d,teacher=false,options={}){
      const scale=labDist(pts[0],pts[1])/(d.width+2*d.length),project=p=>[pts[0][0]+p[0]*scale,pts[0][1]+p[1]*scale],pieces=m.pieces.map(p=>p.map(project));
      pieces.forEach(p=>add('polygon',{points:p.map(q=>q.join(',')).join(' '),fill:'#e5efeb',stroke:ink,'stroke-width':2.5,'data-ag-square-piece':'1'}));
      const all=pieces.flatMap(p=>p.map((q,i)=>[q,p[(i+1)%4]]));
-     dimension(pts[0],pts[1],d.width+2*d.length+' cm',{lines:all,outside:[400,500],offset:28});
-     dimension(pts[5],pts[0],d.width+' cm',{lines:all,outside:[0,210],offset:28});
-     dimension(pieces[2][2],pieces[2][3],teacher?val(0):'?',{lines:all,outside:[400,-100],offset:22});
+     dimension(pts[0],pts[1],d.width+2*d.length+' cm',{lines:all,outside:[400,500],offset:28,independent:true});
+     dimension(pts[5],pts[0],d.width+' cm',{lines:all,outside:[0,210],offset:28,independent:true});
+     dimension(pieces[2][2],pieces[2][3],teacher?val(0):'?',{lines:all,outside:[400,-100],offset:22,independent:true});
      return polygonFrame(pts,90);
    }
    if(type==='linked-isosceles-two-cases'){
@@ -3613,9 +3619,9 @@ function diagramRaw(d,teacher=false,options={}){
      const a=pts.slice(0,4),b=pts.slice(4),lines=[...a.map((p,i)=>[p,a[(i+1)%4]]),...b.map((p,i)=>[p,b[(i+1)%4]])];
      add('polygon',{points:a.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3,'data-ag-similar-rectangle':'small'});
      add('polygon',{points:b.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3,'data-ag-similar-rectangle':'large'});
-     for(const [p,value] of [[a,d.width],[b,d.width*d.factor]])dimension(p[0],p[1],value+' cm',{outside:[400,500],lines,offset:24});
-     dimension(a[3],a[0],d.height+' cm',{outside:[0,210],lines,offset:24});
-     dimension(b[1],b[2],teacher?m.parts[1].answer+' cm':'x',{outside:[800,210],lines,offset:24});
+     for(const [p,value] of [[a,d.width],[b,d.width*d.factor]])dimension(p[0],p[1],value+' cm',{outside:[400,500],lines,offset:24,independent:true});
+     dimension(a[3],a[0],d.height+' cm',{outside:[0,210],lines,offset:24,independent:true});
+     dimension(b[1],b[2],teacher?m.parts[1].answer+' cm':'x',{outside:[800,210],lines,offset:24,independent:true});
      const bottom=Math.max(...pts.map(p=>p[1]))+75;
      if(teacher){text(400,bottom,'Scale factor = '+d.factor,20,{'data-ag-linked-answer':'1'});text(400,bottom+32,'Larger area = '+m.parts[2].answer+' cm²',20,{'data-ag-linked-answer':'1'})}
      return polygonFrame(teacher?[...pts,[400,bottom+32]]:pts,85);
@@ -3636,7 +3642,7 @@ function diagramRaw(d,teacher=false,options={}){
      polygon(pts);line(shared,pts[3],teal,2.5);
      const smaller=[shared,pts[1],pts[2],pts[3]],larger=[pts[0],shared,pts[4],pts[5]];
      corner(smaller,1,null);corner(larger,3,null);
-     dimension(pts[3],pts[2],teacher?d.length+' cm':'?',{lines:[...edges,[shared,pts[3]]],outside:[pts[2][0],pts[2][1]-100],offset:25});
+     dimension(pts[3],pts[2],teacher?d.length+' cm':'?',{lines:[...edges,[shared,pts[3]]],outside:[pts[2][0],pts[2][1]-100],offset:25,independent:true});
      const caption=given('Larger square perimeter = '+4*d.width+' cm'),bottom=Math.max(...pts.map(p=>p[1]))+70;
      if(teacher){text(400,bottom,'Combined area = '+m.parts[1].answer+' cm²',20,{'data-ag-linked-answer':'1'});text(400,bottom+32,'Outer perimeter = '+m.parts[2].answer+' cm',20,{'data-ag-linked-answer':'1'})}
      return polygonFrame(teacher?[...pts,caption,[400,bottom+32]]:[...pts,caption],85);
@@ -3659,8 +3665,8 @@ function diagramRaw(d,teacher=false,options={}){
      add('path',{d:closed(pts)+' '+closed(inner),fill:'#dce8e5','fill-rule':'evenodd',stroke:'none','data-ag-linked-frame':'1'});
      polygon(pts);add('polygon',{points:inner.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3});
      const allEdges=[...edges,...inner.map((p,i)=>[p,inner[(i+1)%4]])];
-     dimension(a,b,d.width+' cm',{outside:[400,440],lines:allEdges,size:17,offset:25});
-     dimension(e,a,d.height+' cm',{outside:[0,210],lines:allEdges,size:17,offset:25});
+     dimension(a,b,d.width+' cm',{outside:[400,440],lines:allEdges,size:17,offset:25,independent:true});
+     dimension(e,a,d.height+' cm',{outside:[0,210],lines:allEdges,size:17,offset:25,independent:true});
      const caption=given('Uniform border width = '+d.length+' cm');
      if(teacher)text(400,Math.max(...pts.map(p=>p[1]))+65,'Border area = '+m.parts[2].answer+' cm²',20,{'data-ag-linked-answer':'1'});
      return polygonFrame(teacher?[...pts,caption,[400,Math.max(...pts.map(p=>p[1]))+65]]:[...pts,caption],82);
