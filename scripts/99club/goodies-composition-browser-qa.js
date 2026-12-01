@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===30,'Geoboard supports all thirty publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===34,'Geoboard supports all thirty-four publication families');
     const multi=id=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
     const draft=P.createDocument();
@@ -724,6 +724,16 @@ async function run(){
       assert(paper.querySelectorAll('[data-ge-given-cell]').length===c.referenceCells.length&&paper.querySelector('[data-ge-mirror]'),'Given cells and mirror line printed');
       assert(!paper.querySelector('[data-ge-paper-shape]')&&key.querySelectorAll('[data-ge-paper-shape]').length===c.solutionPts.length,'Only teacher key shows missing squares');
       assert(!paper.querySelector('[data-worksheet-response-field]'),'Pupil shades directly without a numeric response field');
+    }
+    const selectTypes=['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select'];
+    for(const item of items.filter(item=>selectTypes.includes(item.data.type))){
+      const pupil=P.renderItem(item,false),key=P.answerGraphic(item),c=item.data.challenge;
+      assert(pupil.querySelectorAll('[data-ge-option]').length===6&&key.querySelectorAll('[data-ge-option]').length===6,'Six shape options rendered in pupil and teacher output');
+      assert(!pupil.querySelector('[data-ge-option-mark]')&&!pupil.querySelector('[data-ge-option-count]'),'No selection or axis count revealed to pupil');
+      assert(key.querySelectorAll('[data-ge-option-mark]').length===c.solutionPts.length,'Teacher key marks all correct choices');
+      assert(!pupil.querySelector('[data-worksheet-response-field]'),'Pupil ticks the diagrams directly');
+      if(c.type==='symmetry-axis-select')assert(pupil.querySelectorAll('[data-ge-option-axis]').length===6,'Every proposed-axis diagram has a dashed line');
+      else assert(key.querySelectorAll('[data-ge-option-count]').length===6,'Teacher key gives axis counts for every shape');
     }
     const judge=items.find(item=>item.data.type==='symmetry-axis-judge');
     assert(P.renderItem(judge,false).querySelector('[data-ge-mirror]')&&!P.renderItem(judge,false).querySelector('[data-ge-paper-metrics]'),'Proposed line printed without answer');
@@ -807,6 +817,15 @@ async function run(){
         assert(expected.length>0&&JSON.stringify(expected)===JSON.stringify(pts.map(key).sort()),'Independent reflection formula agrees with missing-cell model');
         assert(G.openCheck(pts,d.challenge,d.diagram.gridSize)&&G.openCheck(pts.slice().reverse(),d.challenge,d.diagram.gridSize),'All missing cells accepted in any order');
         assert(!G.openCheck(pts.slice(0,-1),c,d.diagram.gridSize)&&!G.openCheck([...pts,c.referenceCells[0]],c,d.diagram.gridSize)&&!G.openCheck([...pts,pts[0]],c,d.diagram.gridSize),'Missing, given and duplicate cells rejected');
+      }
+      if(selectTypes.includes(id)){
+        const c=d.challenge,mask=pts.reduce((n,p)=>n|(1<<(p.y*3+p.x)),0);
+        assert(c.options.length===6&&pts.length>=2&&pts.length<=3,'Six choices with two or three correct answers');
+        for(let i=0;i<64;i++){
+          const chosen=Array.from({length:6},(_,j)=>({x:j%3,y:Math.floor(j/3)})).filter((_,j)=>i&(1<<j));
+          assert(G.openCheck(chosen,c,d.diagram.gridSize)===(i===mask),'Exactly one complete selection set accepted');
+        }
+        assert(G.openCheck(pts.slice().reverse(),c,d.diagram.gridSize)&&!G.openCheck([...pts,pts[0]],c,d.diagram.gridSize),'Choice order irrelevant, duplicates rejected');
       }
       if(id==='symmetry-axis-judge')assert(G.openCheck(d.challenge.mirrorPts,{...d.challenge,type:'symmetry-axis-one'},d.diagram.gridSize)===(d.challenge.expectedChoice==='Yes'),'Proposed axis judgment agrees with exact reflection');
       if(id==='find-length')assert(parseFloat(d.challenge.answer)===G.length(pts),'Segment length is exact');
@@ -5214,6 +5233,28 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     assert(c.solutionPts.every(p=>cell(p).getAttribute('aria-pressed')==='true')&&geoDoc.querySelectorAll('[data-ge-given-cell]').length===c.referenceCells.length,'Given and pupil shading restored independently');
     const extra=Array.from({length:side*side},(_,i)=>({x:i%side,y:Math.floor(i/side)})).find(p=>!c.referenceCells.concat(c.solutionPts).some(q=>p.x===q.x&&p.y===q.y));
     if(extra){tap(extra);geoDoc.querySelector('[data-gd-pupil-check]').click();assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Extra unmatched shading rejected');}
+  }
+  for(const type of ['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select']){
+    geoDoc.querySelector('[data-ge-challenge-cat="symmetry"]').click();geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
+    geoDoc.getElementById('ge-generate').click();await tick();
+    const model=geoState.capture('geoboard').model,c=model.challenge;
+    const option=p=>geoDoc.querySelector('[data-ge-option="'+(p.y*3+p.x)+'"]');
+    const tap=p=>option(p).dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
+    assert(geoDoc.querySelectorAll('[data-ge-option][role="checkbox"]').length===6&&!geoDoc.querySelector('[data-gp]')&&!geoDoc.querySelector('[data-ge-option-count]'),'Live task offers six unmarked selectable diagrams without answer hints');
+    assert(!model.diagram.pts.length&&geoDoc.querySelector('[data-gd-pupil-check]').disabled,'Selection starts unanswered');
+    const p=c.solutionPts[0];tap(p);assert(option(p).getAttribute('aria-checked')==='true','Click selects whole diagram');
+    tap(p);assert(option(p).getAttribute('aria-checked')==='false','Second click removes selection');
+    geoDoc.querySelector('[data-ge-undo-stage]').click();assert(option(p).getAttribute('aria-checked')==='true','Undo restores selection');
+    geoDoc.querySelector('[data-ge-redo-stage]').click();assert(option(p).getAttribute('aria-checked')==='false','Redo removes selection');
+    option(p).dispatchEvent(new geoDoc.defaultView.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    assert(option(p).getAttribute('aria-checked')==='true','Keyboard selects diagram');
+    for(const q of c.solutionPts.slice(1))tap(q);
+    geoDoc.querySelector('[data-gd-pupil-check]').click();assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct selection accepted online');
+    const saved=geoState.capture('geoboard');geoState.restore('geoboard',saved);await tick();
+    assert(c.solutionPts.every(p=>option(p).getAttribute('aria-checked')==='true'),'Selections survive reopening');
+    const wrong=Array.from({length:6},(_,i)=>({x:i%3,y:Math.floor(i/3)})).find(p=>!c.solutionPts.some(q=>p.x===q.x&&p.y===q.y));
+    tap(wrong);geoDoc.querySelector('[data-gd-pupil-check]').click();assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'One extra distractor rejected');
+    tap(wrong);tap(p);geoDoc.querySelector('[data-gd-pupil-check]').click();assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'One missing correct choice rejected');
   }
   api.remove(qaGeo.record.id);
   assert(api.objects().length===0,'Saved-board fixture starts with an empty board at every viewport width');
