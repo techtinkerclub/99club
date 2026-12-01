@@ -4474,6 +4474,10 @@ const GE_TEMPLATES=[
     {id:'symmetry-identify-one',category:'symmetry',title:'Find shapes with exactly one axis',desc:'Select only the shapes with exactly one line of symmetry.'},
     {id:'symmetry-identify-none',category:'symmetry',title:'Find shapes without line symmetry',desc:'Select all shapes with no lines of symmetry.'},
     {id:'symmetry-axis-select',category:'symmetry',title:'Identify correct mirror lines',desc:'Select all diagrams where the dashed line is a true line of symmetry.'},
+    {id:'property-parallel-one',category:'properties',title:'One pair of parallel sides',desc:'Select quadrilaterals with exactly one pair of parallel sides.'},
+    {id:'property-parallel-two',category:'properties',title:'Two pairs of parallel sides',desc:'Select quadrilaterals with exactly two pairs of parallel sides.'},
+    {id:'property-right-angle',category:'properties',title:'Shapes with right angles',desc:'Select shapes with at least one right angle.'},
+    {id:'property-equal-sides',category:'properties',title:'Shapes with equal sides',desc:'Select shapes whose sides are all the same length.'},
     {id:'translate-draw',category:'transform',title:'Translate a shape',desc:'Move the whole shape the stated number of squares in each direction.'},
     {id:'translate-describe',category:'transform',title:'Describe a translation',desc:'Read the horizontal and vertical movement between two congruent shapes.'},
     {id:'rotate-quarter',category:'transform',title:'Rotate through a quarter turn',desc:'Draw a 90-degree clockwise or anticlockwise rotation about the marked centre.'},
@@ -4522,8 +4526,15 @@ const geSeparateLines=type=>geMultiCut(type)||geAllAxes(type);
 const geAxisJudge=type=>type==='symmetry-axis-judge';
 const geReflectionBuild=type=>['reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half'].includes(type);
 const geShadeBuild=type=>['symmetry-shade-vertical','symmetry-shade-horizontal','symmetry-shade-diagonal','symmetry-shade-partial'].includes(type);
-const geSelectSymmetry=type=>['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select'].includes(type);
-const geSymmetryBuild=type=>geAxisBuild(type)||geReflectionBuild(type)||geShadeBuild(type)||geSelectSymmetry(type);
+const GE_PROPERTY_PROMPTS={
+ 'property-parallel-one':'Select all quadrilaterals with exactly one pair of parallel sides.',
+ 'property-parallel-two':'Select all quadrilaterals with exactly two pairs of parallel sides.',
+ 'property-right-angle':'Select all shapes with at least one right angle.',
+ 'property-equal-sides':'Select all shapes whose sides are all the same length.'
+};
+const geSelectProperty=type=>Object.prototype.hasOwnProperty.call(GE_PROPERTY_PROMPTS,type);
+const geSelectDiagrams=type=>geSelectProperty(type)||['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select'].includes(type);
+const geSymmetryBuild=type=>geAxisBuild(type)||geReflectionBuild(type)||geShadeBuild(type)||geSelectDiagrams(type);
 const geScaleCentre=type=>type==='enlarge-centre';
 const geFindCentre=type=>geScaleCentre(type)||['rotate-centre-quarter','rotate-centre-half'].includes(type);
 const geScaleBuild=type=>['enlarge-draw','reduce-draw','enlarge-fractional','enlarge-negative'].includes(type);
@@ -4591,9 +4602,35 @@ function gePolygonAxes(ref){
 }
 const geSelectionPoint=i=>({x:i%3,y:Math.floor(i/3)});
 const geSelectionIndex=p=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<3&&p.y>=0&&p.y<2?p.y*3+p.x:-1;
+// Exact integer edge tests; no angle rounding or approximate length comparisons.
+function geShapeProperties(points){
+ const edges=points.map((p,i)=>({x:points[(i+1)%points.length].x-p.x,y:points[(i+1)%points.length].y-p.y}));
+ const lengths=edges.map(e=>e.x*e.x+e.y*e.y);
+ let parallel=0,right=0;
+ for(let i=0;i<edges.length;i++){
+   const a=edges[i],b=edges[(i+1)%edges.length];
+   if(a.x*b.x+a.y*b.y===0)right++;
+   for(let j=i+1;j<edges.length;j++){
+     const c=edges[j];if(a.x*c.y-a.y*c.x===0)parallel++;
+   }
+ }
+ return {sides:points.length,parallel,right,equal:lengths.every(v=>v===lengths[0])};
+}
+function gePropertyMatches(type,p){
+ if(type==='property-parallel-one')return p.sides===4&&p.parallel===1;
+ if(type==='property-parallel-two')return p.sides===4&&p.parallel===2;
+ if(type==='property-right-angle')return p.right>0;
+ return p.equal;
+}
+function gePropertyCaption(type,p){
+ if(type==='property-right-angle')return p.right+' right angle'+(p.right===1?'':'s');
+ if(type==='property-equal-sides')return p.equal?'All sides equal':'Not all sides equal';
+ return p.sides!==4?'Not a quadrilateral':p.parallel+' parallel pair'+(p.parallel===1?'':'s');
+}
 function geSelectionCorrect(c){
  return c.options.flatMap((o,i)=>{
-   const count=gePolygonAxes(o.points).length,valid=c.type==='symmetry-axis-select'?gePolygonMatch(o.points,o.points.map(p=>geReflectPoint(p,o.axis))):c.type==='symmetry-identify-one'?count===1:c.type==='symmetry-identify-none'?count===0:count>0;
+   if(geSelectProperty(c.type))return gePropertyMatches(c.type,geShapeProperties(o.points))?[i]:[];
+    const count=gePolygonAxes(o.points).length,valid=c.type==='symmetry-axis-select'?gePolygonMatch(o.points,o.points.map(p=>geReflectPoint(p,o.axis))):c.type==='symmetry-identify-one'?count===1:c.type==='symmetry-identify-none'?count===0:count>0;
    return valid?[i]:[];
  });
 }
@@ -4718,7 +4755,7 @@ function geMoveText({x,y}){
 }
 function geOpenCheck(pts,c,N){
  if(geTransformBuild(c.type))return geTransformCheck(pts,c,N);
- if(geSelectSymmetry(c.type))return geSelectionCheck(pts,c);
+ if(geSelectDiagrams(c.type))return geSelectionCheck(pts,c);
  if(geShadeBuild(c.type))return geShadeCheck(pts,c,N);
  if(geSymmetryBuild(c.type))return geSymmetryCheck(pts,c,N);
  if(geCutBuild(c.type))return geCutCheck(pts,c,N);
@@ -4751,7 +4788,7 @@ function geOpenFeedback(pts,c,N){
    if(c.type==='transform-two-step')return 'Apply the rotation about the marked centre first, then move every rotated corner by the stated translation.';
    return 'Check the direction and angle of turn about the marked centre. Each corner must stay the same distance from the centre.';
  }
- if(geSelectSymmetry(c.type)){
+ if(geSelectDiagrams(c.type)){
    if(geSelectionCheck(pts,c))return 'Correct — all selected diagrams satisfy the question.';
    const ids=pts.map(geSelectionIndex),expected=geSelectionCorrect(c);
    return ids.some(i=>!expected.includes(i))?'Some selected diagrams do not satisfy the question. Check each one.':'Some correct diagrams are still unselected.';
@@ -4868,7 +4905,7 @@ function geGenerate(type,settings={},rng=Math.random){
      answer='Accept any line across the shape that reflects its outline exactly onto itself.';
      extra={referencePts,solutionPts,hiddenMetrics:['length','area','perimeter']};
    }
- }else if(geSelectSymmetry(type)){
+ }else if(geSelectDiagrams(type)){
    const shapes=[
      [[0,0],[4,0],[4,4],[0,4]], // square
      [[0,1],[4,1],[4,3],[0,3]], // rectangle
@@ -4884,7 +4921,15 @@ function geGenerate(type,settings={},rng=Math.random){
      [[0,0],[4,0],[3,2],[0,2]], // non-isosceles trapezium
      [[0,0],[3,0],[4,1],[3,4],[0,3]] // irregular pentagon
    ];
-   const shuffle=arr=>{const out=arr.slice();for(let i=out.length-1;i>0;i--){const j=r(0,i);[out[i],out[j]]=[out[j],out[i]]}return out};
+   if(geSelectProperty(type))shapes.push(
+      [[0,0],[4,0],[0,3]], // right triangle
+      [[0,0],[3,0],[0,3]], // right isosceles triangle
+      [[0,0],[4,0],[4,3],[2,3]], // right trapezium
+      [[0,0],[3,0],[4,3],[1,3]], // slanted parallelogram
+      [[0,0],[4,0],[3,3],[0,2]], // irregular quadrilateral
+      [[0,0],[2,1],[4,0],[2,3]] // concave kite
+    );
+    const shuffle=arr=>{const out=arr.slice();for(let i=out.length-1;i>0;i--){const j=r(0,i);[out[i],out[j]]=[out[j],out[i]]}return out};
    const pool=shapes.map((coords,id)=>{
      const turn=r(0,3),flip=rng()<.5;
      const transform=([x,y])=>{if(flip)x=4-x;for(let i=0;i<turn;i++)[x,y]=[4-y,x];return {x,y}};
@@ -4898,14 +4943,15 @@ function geGenerate(type,settings={},rng=Math.random){
        if(invalid.length)bad.push({id,points,axis:pick(invalid)});
      }
    }else for(const {id,points} of pool){
-     const count=gePolygonAxes(points).length,valid=type==='symmetry-identify-one'?count===1:type==='symmetry-identify-none'?count===0:count>0;
+     const count=geSelectProperty(type)?0:gePolygonAxes(points).length,valid=geSelectProperty(type)?gePropertyMatches(type,geShapeProperties(points)):type==='symmetry-identify-one'?count===1:type==='symmetry-identify-none'?count===0:count>0;
      (valid?good:bad).push({id,points});
    }
    const n=r(2,3),chosen=shuffle(good).slice(0,n),remaining=bad.filter(o=>!chosen.some(q=>q.id===o.id));
    const options=shuffle([...chosen,...shuffle(remaining).slice(0,6-n)]).map(({id,...o})=>o);
    const ids=geSelectionCorrect({type,options}),solutionPts=ids.map(geSelectionPoint);
-   prompt=type==='symmetry-axis-select'?'Select all diagrams where the dashed line is a line of symmetry.':type==='symmetry-identify-one'?'Select all shapes with exactly one line of symmetry.':type==='symmetry-identify-none'?'Select all shapes with no lines of symmetry.':'Select all shapes with at least one line of symmetry.';
+   prompt=geSelectProperty(type)?GE_PROPERTY_PROMPTS[type]:type==='symmetry-axis-select'?'Select all diagrams where the dashed line is a line of symmetry.':type==='symmetry-identify-one'?'Select all shapes with exactly one line of symmetry.':type==='symmetry-identify-none'?'Select all shapes with no lines of symmetry.':'Select all shapes with at least one line of symmetry.';
    answer='Correct selections: '+ids.map(i=>String.fromCharCode(65+i)).join(', ')+'.';
+    if(geSelectProperty(type))answer+=' '+options.map((o,i)=>String.fromCharCode(65+i)+': '+gePropertyCaption(type,geShapeProperties(o.points))).join('; ')+'.';
    extra={options,solutionPts,hiddenMetrics:['length','area','perimeter','vertices']};
  }else if(geShadeBuild(type)){
    const orientation=type==='symmetry-shade-partial'?pick(['vertical','horizontal','diagonal']):type.split('-').pop();
@@ -5201,7 +5247,7 @@ function geSolution(data){
 // independently of polygon geometry as two rows of three option indices.
 function geSelectionGraphic(c,pts,{interactive=false,teacher=false}={}){
  const el=(name,attrs={},value)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=String(value);return n};
- const svg=el('svg',{xmlns:'http://www.w3.org/2000/svg',viewBox:'0 0 560 400',role:interactive?'group':'img','aria-label':'Six symmetry diagrams'});
+ const svg=el('svg',{xmlns:'http://www.w3.org/2000/svg',viewBox:'0 0 560 400',role:interactive?'group':'img','aria-label':geSelectProperty(c.type)?'Six shape-property diagrams':'Six symmetry diagrams'});
  const marked=new Set(pts.map(geSelectionIndex));
  c.options.forEach((o,i)=>{
    const x=10+(i%3)*182,y=8+Math.floor(i/3)*194,label=String.fromCharCode(65+i),checked=marked.has(i);
@@ -5213,14 +5259,15 @@ function geSelectionGraphic(c,pts,{interactive=false,teacher=false}={}){
    g.appendChild(el('rect',{x:x+57,y:y+147,width:22,height:22,rx:2,fill:checked?'#287b72':'#fff',stroke:'#495c70','stroke-width':1.5}));
    if(checked)g.appendChild(el('path',{d:'M'+(x+61)+' '+(y+158)+' l5 5 9 -11',stroke:'#fff','stroke-width':2.8,fill:'none','stroke-linecap':'round','stroke-linejoin':'round','data-ge-option-mark':'1'}));
    g.appendChild(el('text',{x:x+89,y:y+164,'font-family':'Arial,sans-serif','font-size':18,'font-weight':700,fill:'#304b52'},label));
-   if(teacher&&c.type!=='symmetry-axis-select')g.appendChild(el('text',{x:x+88,y:y+143,'text-anchor':'middle','font-family':'Arial,sans-serif','font-size':12,fill:'#304b52','data-ge-option-count':'1'},gePolygonAxes(o.points).length+' axes'));
+   if(teacher&&geSelectProperty(c.type))g.appendChild(el('text',{x:x+88,y:y+143,'text-anchor':'middle','font-family':'Arial,sans-serif','font-size':12,fill:'#304b52','data-ge-option-property':'1'},gePropertyCaption(c.type,geShapeProperties(o.points))));
+    else if(teacher&&c.type!=='symmetry-axis-select')g.appendChild(el('text',{x:x+88,y:y+143,'text-anchor':'middle','font-family':'Arial,sans-serif','font-size':12,fill:'#304b52','data-ge-option-count':'1'},gePolygonAxes(o.points).length+' axes'));
    svg.appendChild(g);
  });
  return svg;
 }
 function gePaper(data,teacher=false,graphicOnly=false){
  const N=data.diagram.gridSize,c=data.challenge,build=geBuild(c?.type),pts=build?(teacher?geSolution(data):[]):data.diagram.pts;
- if(geSelectSymmetry(c?.type)){
+ if(geSelectDiagrams(c?.type)){
    const svg=geSelectionGraphic(c,pts,{teacher});
    return graphicOnly?svg:G.exportTools.composeWorksheetCardSvg(svg,{title:GE_TEMPLATES.find(t=>t.id===c.type).title,prompt:c.prompt.replace('Select all','Tick all'),responseMode:'none',paperStyle:'plain',answer:c.answer,showAnswer:teacher,diagramMaxHeight:420});
  }
@@ -5278,7 +5325,7 @@ if(G.publishing)G.publishing.register('geoboard',{
  capture(model){const d=gePublicationData(model);return [G.publishing.record('geoboard',d.challenge?'challenge':'diagram',d,d.challenge?{type:d.type,settings:d.settings}:null)]},
  answerSummary:item=>item.data.challenge.answer,
  answerGraphic:item=>gePaper(item.data,true,true),
- answerNote:item=>{const c=item.data.challenge;if(c.type==='equal-area-rectangle')return 'Accept any rectangle drawn below the reference with exactly the same area. The illustrated rectangle is only one example.';if(geAxisJudge(c.type)||geAllAxes(c.type)||geShadeBuild(c.type)||geSelectSymmetry(c.type))return c.answer;if(geTransformDescribe(c.type)||geFindCentre(c.type))return c.answer;if(geReflectionBuild(c.type)||geTransformBuild(c.type))return c.answer+' Accept either boundary traversal and extra collinear pegs.';if(geOpenBuild(c.type))return c.answer+' The illustrated shape is only one example.';if(c.type==='build-area')return 'Accept any non-crossing polygon on the chosen peg grid with area exactly '+c.targetArea+' square units. The illustrated rectangle is only one example.';if(c.type==='area-perimeter-units')return 'Accept an equivalent explanation distinguishing the distance around a shape from its enclosed surface, with the correct units.';if(c.type==='perimeter-area')return 'Both measurements and their respective units must be correct.';return c.type==='find-area'?'Accept equivalent numerical notation in square units.':'Accept equivalent numerical notation in units.'},
+ answerNote:item=>{const c=item.data.challenge;if(c.type==='equal-area-rectangle')return 'Accept any rectangle drawn below the reference with exactly the same area. The illustrated rectangle is only one example.';if(geAxisJudge(c.type)||geAllAxes(c.type)||geShadeBuild(c.type)||geSelectDiagrams(c.type))return c.answer;if(geTransformDescribe(c.type)||geFindCentre(c.type))return c.answer;if(geReflectionBuild(c.type)||geTransformBuild(c.type))return c.answer+' Accept either boundary traversal and extra collinear pegs.';if(geOpenBuild(c.type))return c.answer+' The illustrated shape is only one example.';if(c.type==='build-area')return 'Accept any non-crossing polygon on the chosen peg grid with area exactly '+c.targetArea+' square units. The illustrated rectangle is only one example.';if(c.type==='area-perimeter-units')return 'Accept an equivalent explanation distinguishing the distance around a shape from its enclosed surface, with the correct units.';if(c.type==='perimeter-area')return 'Both measurements and their respective units must be correct.';return c.type==='find-area'?'Accept equivalent numerical notation in square units.':'Accept equivalent numerical notation in units.'},
  render(item,teacher){return gePaper(item.data,teacher)}
 });
 
@@ -5291,6 +5338,7 @@ function geoboard(){
     {id:'measure',label:'Measure'},
     {id:'construct',label:'Build'},
     {id:'symmetry',label:'Symmetry'},
+    {id:'properties',label:'Shape properties'},
     {id:'transform',label:'Transformations'},
     {id:'similarity',label:'Similarity'},
     {id:'reason',label:'Reasoning'}
@@ -5452,7 +5500,7 @@ function geoboard(){
   }
   function geoboardExportSvg({pupil=false}={}){
     if(pupil&&challenge?.mode==='standard'&&geBuild(challenge.type)&&pts.length){const previous=pts;pts=[];try{return geoboardExportSvg({pupil:true})}finally{pts=previous}}
-    if(geSelectSymmetry(challenge?.type))return geSelectionGraphic(challenge,pupil?[]:pts,{teacher:!pupil&&challenge.revealed});
+    if(geSelectDiagrams(challenge?.type))return geSelectionGraphic(challenge,pupil?[]:pts,{teacher:!pupil&&challenge.revealed});
     const width=760,height=760,gridPad=82,gridW=596,gridStep=gridW/(N-1),readY=690;
     const svg=geSvgEl('svg',{xmlns:'http://www.w3.org/2000/svg',viewBox:'0 0 '+width+' '+height,role:'img','aria-label':'Geoboard','data-ge-export':'board'});
     svg.appendChild(geSvgEl('rect',{x:0,y:0,width,height,fill:'#ffffff'}));
@@ -5735,7 +5783,7 @@ function geoboard(){
   function bindStage(){
     const svg=q('#ge-svg');
     if(shapeFrozen())return;
-    if(geSelectSymmetry(challenge?.type)){
+    if(geSelectDiagrams(challenge?.type)){
       qa('[data-ge-option]',svg).forEach(option=>{
         const toggle=()=>{const i=Number(option.dataset.geOption),p=geSelectionPoint(i),j=occupied(p.x,p.y);remember();if(j>=0)pts.splice(j,1);else pts.push(p);selected=-1;draw();q('[data-ge-option="'+i+'"]',q('#gd-stage'))?.focus({preventScroll:true})};
         option.onclick=toggle;option.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}};
@@ -5832,10 +5880,10 @@ function geoboard(){
       return '<circle class="gd-point gd-ge-vertex'+(i===selected?' is-selected':'')+'" data-ge-vertex="'+i+'" data-ge-pos="'+p.x+','+p.y+'" tabindex="'+(shapeFrozen()?'-1':'0')+'" role="'+(shapeFrozen()?'img':'button')+'" aria-label="Vertex '+label+' at '+p.x+', '+p.y+(shapeFrozen()?'. Fixed for this challenge.':'. Drag to move.')+'" cx="'+v.x+'" cy="'+v.y+'" r="10"></circle>'+
         (geSymmetryBuild(challenge?.type)||geTransform(challenge?.type)?'':'<text class="gd-ge-label" pointer-events="none" data-ge-label="'+i+'" x="'+(v.x+11)+'" y="'+(v.y-11)+'">'+label+'</text>');
     }).join('');
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geFindCentre(challenge.type)?'Tap one peg to mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Tap a different peg to move it.':geTransformBuild(challenge.type)?'Tap the transformed corners in boundary order.':geSelectSymmetry(challenge.type)?'Tap each correct diagram to tick it. Tap again to deselect.':geShadeBuild(challenge.type)?'Tap an empty square to shade it. Tap it again to remove shading.':geAllAxes(challenge.type)?'Tap two pegs for each line. Check when you have found them all.':geAxisBuild(challenge.type)?'Tap two pegs on a line of symmetry.':geReflectionBuild(challenge.type)?'Tap the reflected corners in boundary order.':geMultiCut(challenge.type)?'Tap two boundary pegs for the first cut, then two different pegs for the second.':geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geFindCentre(challenge.type)?pts.length===1:geSelectSymmetry(challenge.type)||geShadeBuild(challenge.type)?pts.length>0:geAllAxes(challenge.type)?pts.length>=2&&pts.length%2===0:geAxisBuild(challenge.type)?pts.length===2:geReflectionBuild(challenge.type)||geTransformBuild(challenge.type)?pts.length>=3:geCutBuild(challenge.type)?pts.length===geCutCount(challenge.type):challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):geTransformDescribe(challenge.type)?CK.pupilSpec('choice',{choices:challenge.choices,expected:challenge.expectedChoice}):geAxisJudge(challenge.type)?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.expectedChoice}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geFindCentre(challenge.type)?'Tap one peg to mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Tap a different peg to move it.':geTransformBuild(challenge.type)?'Tap the transformed corners in boundary order.':geSelectDiagrams(challenge.type)?'Tap each correct diagram to tick it. Tap again to deselect.':geShadeBuild(challenge.type)?'Tap an empty square to shade it. Tap it again to remove shading.':geAllAxes(challenge.type)?'Tap two pegs for each line. Check when you have found them all.':geAxisBuild(challenge.type)?'Tap two pegs on a line of symmetry.':geReflectionBuild(challenge.type)?'Tap the reflected corners in boundary order.':geMultiCut(challenge.type)?'Tap two boundary pegs for the first cut, then two different pegs for the second.':geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geFindCentre(challenge.type)?pts.length===1:geSelectDiagrams(challenge.type)||geShadeBuild(challenge.type)?pts.length>0:geAllAxes(challenge.type)?pts.length>=2&&pts.length%2===0:geAxisBuild(challenge.type)?pts.length===2:geReflectionBuild(challenge.type)||geTransformBuild(challenge.type)?pts.length>=3:geCutBuild(challenge.type)?pts.length===geCutCount(challenge.type):challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):geTransformDescribe(challenge.type)?CK.pupilSpec('choice',{choices:challenge.choices,expected:challenge.expectedChoice}):geAxisJudge(challenge.type)?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.expectedChoice}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-geo gd-geoboard-direct">'+
-      (geSelectSymmetry(challenge?.type)?(()=>{const svg=geSelectionGraphic(challenge,pts,{interactive:!shapeFrozen(),teacher:!!challenge.revealed});svg.id='ge-svg';return svg.outerHTML})():'<svg id="ge-svg" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="Interactive geoboard '+N+' by '+N+' pins">'+grid+poly+hitGrid+vertices+centreMark+'</svg>')+
-      (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(geFindCentre(challenge?.type)?'Mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Drag or tap another peg to adjust.':geTransformBuild(challenge?.type)?'Join the transformed corners in order. Drag a corner to adjust.':geSelectSymmetry(challenge?.type)?'Select all correct diagrams, then check.':shade?'Tap squares to add or remove shading. Given squares stay fixed.':geReflectionBuild(challenge?.type)?'Join the reflected corners in order. Drag a corner to adjust.':geAxisBuild(challenge?.type)||geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
+      (geSelectDiagrams(challenge?.type)?(()=>{const svg=geSelectionGraphic(challenge,pts,{interactive:!shapeFrozen(),teacher:!!challenge.revealed});svg.id='ge-svg';return svg.outerHTML})():'<svg id="ge-svg" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="Interactive geoboard '+N+' by '+N+' pins">'+grid+poly+hitGrid+vertices+centreMark+'</svg>')+
+      (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(geFindCentre(challenge?.type)?'Mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Drag or tap another peg to adjust.':geTransformBuild(challenge?.type)?'Join the transformed corners in order. Drag a corner to adjust.':geSelectDiagrams(challenge?.type)?'Select all correct diagrams, then check.':shade?'Tap squares to add or remove shading. Given squares stay fixed.':geReflectionBuild(challenge?.type)?'Join the reflected corners in order. Drag a corner to adjust.':geAxisBuild(challenge?.type)||geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
         '<button type="button" class="gd-context-history" data-ge-undo-stage'+(!undoStack.length?' disabled':'')+'>Undo</button>'+
         '<button type="button" class="gd-context-history" data-ge-redo-stage'+(!redoStack.length?' disabled':'')+'>Redo</button>'+
         '<button type="button" class="gd-context-delete" data-ge-delete'+(selected>=0&&pts[selected]?'':' hidden')+'>'+(geAllAxes(challenge?.type)?'Delete line':geMultiCut(challenge?.type)?'Delete cut':'Delete vertex')+'</button>'+

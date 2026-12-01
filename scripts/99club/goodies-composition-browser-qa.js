@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===59,'Geoboard supports all fifty-nine publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===63,'Geoboard supports all sixty-three publication families');
     const multi=id=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
     const draft=P.createDocument();
@@ -725,15 +725,37 @@ async function run(){
       assert(!paper.querySelector('[data-ge-paper-shape]')&&key.querySelectorAll('[data-ge-paper-shape]').length===c.solutionPts.length,'Only teacher key shows missing squares');
       assert(!paper.querySelector('[data-worksheet-response-field]'),'Pupil shades directly without a numeric response field');
     }
-    const selectTypes=['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select'];
+    const propertyTypes=['property-parallel-one','property-parallel-two','property-right-angle','property-equal-sides'];
+    const selectTypes=['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select',...propertyTypes];
     for(const item of items.filter(item=>selectTypes.includes(item.data.type))){
       const pupil=P.renderItem(item,false),key=P.answerGraphic(item),c=item.data.challenge;
       assert(pupil.querySelectorAll('[data-ge-option]').length===6&&key.querySelectorAll('[data-ge-option]').length===6,'Six shape options rendered in pupil and teacher output');
-      assert(!pupil.querySelector('[data-ge-option-mark]')&&!pupil.querySelector('[data-ge-option-count]'),'No selection or axis count revealed to pupil');
+      assert(!pupil.querySelector('[data-ge-option-mark]')&&!pupil.querySelector('[data-ge-option-count]')&&!pupil.querySelector('[data-ge-option-property]'),'No selection or property hints revealed to pupil');
       assert(key.querySelectorAll('[data-ge-option-mark]').length===c.solutionPts.length,'Teacher key marks all correct choices');
       assert(!pupil.querySelector('[data-worksheet-response-field]'),'Pupil ticks the diagrams directly');
       if(c.type==='symmetry-axis-select')assert(pupil.querySelectorAll('[data-ge-option-axis]').length===6,'Every proposed-axis diagram has a dashed line');
+      else if(propertyTypes.includes(c.type))assert(key.querySelectorAll('[data-ge-option-property]').length===6,'Teacher key explains the requested property for every diagram');
       else assert(key.querySelectorAll('[data-ge-option-count]').length===6,'Teacher key gives axis counts for every shape');
+    }
+    // Independent angle/length checks, not the generator's integer dot/cross tests.
+    const propertyExpected=(type,points)=>{
+      const edges=points.map((p,i)=>[points[(i+1)%points.length].x-p.x,points[(i+1)%points.length].y-p.y]);
+      const angle=edges.map(([x,y])=>Math.atan2(y,x)),near=(a,b)=>Math.abs(a-b)<1e-9;
+      if(type==='property-right-angle')return angle.some((a,i)=>near(Math.abs(Math.sin(a-angle[(i+1)%angle.length])),1));
+      if(type==='property-equal-sides')return edges.every(([x,y])=>near(Math.hypot(x,y),Math.hypot(...edges[0])));
+      let pairs=0;for(let i=0;i<angle.length;i++)for(let j=i+1;j<angle.length;j++)if(near(Math.sin(angle[i]-angle[j]),0))pairs++;
+      return points.length===4&&pairs===(type==='property-parallel-one'?1:2);
+    };
+    for(const type of propertyTypes){
+      const c=items.find(item=>item.data.type===type).data.challenge;
+      const expected=c.options.flatMap((o,i)=>propertyExpected(type,o.points)?[{x:i%3,y:Math.floor(i/3)}]:[]);
+      assert(c.options.length===6&&expected.length>=2&&expected.length<=3,'Balanced shape property option bank');
+      assert(G.openCheck(expected,c,11),'Independent geometry result accepted');
+      for(let mask=0;mask<64;mask++){
+        const selected=Array.from({length:6},(_,i)=>i).filter(i=>mask&(1<<i)).map(i=>({x:i%3,y:Math.floor(i/3)}));
+        const correct=selected.length===expected.length&&expected.every(p=>selected.some(q=>q.x===p.x&&q.y===p.y));
+        assert(G.openCheck(selected,c,11)===correct,'Every selection subset assessed exactly');
+      }
     }
     const transformTypes=['translate-draw','rotate-quarter','rotate-half','transform-two-step'];
     for(const item of items.filter(item=>transformTypes.includes(item.data.type))){
@@ -5343,13 +5365,13 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     const extra=Array.from({length:side*side},(_,i)=>({x:i%side,y:Math.floor(i/side)})).find(p=>!c.referenceCells.concat(c.solutionPts).some(q=>p.x===q.x&&p.y===q.y));
     if(extra){tap(extra);geoDoc.querySelector('[data-gd-pupil-check]').click();assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Extra unmatched shading rejected');}
   }
-  for(const type of ['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select']){
-    geoDoc.querySelector('[data-ge-challenge-cat="symmetry"]').click();geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
+  for(const type of ['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select','property-parallel-one','property-parallel-two','property-right-angle','property-equal-sides']){
+    geoDoc.querySelector('[data-ge-challenge-cat="'+(type.startsWith('property-')?'properties':'symmetry')+'"]').click();geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
     geoDoc.getElementById('ge-generate').click();await tick();
     const model=geoState.capture('geoboard').model,c=model.challenge;
     const option=p=>geoDoc.querySelector('[data-ge-option="'+(p.y*3+p.x)+'"]');
     const tap=p=>option(p).dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
-    assert(geoDoc.querySelectorAll('[data-ge-option][role="checkbox"]').length===6&&!geoDoc.querySelector('[data-gp]')&&!geoDoc.querySelector('[data-ge-option-count]'),'Live task offers six unmarked selectable diagrams without answer hints');
+    assert(geoDoc.querySelectorAll('[data-ge-option][role="checkbox"]').length===6&&!geoDoc.querySelector('[data-gp]')&&!geoDoc.querySelector('[data-ge-option-count]')&&!geoDoc.querySelector('[data-ge-option-property]'),'Live task offers six unmarked selectable diagrams without answer hints');
     assert(!model.diagram.pts.length&&geoDoc.querySelector('[data-gd-pupil-check]').disabled,'Selection starts unanswered');
     const p=c.solutionPts[0];tap(p);assert(option(p).getAttribute('aria-checked')==='true','Click selects whole diagram');
     tap(p);assert(option(p).getAttribute('aria-checked')==='false','Second click removes selection');
