@@ -4486,6 +4486,13 @@ const GE_TEMPLATES=[
     {id:'rotate-describe',category:'transform',title:'Describe a rotation',desc:'Identify the angle and direction of turn about the given centre.'},
     {id:'transform-identify',category:'transform',title:'Identify the transformation',desc:'Distinguish translation, reflection and rotation using two congruent shapes.'},
     {id:'reflect-then-translate',category:'transform',title:'Reflect, then translate',desc:'Combine a reflection and translation to find the final outline.'},
+    {id:'enlarge-draw',category:'similarity',title:'Enlarge from a centre',desc:'Construct a larger similar shape about the marked centre.'},
+    {id:'reduce-draw',category:'similarity',title:'Reduce from a centre',desc:'Construct a smaller image using a fractional scale factor.'},
+    {id:'similarity-classify',category:'similarity',title:'Congruent, similar or neither?',desc:'Compare corresponding sides and angles of two shapes.'},
+    {id:'similarity-scale-factor',category:'similarity',title:'Find the scale factor',desc:'Determine the multiplier from the original to its similar image.'},
+    {id:'similarity-missing-length',category:'similarity',title:'Find a missing corresponding length',desc:'Use the scale factor to find the unknown side of a similar rectangle.'},
+    {id:'similarity-perimeter',category:'similarity',title:'Scale factor and perimeter',desc:'Use the linear scale factor to calculate the new perimeter.'},
+    {id:'similarity-area',category:'similarity',title:'Scale factor and area',desc:'Use the square of the linear scale factor to calculate the new area.'},
     {id:'area-perimeter-units',category:'reason',title:'Same number, same measure?',desc:'Reason about area and perimeter when their numerical values match.'}
   ];
 const GE_GRID_SIZES=[5,7,9,11,13];
@@ -4512,8 +4519,11 @@ const geShadeBuild=type=>['symmetry-shade-vertical','symmetry-shade-horizontal',
 const geSelectSymmetry=type=>['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select'].includes(type);
 const geSymmetryBuild=type=>geAxisBuild(type)||geReflectionBuild(type)||geShadeBuild(type)||geSelectSymmetry(type);
 const geFindCentre=type=>['rotate-centre-quarter','rotate-centre-half'].includes(type);
-const geTransformBuild=type=>['translate-draw','rotate-quarter','rotate-half','transform-two-step','translate-inverse','rotate-inverse','reflect-then-translate'].includes(type)||geFindCentre(type);
-const geTransformDescribe=type=>['translate-describe','rotate-describe','transform-identify'].includes(type);
+const geScaleBuild=type=>['enlarge-draw','reduce-draw'].includes(type);
+const geScaleDescribe=type=>['similarity-classify','similarity-scale-factor','similarity-missing-length','similarity-perimeter','similarity-area'].includes(type);
+const geScaleTask=type=>geScaleBuild(type)||geScaleDescribe(type);
+const geTransformBuild=type=>geScaleBuild(type)||['translate-draw','rotate-quarter','rotate-half','transform-two-step','translate-inverse','rotate-inverse','reflect-then-translate'].includes(type)||geFindCentre(type);
+const geTransformDescribe=type=>geScaleDescribe(type)||['translate-describe','rotate-describe','transform-identify'].includes(type);
 const geInverseTransform=type=>['translate-inverse','rotate-inverse','rotate-centre-quarter','rotate-centre-half','rotate-describe','transform-identify','reflect-then-translate'].includes(type);
 const geTransform=type=>geTransformBuild(type)||geTransformDescribe(type);
 const geOpenBuild=type=>['build-area-perimeter','build-triangle-property','build-quad-three-acute'].includes(type)||geGivenBuild(type)||geCutBuild(type)||geSymmetryBuild(type)||geTransformBuild(type);
@@ -4668,8 +4678,24 @@ const geTranslatePoint=(p,move)=>({x:p.x+move.x,y:p.y+move.y});
 function geTransformPoints(ref,centre,turns,move){
  return ref.map(p=>geTranslatePoint(turns?geRotatePoint(p,centre,turns):p,move||{x:0,y:0}));
 }
+function geScalePoint(p,o,num,den){
+ const x=(p.x-o.x)*num,y=(p.y-o.y)*num;
+ return x%den===0&&y%den===0?{x:o.x+x/den,y:o.y+y/den}:null;
+}
+// Exact similarity: every corresponding squared pairwise distance must
+// have the same ratio, in a cyclic or reversed boundary correspondence.
+function geSimilarityRatio(a,b){
+ if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length||a.length<3)return null;
+ const n=a.length,d=(p,q)=>(p.x-q.x)**2+(p.y-q.y)**2,den=d(a[0],a[1]);if(!den)return null;
+ for(let k=0;k<n;k++)for(const dir of [1,-1]){
+   const at=i=>b[(k+dir*i+n)%n],num=d(at(0),at(1));if(!num)continue;
+   if(a.every((p,i)=>a.every((q,j)=>d(p,q)*num===d(at(i),at(j))*den)))return {num,den};
+ }
+ return null;
+}
 function geTransformCheck(pts,c,N){
  if(!Array.isArray(pts)||!Array.isArray(c.referencePts)||pts.some(p=>!Number.isInteger(p.x)||!Number.isInteger(p.y)||p.x<0||p.y<0||p.x>=N||p.y>=N))return false;
+ if(geScaleBuild(c.type))return !!c.centre&&gePolygonMatch(pts,c.referencePts.map(p=>geScalePoint(p,c.centre,c.scaleNum,c.scaleDen)));
  if(geFindCentre(c.type))return pts.length===1&&gePolygonMatch(c.targetPts,c.referencePts.map(p=>geRotatePoint(p,pts[0],c.turns)));
  if(c.type==='reflect-then-translate')return gePolygonMatch(pts,c.referencePts.map(p=>geTranslatePoint(geReflectPoint(p,c.mirrorPts),c.move)));
  if(c.turns&&!c.centre)return false;
@@ -4707,6 +4733,7 @@ function geOpenFeedback(pts,c,N){
  if(geTransformBuild(c.type)){
    if(geFindCentre(c.type))return geTransformCheck(pts,c,N)?'Correct — every corner rotates to its matching corner about this centre.':c.turns===2?'Find the midpoint between corresponding corners. It must be the same for every pair.':'Find a point that is equally distant from each pair of corresponding corners and gives the stated quarter turn.';
    if(geTransformCheck(pts,c,N))return 'Correct — the whole shape has the requested position and orientation.';
+   if(geScaleBuild(c.type))return 'Check that every corresponding corner lies on the same ray from the cross, at the stated multiple of its original distance.';
    if(c.type==='translate-inverse')return 'Reverse each stated movement to recover the original shape.';
    if(c.type==='rotate-inverse')return 'Reverse the stated turn about the same centre to recover the original.';
    if(c.type==='reflect-then-translate')return 'Reflect each corner in the dashed line first, then move every reflected corner by the stated amount.';
@@ -4895,6 +4922,60 @@ function geGenerate(type,settings={},rng=Math.random){
    prompt=type==='symmetry-shade-partial'?'Shade the missing squares to make the whole pattern symmetric about the dashed line. Some squares are already shaded on both sides.':'Shade the missing squares so the pattern is symmetric about the dashed mirror line.';
    answer='Shade the '+solutionPts.length+' missing reflected '+(solutionPts.length===1?'square':'squares')+'. Do not add any other squares.';
    extra={referenceCells,mirrorPts,solutionPts,hiddenMetrics:['length','area','perimeter','vertices']};
+ }else if(geScaleTask(type)){
+   const hiddenMetrics=['length','area','perimeter','vertices'];
+   const factorText=(a,b)=>b===1?String(a):a===b?'1':a+'/'+b;
+   const shuffle=arr=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=r(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+   if(geScaleBuild(type)){
+     const factor=r(2,Math.min(3,Math.floor(max/2))),k=r(1,Math.floor(max/(2*factor))),turn=r(0,3);
+     const template=pick([[[0,0],[2,0],[0,1]],[[0,0],[2,0],[2,1],[0,1]],[[0,0],[2,0],[2,1],[1,1],[1,2],[0,2]],[[0,0],[2,0],[1,1],[0,1]]]);
+     // The centre is a grid peg; vary whether it is a corner or outside.
+     const offsetX=r(0,Math.floor(max/(factor*k))-2),offsetY=r(0,Math.floor(max/(factor*k))-2);
+     let small=template.map(([x,y])=>geRotatePoint({x:(x+offsetX)*k,y:(y+offsetY)*k},{x:0,y:0},turn)),large=small.map(p=>({x:p.x*factor,y:p.y*factor}));
+     const extent=[...small,...large,{x:0,y:0}],loX=Math.min(...extent.map(p=>p.x)),hiX=Math.max(...extent.map(p=>p.x)),loY=Math.min(...extent.map(p=>p.y)),hiY=Math.max(...extent.map(p=>p.y));
+     const centre={x:r(0,max-hiX+loX)-loX,y:r(0,max-hiY+loY)-loY},map=p=>geTranslatePoint(p,centre);
+     small=small.map(map);large=large.map(map);
+     const reduce=type==='reduce-draw',scaleNum=reduce?1:factor,scaleDen=reduce?factor:1;
+     const referencePts=reduce?large:small,solutionPts=reduce?small:large;
+     prompt=(reduce?'Reduce':'Enlarge')+' the grey shape by scale factor '+factorText(scaleNum,scaleDen)+' about the marked cross. Draw the new outline.';
+     answer='Multiply every distance from the centre by '+factorText(scaleNum,scaleDen)+'. The corresponding angles stay equal.';
+     extra={referencePts,solutionPts,centre,scaleNum,scaleDen,hiddenMetrics};
+   }else{
+     const factor=r(2,Math.min(3,Math.floor(max/2))),k=r(1,Math.floor(max/(2*factor))),reverse=rng()<.5,turn=r(0,3),classify=type==='similarity-classify';
+     const relation=classify?pick(['Congruent','Similar but not congruent','Neither']):'Similar but not congruent';
+     // Rectangles supply exact integer lengths, perimeter and area without
+     // requiring Pythagoras. Classification also includes triangle pairs.
+     const triangle=classify&&rng()<.5,rect=(w,h)=>triangle?[{x:0,y:0},{x:w,y:0},{x:0,y:h}]:[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
+     let small=rect(2*k,k),large=relation==='Congruent'?rect(2*k,k):relation==='Neither'?rect(2*k,2*k):rect(2*k*factor,k*factor);
+     // Place the pair in separate strips; preserve the common grid scale.
+     let a=reverse?large:small,b=reverse?small:large;
+     const h=p=>Math.max(...p.map(q=>q.y)),w=p=>Math.max(...p.map(q=>q.x));
+     b=b.map(p=>({x:p.x,y:p.y+h(a)+(h(a)+h(b)<max?1:0)}));
+     const extent=[...a,...b],width=w(extent),height=h(extent),x=r(0,max-width),y=r(0,max-height),map=p=>{const q=geRotatePoint({x:p.x+x,y:p.y+y},{x:max/2,y:max/2},turn);return q};
+     // For congruence recognition, reflect one diagram horizontally.
+     if(classify&&rng()<.5){const right=w(b);b=b.map(p=>({x:right-p.x,y:p.y}))}
+     const referencePts=a.map(map),targetPts=b.map(map),ratio=geSimilarityRatio(referencePts,targetPts),scaleNum=reverse?1:factor,scaleDen=reverse?factor:1;
+     let expectedChoice,choices;
+     if(classify){
+       expectedChoice=!ratio?'Neither':ratio.num===ratio.den?'Congruent':'Similar but not congruent';
+       choices=shuffle(['Congruent','Similar but not congruent','Neither']);
+       prompt='Compare the grey and outlined shapes. Choose the most precise description: congruent, similar but not congruent, or neither.';
+       answer=expectedChoice+'. '+(expectedChoice==='Congruent'?'Corresponding lengths and angles are equal.':expectedChoice==='Neither'?'The corresponding sides are not in the same ratio.':'Corresponding lengths have one common scale factor and angles are equal.');
+     }else if(type==='similarity-scale-factor'){
+       expectedChoice=factorText(scaleNum,scaleDen);choices=shuffle([expectedChoice,factorText(scaleDen,scaleNum),'1',factorText(reverse?1:factor+1,reverse?factor+1:1)]);
+       prompt='What scale factor changes the grey shape into the outlined shape?';
+       answer=expectedChoice+'. Divide an image length by the corresponding original length.';
+     }else{
+       const aw=w(a),ah=h(a),bw=reverse?2*k:2*k*factor,bh=reverse?k:k*factor,source=type==='similarity-missing-length'?ah:type==='similarity-perimeter'?2*(aw+ah):aw*ah,target=type==='similarity-missing-length'?bh:type==='similarity-perimeter'?2*(bw+bh):bw*bh;
+       const units=type==='similarity-area'?'square units':'units',fmt=n=>geMetric(n)+' '+units;
+       const wrong=[source,source*scaleNum/scaleDen,source*scaleDen/scaleNum,source*(scaleNum/scaleDen)**2, target+1,target+2,target+3].filter(n=>n>0&&Number.isInteger(n)&&n!==target);
+       expectedChoice=fmt(target);choices=shuffle([expectedChoice,...[...new Set(wrong)].slice(0,3).map(fmt)]);
+       const f=factorText(scaleNum,scaleDen);
+       prompt=type==='similarity-missing-length'?'The shorter side of the grey rectangle is '+source+' units. The outlined rectangle is similar, with scale factor '+f+'. Find its shorter side.':type==='similarity-perimeter'?'The grey rectangle has perimeter '+source+' units. The outlined rectangle is similar, with scale factor '+f+'. Find its perimeter.':'The grey rectangle has area '+source+' square units. The outlined rectangle is similar, with scale factor '+f+'. Find its area.';
+       answer=expectedChoice+'. '+(type==='similarity-area'?'Multiply the original area by the square of the scale factor.':'Multiply the original measurement by the scale factor.');
+     }
+     extra={referencePts,targetPts,choices,expectedChoice,hiddenMetrics,...(!classify?{scaleNum,scaleDen}:{})};
+   }
  }else if(geInverseTransform(type)){
    const hiddenMetrics=['length','area','perimeter','vertices'],turnText=t=>t===2||t===-2?'180°':t===1?'90° anticlockwise':'90° clockwise';
    const shuffle=arr=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=r(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -5141,7 +5222,7 @@ G.geoboardPaperModel={settings:geSettings,types:geTypes,generate:geGenerate,rend
 if(G.publishing)G.publishing.register('geoboard',{
  label:'Shape & geoboard',types:geTypes,
  title:item=>item.kind==='diagram'?'Geoboard illustration':GE_TEMPLATES.find(t=>t.id===item.data.type)?.title||'Geoboard challenge',
- signature:d=>JSON.stringify([d.type,d.diagram.gridSize,d.challenge.prompt,d.diagram.pts,d.challenge.referencePts,d.challenge.mirrorPts,d.challenge.referenceCells,d.challenge.options,d.challenge.targetPts,d.challenge.centre,d.challenge.turns,d.challenge.move]),
+ signature:d=>JSON.stringify([d.type,d.diagram.gridSize,d.challenge.prompt,d.diagram.pts,d.challenge.referencePts,d.challenge.mirrorPts,d.challenge.referenceCells,d.challenge.options,d.challenge.targetPts,d.challenge.centre,d.challenge.turns,d.challenge.move,d.challenge.scaleNum,d.challenge.scaleDen]),
  recipe:(model,type)=>({type,settings:geSettings(model)}),
  generate(recipe,rng){const ids=geTypes().map(t=>t.id);return geGenerate(recipe.type==='all'?ids[Math.floor(rng()*ids.length)]:recipe.type,recipe.settings,rng)},
  capture(model){const d=gePublicationData(model);return [G.publishing.record('geoboard',d.challenge?'challenge':'diagram',d,d.challenge?{type:d.type,settings:d.settings}:null)]},
@@ -5161,6 +5242,7 @@ function geoboard(){
     {id:'construct',label:'Build'},
     {id:'symmetry',label:'Symmetry'},
     {id:'transform',label:'Transformations'},
+    {id:'similarity',label:'Similarity'},
     {id:'reason',label:'Reasoning'}
   ];
   const CHALLENGE_TEMPLATES=GE_TEMPLATES;
