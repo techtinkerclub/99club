@@ -1660,6 +1660,23 @@ async function run(){
       }
       assert(!svg.querySelector('[data-ag-line-pair-answer],[data-ag-angle-mark]')&&!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Instrument does not disclose the answer');
     }
+    for(const type of ['measure-side-angle','measure-longest-largest','measure-quad-features']){
+      doc.querySelector('[data-ag-challenge-mode="'+type+'"]').click();await tick();
+      const t=cap().task,m=M.calibratedGeometry(t),svg=doc.querySelector('.gd-ag-visual>svg'),w=doc.defaultView,picker=doc.querySelector('[data-ag-instrument]');
+      assert(picker&&svg.querySelector('[data-ag-measure-overlay]'),'Combined measurement task supplies physical instruments');
+      assert(!svg.querySelector('[data-ag-calibrated-answer]'),'No visible measurement answers');
+      const tap=point=>{const p=new w.DOMPoint(...point).matrixTransform(svg.getScreenCTM());for(const event of ['pointerdown','pointerup'])svg.dispatchEvent(new w.PointerEvent(event,{bubbles:true,cancelable:true,pointerId:121,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
+      picker.value='ruler';picker.dispatchEvent(new w.Event('change',{bubbles:true}));tap(m.points[0]);tap(m.points[1]);
+      const ruler=svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="ruler"]'),ticks=[...ruler.querySelectorAll('[data-me-division]')];
+      assert(ticks.length===101&&Math.abs(Number(ticks[1].getAttribute('x1'))-Number(ticks[0].getAttribute('x1'))-4)<1e-8,'Ruler has a calibrated 1 mm tick interval');
+      picker.value='protractor';picker.dispatchEvent(new w.Event('change',{bubbles:true}));
+      assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="protractor"]'),'Pupil can switch from ruler to protractor');
+      assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'No automatic measurement result');
+      assert(doc.querySelectorAll('[data-gd-pupil-field]').length===t.parts.length,'Every measurement has an independent online input');
+      const pub=TT99Goodies.publishing,item=pub.record(id,'challenge',t),pages=pub.pages([item],{title:'Measurement check'});
+      const page=pages[0],card=page.querySelector('[data-pub-item]'),nested=card.querySelector('svg'),mm=Number(page.getAttribute('data-gd-mm-per-unit')),scale=Number(card.getAttribute('width'))/card.viewBox.baseVal.width*Number(nested.getAttribute('width'))/nested.viewBox.baseVal.width;
+      assert(Math.abs(mm*scale*40-10)<1e-8,'Published full-page worksheet retains exact centimetre scale');
+    }
     doc.querySelector('[data-ag-challenge-mode="quad-type"]').click();await tick();
     const inspectSvg=doc.querySelector('.gd-ag-visual>svg'),inspectList=inspectSvg.querySelector('[data-ag-inspect-polygon]').points,inspectPoints=Array.from({length:inspectList.numberOfItems},(_,i)=>{const p=inspectList.getItem(i);return [p.x,p.y]}),iw=doc.defaultView;
     const inspectTap=i=>{const p=new iw.DOMPoint(...inspectPoints[i]).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
