@@ -4875,6 +4875,31 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       select('overview');await tick();
 
     }
+    for(const type of ['circle-match-basic','circle-match-lines','circle-match-regions']){
+      const pack=P.createDocument();pack.generate(id,{...P.defaultSettings(id),enrichment:true},1,type);const item=pack.list()[0],t=item.data,pupil=P.renderItem(item,false),key=P.answerGraphic(item);
+      assert(pupil.querySelectorAll('[data-ag-match-outline]').length===3&&pupil.querySelectorAll('[data-ag-match-feature]').length===3,'Each matching question shows three complete numbered diagrams');
+      assert(pupil.querySelectorAll('[data-ag-match-number]').length===3&&pupil.querySelectorAll('[data-worksheet-response-field]').length===3,'Every circle term has its own response box');
+      assert(!pupil.querySelector('[data-ag-match-answer]')&&key.querySelectorAll('[data-ag-match-answer]').length===3,'Only the teacher key names the features');
+      assert([...key.querySelectorAll('[data-ag-match-answer]')].every(n=>t.circleParts[Number(n.dataset.agMatchAnswer)-1]===n.textContent),'Teacher graphic agrees with shuffled mappings');
+      const spec=G.angles.pupilSpec(t),answers=t.parts.map(p=>String(p.answer)),ck=G.challengeKit;
+      assert(ck.pupilAnswerCorrect(spec,answers,t.answer),'All three correct matches accepted');
+      for(let i=0;i<3;i++){
+        const wrong=answers.slice();wrong[i]=answers[(i+1)%3];assert(!ck.pupilAnswerCorrect(spec,wrong,t.answer),'Incorrect or duplicate matching number rejected');
+      }
+      const outlines=[...pupil.querySelectorAll('[data-ag-match-outline]')];
+      const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-6;
+      for(let i=0;i<3;i++){
+        const o=outlines[i],R=Number(o.getAttribute('r')),C=[Number(o.getAttribute('cx')),Number(o.getAttribute('cy'))],feature=pupil.querySelector('[data-ag-match-feature="'+i+'"]'),name=t.circleParts[i];
+        if(feature.localName==='line'){
+          const A=['x1','y1'].map(k=>Number(feature.getAttribute(k))),B=['x2','y2'].map(k=>Number(feature.getAttribute(k))),mid=A.map((v,j)=>(v+B[j])/2);
+          if(name==='Radius')assert(near(dist(A,C),0)&&near(dist(B,C),R),'Radius joins centre and boundary');
+          if(name==='Diameter')assert(near(dist(A,C),R)&&near(dist(B,C),R)&&near(dist(mid,C),0),'Diameter crosses centre exactly');
+          if(name==='Chord')assert(near(dist(A,C),R)&&near(dist(B,C),R)&&dist(mid,C)>1,'Non-diameter chord joins two boundary points');
+          if(name==='Tangent')assert(near(dist(mid,C),R)&&near((B[0]-A[0])*(mid[0]-C[0])+(B[1]-A[1])*(mid[1]-C[1]),0),'Tangent perpendicular to radius at the contact point');
+        }else if(name==='Arc')assert(feature.localName==='path'&&feature.getAttribute('fill')==='none','Arc highlights a curved boundary only');
+        else if(name==='Sector'||name==='Segment')assert(feature.localName==='path'&&feature.getAttribute('fill')!=='none','Region is deliberately shaded');
+      }
+    }
     for(const type of ['regularity','triangle-type','quad-type','circle-diameter','circle-radius','circle-part']){
       const pack=P.createDocument();pack.generate(id,P.defaultSettings(id),1,type);const item=pack.list()[0];
       for(const out of [P.renderItem(item,false),P.answerGraphic(item)]){
