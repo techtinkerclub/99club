@@ -169,3 +169,13 @@ These are authored variants, not yet source-diagram or mark-scheme verified. Mul
 - `partition-shape` → `geoboard:cut-square-thirds`, `geoboard:cut-rectangle-three-squares`, `geoboard:cut-rectangle-three-rectangles`. Two distinct non-crossing chords produce three actual convex polygons. Reuse exact lattice boundary splitting, verify all three areas and, when required, all right angles and equal side lengths. Cut order and endpoint direction are irrelevant. Accept oblique cuts for equal-area-only questions. The UI stores four pegs as two independent segments; deleting an endpoint removes that segment, undo restores it, and teacher print and export draw independent lines rather than a closed polygon.
 
 The authored instructions explicitly require four distinct original-boundary pegs. Shared endpoints, junctions, intersecting cuts, cuts ending inside a shape and concave references are not part of this batch. Source diagram/mark scheme and physical classroom verification still pending.
+
+## Symmetry and reflection drawing batch
+
+- `symmetry-axis-draw` → `geoboard:symmetry-axis-one`: draw any valid reflection axis across the whole fixed polygon, using two pegs. Accept all valid directions and endpoint spans, not only the example. Square, rectangle, isosceles triangle, kite and concave T-shaped polygon variants. Drawing all axes in a single response remains outstanding.
+- `reflection-draw` → `geoboard:reflect-vertical`, `geoboard:reflect-horizontal`, `geoboard:reflect-diagonal`: reflect a fixed polygon across a given dashed line on an unnumbered square lattice, including both diagonal slopes and concave shapes.
+- `complete-symmetric-shape` → `geoboard:symmetry-complete-half`: draw the missing polygon half, including corners on the given mirror line. This is an authored half-polygon variant, not yet the original fixed-number-of-added-lines contract.
+
+The reflection calculation uses exact integer numerators. Assessment compares cyclic polygon boundaries, permits either drawing direction and redundant intermediate pegs on straight edges, and rejects wrong positions and connectivity. The fixed guide persists in print/live/save, the pupil output omits the answer, and unnecessary automatic vertex labels are suppressed. Independent checks enumerate all 4,802 ordered endpoint pairs for square/rectangle axes and compare 2,000 generated reflected models with independent axis-specific coordinate formulas. Generated examples and alternate traversal checks also passed.
+
+Remaining: all-axis drawing, proposed-axis judgments, symmetry classification and shading, curved/triangular/hexagonal guide variants, source diagram and mark-scheme review, physical classroom acceptance. Numbered coordinate tasks remain separate.
