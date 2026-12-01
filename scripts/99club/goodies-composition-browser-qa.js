@@ -1640,6 +1640,26 @@ async function run(){
       assert(!TT99Goodies.publishing.renderItem(pp.list()[0],false).querySelector('[data-geometry-instrument]'),'Printed angle requires real protractor');
       assert(TT99Goodies.publishing.answerGraphic(pp.list()[0]).querySelector('[data-geometry-instrument]'),'Teacher key includes aligned protractor');
     }
+    {
+      for(const relation of ['Parallel','Perpendicular','Neither']){
+        const base=M.generate({type:'line-pair'},()=>.4),t={...base,relation,angle:relation==='Parallel'?0:relation==='Perpendicular'?90:85,rotation:35,answer:relation},m=M.linePairGeometry(t);
+        const p=m.lines.map(([a,b])=>[b[0]-a[0],b[1]-a[1]]),cos=(p[0][0]*p[1][0]+p[0][1]*p[1][1])/(Math.hypot(...p[0])*Math.hypot(...p[1]));
+        assert(relation==='Parallel'?Math.abs(Math.abs(cos)-1)<1e-8:relation==='Perpendicular'?Math.abs(cos)<1e-8:Math.abs(cos)>1e-4&&Math.abs(cos)<.99,'Actual rotated line geometry matches relationship');
+        const item=P.record(id,'challenge',t),pupil=P.renderItem(item,false),key=P.answerGraphic(item);
+        assert(pupil.querySelectorAll('[data-ag-line-pair]').length===2&&!pupil.querySelector('[data-ag-angle-mark],[data-ag-line-pair-answer],[data-geometry-instrument]'),'Pupil diagram contains only the two unmarked lines');
+        assert(key.querySelector('[data-ag-line-pair-answer]').textContent===relation,'Teacher key identifies line relationship');
+      }
+      doc.querySelector('[data-ag-challenge-mode="line-pair"]').click();await tick();
+      const t=cap().task,m=M.linePairGeometry(t),svg=doc.querySelector('.gd-ag-visual>svg'),win=doc.defaultView,picker=doc.querySelector('[data-ag-instrument]');
+      assert(picker&&svg.querySelector('[data-ag-measure-overlay]')&&!svg.querySelector('[data-geometry-instrument]'),'Line relationship task offers physical instruments without positioning them automatically');
+      const tap=point=>{const p=new win.DOMPoint(...point).matrixTransform(svg.getScreenCTM());for(const type of ['pointerdown','pointerup'])svg.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:119,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
+      tap(m.parallel?m.points[0]:m.centre);
+      for(const kind of ['protractor','ruler','square45','square30']){
+        picker.value=kind;picker.dispatchEvent(new win.Event('change',{bubbles:true}));
+        assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="'+kind+'"]'),'Line relationship offers '+kind);
+      }
+      assert(!svg.querySelector('[data-ag-line-pair-answer],[data-ag-angle-mark]')&&!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Instrument does not disclose the answer');
+    }
     doc.querySelector('[data-ag-challenge-mode="quad-type"]').click();await tick();
     const inspectSvg=doc.querySelector('.gd-ag-visual>svg'),inspectList=inspectSvg.querySelector('[data-ag-inspect-polygon]').points,inspectPoints=Array.from({length:inspectList.numberOfItems},(_,i)=>{const p=inspectList.getItem(i);return [p.x,p.y]}),iw=doc.defaultView;
     const inspectTap=i=>{const p=new iw.DOMPoint(...inspectPoints[i]).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
