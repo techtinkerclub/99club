@@ -4923,6 +4923,22 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       assert(ck.pupilAnswerCorrect(spec,answers,t.answer),'Exact measurements accepted');
       for(let i=0;i<t.parts.length;i++){const p=t.parts[i],near=answers.slice(),far=answers.slice();near[i]=String(p.answer+p.tolerance);far[i]=String(p.answer+2*p.tolerance);assert(ck.pupilAnswerCorrect(spec,near,t.answer)&&!ck.pupilAnswerCorrect(spec,far,t.answer),'Measurement tolerance applied independently');}
     }
+    // Audit every linked family, not only the reported examples. Every
+    // emitted dimension must correspond to a guide for the same endpoints.
+    for(const family of M.FAMILIES.filter(f=>f[0].startsWith('linked-')))for(const seed of [.19,.71]){
+      const t=M.generate({type:family[0],enrichment:true},()=>seed),item=P.record(id,'challenge',t);
+      for(const out of [P.renderItem(item,false),P.answerGraphic(item)]){
+        const labels=[...out.querySelectorAll('text[data-ag-dimension]')],guides=[...out.querySelectorAll('[data-ag-distance-guide]')];
+        assert(labels.length===guides.length,'Every dimension has exactly one endpoint guide: '+family[0]);
+        const key=n=>n.getAttribute('data-ag-dimension-from')+'|'+n.getAttribute('data-ag-dimension-to');
+        assert(labels.every(n=>n.hasAttribute('data-ag-dimension-from')&&guides.some(g=>key(g)===key(n))),'Every dimension label identifies its measured segment: '+family[0]);
+        for(const guide of guides){
+          const vb=guide.closest('svg').viewBox.baseVal,nums=(guide.getAttribute('d').match(/[-+]?(?:\\d*\\.\\d+|\\d+\\.?)(?:e[-+]?\\d+)?/gi)||[]).map(Number);
+          assert(nums.length>0&&nums.length%2===0&&nums.every(Number.isFinite),'Finite dimension guide geometry');
+          for(let i=0;i<nums.length;i+=2)assert(nums[i]>=vb.x-1e-6&&nums[i]<=vb.x+vb.width+1e-6&&nums[i+1]>=vb.y-1e-6&&nums[i+1]<=vb.y+vb.height+1e-6,'Full dimension guide stays inside diagram: '+family[0]);
+        }
+      }
+    }
     for(const [type,minimum] of [['linked-segment-ratio',2],['linked-strip-length',2],['linked-curved-perimeter',1],['linked-rectangle-square-difference',3],['linked-equal-perimeter-shapes',2],['linked-linear-gaps',3],['linked-square-arrangement',3],['linked-similar-rectangles',4],['linked-joined-squares',1],['linked-frame-area',2]]){
       const t=M.generate({type,enrichment:true},()=>.37),item=P.record(id,'challenge',t);
       for(const svg of [P.renderItem(item,false),P.answerGraphic(item)]){
