@@ -275,3 +275,7 @@ Each term has its own numeric matching field. Pupils enter the diagram number on
 - `linked-mixed-tile-dimensions`, `linked-tiled-rectangle`: dimension guides identify the actual endpoints of each measured segment, rather than floating nearby. Identical rotated tiles share the same styling; wording distinguishes a single tile from the whole rectangle and explicitly states that all tiles have the same dimensions even when rotated. This is the first targeted pass of the dimension-guide visual audit, not certification of all geometry figures.
 
 Generation and browser regressions cover independent measurements, tolerance limits, true-size paper metadata, dimension endpoints and consistent tile styling. CI and physical classroom/print verification pending.
+
+### Line relationship investigation
+
+`line-pair` now explicitly asks pupils to check the relationship with a protractor or set square. Rotated parallel, perpendicular and neither examples include near-right-angle distractors. The online question provides movable physical instruments with snapping to the actual line geometry, no automatic numeric readout or right-angle mark before reveal, and extra instrument space. Teacher graphics show the relationship and acute/right intersection angle where applicable; printed pupils use their own instruments. Browser checks cover instrument placement and no answer leakage. CI and classroom acceptance pending.
