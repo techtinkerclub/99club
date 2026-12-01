@@ -4493,6 +4493,12 @@ const GE_TEMPLATES=[
     {id:'similarity-missing-length',category:'similarity',title:'Find a missing corresponding length',desc:'Use the scale factor to find the unknown side of a similar rectangle.'},
     {id:'similarity-perimeter',category:'similarity',title:'Scale factor and perimeter',desc:'Use the linear scale factor to calculate the new perimeter.'},
     {id:'similarity-area',category:'similarity',title:'Scale factor and area',desc:'Use the square of the linear scale factor to calculate the new area.'},
+    {id:'enlarge-fractional',category:'similarity',title:'Enlarge with a non-integer scale factor',desc:'Construct an image using a scale factor of 3/2 or 2/3.'},
+    {id:'enlarge-negative',category:'similarity',title:'Enlarge with a negative scale factor',desc:'Construct the image on the opposite side of the marked centre (advanced).'},
+    {id:'enlarge-centre',category:'similarity',title:'Find the centre of enlargement',desc:'Mark the centre from two similar shapes and the given scale factor.'},
+    {id:'similarity-factor-from-area',category:'similarity',title:'Find a scale factor from areas',desc:'Recover the linear scale factor from the ratio of two areas.'},
+    {id:'similarity-original-area',category:'similarity',title:'Find the original area',desc:'Work backwards from the area of an image and its scale factor.'},
+    {id:'similarity-original-perimeter',category:'similarity',title:'Find the original perimeter',desc:'Work backwards from an image perimeter and the scale factor.'},
     {id:'area-perimeter-units',category:'reason',title:'Same number, same measure?',desc:'Reason about area and perimeter when their numerical values match.'}
   ];
 const GE_GRID_SIZES=[5,7,9,11,13];
@@ -4518,10 +4524,12 @@ const geReflectionBuild=type=>['reflect-vertical','reflect-horizontal','reflect-
 const geShadeBuild=type=>['symmetry-shade-vertical','symmetry-shade-horizontal','symmetry-shade-diagonal','symmetry-shade-partial'].includes(type);
 const geSelectSymmetry=type=>['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select'].includes(type);
 const geSymmetryBuild=type=>geAxisBuild(type)||geReflectionBuild(type)||geShadeBuild(type)||geSelectSymmetry(type);
-const geFindCentre=type=>['rotate-centre-quarter','rotate-centre-half'].includes(type);
-const geScaleBuild=type=>['enlarge-draw','reduce-draw'].includes(type);
-const geScaleDescribe=type=>['similarity-classify','similarity-scale-factor','similarity-missing-length','similarity-perimeter','similarity-area'].includes(type);
-const geScaleTask=type=>geScaleBuild(type)||geScaleDescribe(type);
+const geScaleCentre=type=>type==='enlarge-centre';
+const geFindCentre=type=>geScaleCentre(type)||['rotate-centre-quarter','rotate-centre-half'].includes(type);
+const geScaleBuild=type=>['enlarge-draw','reduce-draw','enlarge-fractional','enlarge-negative'].includes(type);
+const geAdvancedScale=type=>['enlarge-fractional','enlarge-negative','enlarge-centre','similarity-factor-from-area','similarity-original-area','similarity-original-perimeter'].includes(type);
+const geScaleDescribe=type=>['similarity-classify','similarity-scale-factor','similarity-missing-length','similarity-perimeter','similarity-area','similarity-factor-from-area','similarity-original-area','similarity-original-perimeter'].includes(type);
+const geScaleTask=type=>geScaleBuild(type)||geScaleDescribe(type)||geScaleCentre(type);
 const geTransformBuild=type=>geScaleBuild(type)||['translate-draw','rotate-quarter','rotate-half','transform-two-step','translate-inverse','rotate-inverse','reflect-then-translate'].includes(type)||geFindCentre(type);
 const geTransformDescribe=type=>geScaleDescribe(type)||['translate-describe','rotate-describe','transform-identify'].includes(type);
 const geInverseTransform=type=>['translate-inverse','rotate-inverse','rotate-centre-quarter','rotate-centre-half','rotate-describe','transform-identify','reflect-then-translate'].includes(type);
@@ -4695,6 +4703,7 @@ function geSimilarityRatio(a,b){
 }
 function geTransformCheck(pts,c,N){
  if(!Array.isArray(pts)||!Array.isArray(c.referencePts)||pts.some(p=>!Number.isInteger(p.x)||!Number.isInteger(p.y)||p.x<0||p.y<0||p.x>=N||p.y>=N))return false;
+ if(geScaleCentre(c.type))return pts.length===1&&gePolygonMatch(c.targetPts,c.referencePts.map(p=>geScalePoint(p,pts[0],c.scaleNum,c.scaleDen)));
  if(geScaleBuild(c.type))return !!c.centre&&gePolygonMatch(pts,c.referencePts.map(p=>geScalePoint(p,c.centre,c.scaleNum,c.scaleDen)));
  if(geFindCentre(c.type))return pts.length===1&&gePolygonMatch(c.targetPts,c.referencePts.map(p=>geRotatePoint(p,pts[0],c.turns)));
  if(c.type==='reflect-then-translate')return gePolygonMatch(pts,c.referencePts.map(p=>geTranslatePoint(geReflectPoint(p,c.mirrorPts),c.move)));
@@ -4731,9 +4740,10 @@ function geOpenCheck(pts,c,N){
 }
 function geOpenFeedback(pts,c,N){
  if(geTransformBuild(c.type)){
+   if(geScaleCentre(c.type))return geTransformCheck(pts,c,N)?'Correct — every corresponding corner has the stated scale factor about this centre.':'Extend lines through corresponding corners. Their common intersection must give the stated scale factor.';
    if(geFindCentre(c.type))return geTransformCheck(pts,c,N)?'Correct — every corner rotates to its matching corner about this centre.':c.turns===2?'Find the midpoint between corresponding corners. It must be the same for every pair.':'Find a point that is equally distant from each pair of corresponding corners and gives the stated quarter turn.';
    if(geTransformCheck(pts,c,N))return 'Correct — the whole shape has the requested position and orientation.';
-   if(geScaleBuild(c.type))return 'Check that every corresponding corner lies on the same ray from the cross, at the stated multiple of its original distance.';
+   if(geScaleBuild(c.type))return c.scaleNum<0?'The image lies on the opposite side of the centre. Multiply every distance by the magnitude of the scale factor.':'Check that every corresponding corner lies on the same ray from the cross, at the stated multiple of its original distance.';
    if(c.type==='translate-inverse')return 'Reverse each stated movement to recover the original shape.';
    if(c.type==='rotate-inverse')return 'Reverse the stated turn about the same centre to recover the original.';
    if(c.type==='reflect-then-translate')return 'Reflect each corner in the dashed line first, then move every reflected corner by the stated amount.';
@@ -4922,6 +4932,46 @@ function geGenerate(type,settings={},rng=Math.random){
    prompt=type==='symmetry-shade-partial'?'Shade the missing squares to make the whole pattern symmetric about the dashed line. Some squares are already shaded on both sides.':'Shade the missing squares so the pattern is symmetric about the dashed mirror line.';
    answer='Shade the '+solutionPts.length+' missing reflected '+(solutionPts.length===1?'square':'squares')+'. Do not add any other squares.';
    extra={referenceCells,mirrorPts,solutionPts,hiddenMetrics:['length','area','perimeter','vertices']};
+ }else if(geAdvancedScale(type)){
+   const hiddenMetrics=['length','area','perimeter','vertices'],factorText=(a,b)=>b===1?String(a):a+'/'+b;
+   const shuffle=arr=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=r(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+   if(geScaleBuild(type)){
+     const negative=type==='enlarge-negative',scaleNum=negative?-r(1,2):rng()<.5?3:2,scaleDen=negative?1:scaleNum===3?2:3;
+     const limit=negative?Math.floor(max/(scaleDen+Math.abs(scaleNum))):Math.floor(max/Math.max(scaleDen,scaleNum));
+     const templates=[[[0,0],[1,0],[0,1]],[[0,0],[1,0],[1,1],[0,1]]];
+     if(limit>=2)templates.push([[0,0],[2,0],[0,1]],[[0,0],[2,0],[2,1],[1,1],[1,2],[0,2]]);
+     const template=pick(templates),w=Math.max(...template.map(p=>p[0])),h=Math.max(...template.map(p=>p[1])),k=r(1,Math.floor(limit/Math.max(w,h))),ox=r(0,limit-k*w),oy=r(0,limit-k*h),turn=r(0,3);
+     const origin={x:0,y:0},base=template.map(([x,y])=>geRotatePoint({x:x*k+ox,y:y*k+oy},origin,turn));
+     const a=base.map(p=>({x:p.x*scaleDen,y:p.y*scaleDen})),b=base.map(p=>({x:p.x*scaleNum,y:p.y*scaleNum})),all=[...a,...b,origin];
+     const loX=Math.min(...all.map(p=>p.x)),hiX=Math.max(...all.map(p=>p.x)),loY=Math.min(...all.map(p=>p.y)),hiY=Math.max(...all.map(p=>p.y));
+     const centre={x:r(0,max-hiX+loX)-loX,y:r(0,max-hiY+loY)-loY},map=p=>geTranslatePoint(p,centre),referencePts=a.map(map),solutionPts=b.map(map),f=factorText(scaleNum,scaleDen);
+     prompt='Enlarge the grey shape by scale factor '+f+' about the marked cross. Draw the new outline.';
+     answer=negative?'The image is on the opposite side of the centre, with distances multiplied by '+Math.abs(scaleNum)+'.':'Multiply each distance from the centre by '+f+'. Corresponding angles stay equal.';
+     extra={referencePts,solutionPts,centre,scaleNum,scaleDen,hiddenMetrics};
+   }else if(geScaleCentre(type)){
+     const base=geGenerate(pick(['enlarge-draw','reduce-draw','enlarge-fractional','enlarge-negative']),cfg,rng).challenge;
+     const {referencePts,solutionPts,centre,scaleNum,scaleDen}=base;
+     prompt='The grey shape was enlarged by scale factor '+factorText(scaleNum,scaleDen)+' to make the outlined shape. Mark the centre of enlargement on the grid.';
+     answer='Extend the lines joining corresponding corners to find the centre. The stated scale factor holds for every corner.';
+     extra={referencePts,targetPts:solutionPts,solutionPts:[centre],scaleNum,scaleDen,hiddenMetrics};
+   }else{
+     const base=geGenerate(type==='similarity-original-perimeter'?'similarity-perimeter':'similarity-area',cfg,rng).challenge;
+     const {referencePts,targetPts,scaleNum,scaleDen}=base,f=factorText(scaleNum,scaleDen),a=geArea(referencePts),b=geArea(targetPts);
+     let expectedChoice,choices;
+     if(type==='similarity-factor-from-area'){
+       expectedChoice=f;
+       choices=shuffle([f,factorText(scaleDen,scaleNum),factorText(scaleNum*scaleNum,scaleDen*scaleDen),'1']);
+       prompt='The grey shape has area '+geMetric(a)+' square units. The outlined similar shape has area '+geMetric(b)+' square units. Find the linear scale factor from grey to outline.';
+       answer=f+'. The area ratio is '+factorText(scaleNum*scaleNum,scaleDen*scaleDen)+'; take its positive square root.';
+     }else{
+       const area=type==='similarity-original-area',source=area?a:gePerimeter(referencePts),image=area?b:gePerimeter(targetPts),unit=area?'square units':'units',fmt=n=>geMetric(n)+' '+unit,k=scaleNum/scaleDen;
+       const wrong=[image,image*k,image/k,image*k*k,image/(k*k),source+1,source+2,source+3].filter(n=>n>0&&Math.abs(n-source)>1e-8).map(fmt).filter(v=>v!==fmt(source));
+       expectedChoice=fmt(source);choices=shuffle([expectedChoice,...[...new Set(wrong)].slice(0,3)]);
+       prompt='The outlined '+(area?'area':'perimeter')+' is '+fmt(image)+'. The scale factor from the grey shape to the outline is '+f+'. Find the original grey '+(area?'area':'perimeter')+'.';
+       answer=expectedChoice+'. Divide the image '+(area?'area by the square of the scale factor.':'perimeter by the scale factor.');
+     }
+     extra={referencePts,targetPts,scaleNum,scaleDen,expectedChoice,choices,hiddenMetrics};
+   }
  }else if(geScaleTask(type)){
    const hiddenMetrics=['length','area','perimeter','vertices'];
    const factorText=(a,b)=>b===1?String(a):a===b?'1':a+'/'+b;
@@ -5206,7 +5256,7 @@ function gePaper(data,teacher=false,graphicOnly=false){
    else if(geAllAxes(c?.type))metrics=c.axisCount+' distinct '+(c.axisCount===1?'line':'lines')+' of symmetry';
    else if(geAxisJudge(c?.type))metrics=c.expectedChoice+' — '+(c.expectedChoice==='Yes'?'the two halves match':'the two halves do not match');
    else if(geShadeBuild(c?.type))metrics=pts.length+' missing squares shaded';
-   else if(geFindCentre(c?.type))metrics='Correct centre of rotation';
+   else if(geFindCentre(c?.type))metrics=geScaleCentre(c.type)?'Correct centre of enlargement':'Correct centre of rotation';
    else if(geTransform(c?.type))metrics=geTransformDescribe(c.type)?c.expectedChoice:'Correct transformed outline';
    else if(geSymmetryBuild(c?.type))metrics=geAxisBuild(c.type)?'Example line of symmetry':'Reflected shape';
    else if(pts.length===2)metrics='Length: '+geMetric(geLength(pts))+' units';
@@ -5650,7 +5700,7 @@ function geoboard(){
     if(geFindCentre(challenge?.type)&&pts.length){const mark=q('[data-ge-centre]',q('#gd-stage')),v=pointPx(pts[0]),d='M'+(v.x-8)+' '+(v.y-8)+'l16 16 M'+(v.x-8)+' '+(v.y+8)+'l16 -16';mark?.querySelectorAll('path').forEach(n=>n.setAttribute('d',d))}
     const readout=q('#ge-readout');if(readout)readout.textContent=metricText();
     const context=q('#ge-context-text');
-    if(context)context.textContent=geFindCentre(challenge?.type)?'Mark the centre of rotation. Drag or tap another peg to adjust.':geTransformBuild(challenge?.type)?'Join the transformed corners in order. Drag a corner to adjust.':geReflectionBuild(challenge?.type)?'Join the reflected corners in order. Drag a corner to adjust.':geAxisBuild(challenge?.type)||geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]
+    if(context)context.textContent=geFindCentre(challenge?.type)?'Mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Drag or tap another peg to adjust.':geTransformBuild(challenge?.type)?'Join the transformed corners in order. Drag a corner to adjust.':geReflectionBuild(challenge?.type)?'Join the reflected corners in order. Drag a corner to adjust.':geAxisBuild(challenge?.type)||geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]
       ? 'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')'
       : 'Tap a vertex to select it, or drag it straight to another peg.';
     const del=q('[data-ge-delete]');
@@ -5782,10 +5832,10 @@ function geoboard(){
       return '<circle class="gd-point gd-ge-vertex'+(i===selected?' is-selected':'')+'" data-ge-vertex="'+i+'" data-ge-pos="'+p.x+','+p.y+'" tabindex="'+(shapeFrozen()?'-1':'0')+'" role="'+(shapeFrozen()?'img':'button')+'" aria-label="Vertex '+label+' at '+p.x+', '+p.y+(shapeFrozen()?'. Fixed for this challenge.':'. Drag to move.')+'" cx="'+v.x+'" cy="'+v.y+'" r="10"></circle>'+
         (geSymmetryBuild(challenge?.type)||geTransform(challenge?.type)?'':'<text class="gd-ge-label" pointer-events="none" data-ge-label="'+i+'" x="'+(v.x+11)+'" y="'+(v.y-11)+'">'+label+'</text>');
     }).join('');
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geFindCentre(challenge.type)?'Tap one peg to mark the centre of rotation. Tap a different peg to move it.':geTransformBuild(challenge.type)?'Tap the transformed corners in boundary order.':geSelectSymmetry(challenge.type)?'Tap each correct diagram to tick it. Tap again to deselect.':geShadeBuild(challenge.type)?'Tap an empty square to shade it. Tap it again to remove shading.':geAllAxes(challenge.type)?'Tap two pegs for each line. Check when you have found them all.':geAxisBuild(challenge.type)?'Tap two pegs on a line of symmetry.':geReflectionBuild(challenge.type)?'Tap the reflected corners in boundary order.':geMultiCut(challenge.type)?'Tap two boundary pegs for the first cut, then two different pegs for the second.':geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geFindCentre(challenge.type)?pts.length===1:geSelectSymmetry(challenge.type)||geShadeBuild(challenge.type)?pts.length>0:geAllAxes(challenge.type)?pts.length>=2&&pts.length%2===0:geAxisBuild(challenge.type)?pts.length===2:geReflectionBuild(challenge.type)||geTransformBuild(challenge.type)?pts.length>=3:geCutBuild(challenge.type)?pts.length===geCutCount(challenge.type):challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):geTransformDescribe(challenge.type)?CK.pupilSpec('choice',{choices:challenge.choices,expected:challenge.expectedChoice}):geAxisJudge(challenge.type)?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.expectedChoice}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geFindCentre(challenge.type)?'Tap one peg to mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Tap a different peg to move it.':geTransformBuild(challenge.type)?'Tap the transformed corners in boundary order.':geSelectSymmetry(challenge.type)?'Tap each correct diagram to tick it. Tap again to deselect.':geShadeBuild(challenge.type)?'Tap an empty square to shade it. Tap it again to remove shading.':geAllAxes(challenge.type)?'Tap two pegs for each line. Check when you have found them all.':geAxisBuild(challenge.type)?'Tap two pegs on a line of symmetry.':geReflectionBuild(challenge.type)?'Tap the reflected corners in boundary order.':geMultiCut(challenge.type)?'Tap two boundary pegs for the first cut, then two different pegs for the second.':geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geFindCentre(challenge.type)?pts.length===1:geSelectSymmetry(challenge.type)||geShadeBuild(challenge.type)?pts.length>0:geAllAxes(challenge.type)?pts.length>=2&&pts.length%2===0:geAxisBuild(challenge.type)?pts.length===2:geReflectionBuild(challenge.type)||geTransformBuild(challenge.type)?pts.length>=3:geCutBuild(challenge.type)?pts.length===geCutCount(challenge.type):challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):geTransformDescribe(challenge.type)?CK.pupilSpec('choice',{choices:challenge.choices,expected:challenge.expectedChoice}):geAxisJudge(challenge.type)?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.expectedChoice}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-geo gd-geoboard-direct">'+
       (geSelectSymmetry(challenge?.type)?(()=>{const svg=geSelectionGraphic(challenge,pts,{interactive:!shapeFrozen(),teacher:!!challenge.revealed});svg.id='ge-svg';return svg.outerHTML})():'<svg id="ge-svg" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="Interactive geoboard '+N+' by '+N+' pins">'+grid+poly+hitGrid+vertices+centreMark+'</svg>')+
-      (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(geFindCentre(challenge?.type)?'Mark the centre of rotation. Drag or tap another peg to adjust.':geTransformBuild(challenge?.type)?'Join the transformed corners in order. Drag a corner to adjust.':geSelectSymmetry(challenge?.type)?'Select all correct diagrams, then check.':shade?'Tap squares to add or remove shading. Given squares stay fixed.':geReflectionBuild(challenge?.type)?'Join the reflected corners in order. Drag a corner to adjust.':geAxisBuild(challenge?.type)||geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
+      (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(geFindCentre(challenge?.type)?'Mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Drag or tap another peg to adjust.':geTransformBuild(challenge?.type)?'Join the transformed corners in order. Drag a corner to adjust.':geSelectSymmetry(challenge?.type)?'Select all correct diagrams, then check.':shade?'Tap squares to add or remove shading. Given squares stay fixed.':geReflectionBuild(challenge?.type)?'Join the reflected corners in order. Drag a corner to adjust.':geAxisBuild(challenge?.type)||geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
         '<button type="button" class="gd-context-history" data-ge-undo-stage'+(!undoStack.length?' disabled':'')+'>Undo</button>'+
         '<button type="button" class="gd-context-history" data-ge-redo-stage'+(!redoStack.length?' disabled':'')+'>Redo</button>'+
         '<button type="button" class="gd-context-delete" data-ge-delete'+(selected>=0&&pts[selected]?'':' hidden')+'>'+(geAllAxes(challenge?.type)?'Delete line':geMultiCut(challenge?.type)?'Delete cut':'Delete vertex')+'</button>'+
