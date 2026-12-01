@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===26,'Geoboard supports all twenty-six publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===30,'Geoboard supports all thirty publication families');
     const multi=id=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
     const draft=P.createDocument();
@@ -717,6 +717,13 @@ async function run(){
         const pupilGuide=P.renderItem(item,false).querySelector('[data-ge-reference]');
         assert(pupilGuide&&pupilGuide.localName==='polyline'&&pupilGuide.getAttribute('fill')==='none','Given edges printed as open, unshaded lines: '+type);
       }
+    }
+    for(const item of items.filter(item=>item.data.type.startsWith('symmetry-shade-'))){
+      const paper=P.renderItem(item,false),key=P.answerGraphic(item),c=item.data.challenge;
+      assert(paper.querySelectorAll('[data-ge-paper-cell]').length===100&&!paper.querySelector('[data-ge-paper-pin]'),'Shade task uses 10 by 10 square cells rather than pegs');
+      assert(paper.querySelectorAll('[data-ge-given-cell]').length===c.referenceCells.length&&paper.querySelector('[data-ge-mirror]'),'Given cells and mirror line printed');
+      assert(!paper.querySelector('[data-ge-paper-shape]')&&key.querySelectorAll('[data-ge-paper-shape]').length===c.solutionPts.length,'Only teacher key shows missing squares');
+      assert(!paper.querySelector('[data-worksheet-response-field]'),'Pupil shades directly without a numeric response field');
     }
     const judge=items.find(item=>item.data.type==='symmetry-axis-judge');
     assert(P.renderItem(judge,false).querySelector('[data-ge-mirror]')&&!P.renderItem(judge,false).querySelector('[data-ge-paper-metrics]'),'Proposed line printed without answer');
@@ -791,6 +798,15 @@ async function run(){
         const reflected=d.challenge.referencePts?{...d.challenge,referencePts:d.challenge.referencePts.map(flip),...(d.challenge.mirrorPts?{mirrorPts:d.challenge.mirrorPts.map(flip)}:{})}:d.challenge;
         assert(G.openCheck(mirror,reflected,d.diagram.gridSize),'Reflected solution with reflected given edges accepted: '+id);
         assert(!G.openCheck(pts.slice(0,id.startsWith('cut-')||id.startsWith('symmetry-axis-')?pts.length-1:2),d.challenge,d.diagram.gridSize),'Incomplete drawing rejected: '+id);
+      }
+      if(id.startsWith('symmetry-shade-')){
+        const c=d.challenge,side=d.diagram.gridSize-1,[a,b]=c.mirrorPts;
+        const transform=p=>a.x===b.x?{x:2*a.x-1-p.x,y:p.y}:a.y===b.y?{x:p.x,y:2*a.y-1-p.y}:(b.x-a.x)===(b.y-a.y)?{x:p.y,y:p.x}:{x:side-1-p.y,y:side-1-p.x};
+        const key=p=>p.x+','+p.y,given=new Set(c.referenceCells.map(key));
+        const expected=[...new Set(c.referenceCells.map(transform).map(key).filter(k=>!given.has(k)))].sort();
+        assert(expected.length>0&&JSON.stringify(expected)===JSON.stringify(pts.map(key).sort()),'Independent reflection formula agrees with missing-cell model');
+        assert(G.openCheck(pts,d.challenge,d.diagram.gridSize)&&G.openCheck(pts.slice().reverse(),d.challenge,d.diagram.gridSize),'All missing cells accepted in any order');
+        assert(!G.openCheck(pts.slice(0,-1),c,d.diagram.gridSize)&&!G.openCheck([...pts,c.referenceCells[0]],c,d.diagram.gridSize)&&!G.openCheck([...pts,pts[0]],c,d.diagram.gridSize),'Missing, given and duplicate cells rejected');
       }
       if(id==='symmetry-axis-judge')assert(G.openCheck(d.challenge.mirrorPts,{...d.challenge,type:'symmetry-axis-one'},d.diagram.gridSize)===(d.challenge.expectedChoice==='Yes'),'Proposed axis judgment agrees with exact reflection');
       if(id==='find-length')assert(parseFloat(d.challenge.answer)===G.length(pts),'Segment length is exact');
@@ -5177,6 +5193,28 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   assert(choices.length===2&&geoDoc.querySelector('[data-ge-mirror]'),'Proposed-axis question offers two choices and a fixed guide');
   choices.find(b=>b.textContent.trim()===judgment.expectedChoice).click();geoDoc.querySelector('[data-gd-pupil-check]').click();
   assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct proposed-axis choice accepted');
+  for(const type of ['symmetry-shade-vertical','symmetry-shade-horizontal','symmetry-shade-diagonal','symmetry-shade-partial']){
+    geoDoc.querySelector('[data-ge-challenge-cat="symmetry"]').click();geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
+    geoDoc.getElementById('ge-generate').click();await tick();
+    const model=geoState.capture('geoboard').model,c=model.challenge,side=model.diagram.gridSize-1;
+    const cell=p=>geoDoc.querySelector('[data-ge-cell="'+p.x+','+p.y+'"]');
+    const tap=p=>cell(p).dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
+    assert(geoDoc.querySelectorAll('[data-ge-cell]').length===side*side&&!geoDoc.querySelector('[data-gp]')&&geoDoc.querySelector('[data-ge-mirror]'),'Live shading mode uses cells and fixed mirror guide');
+    assert(!model.diagram.pts.length&&geoDoc.querySelector('[data-gd-pupil-check]').disabled,'Shading starts with no pupil response');
+    tap(c.referenceCells[0]);assert(!geoState.capture('geoboard').model.diagram.pts.length,'Given shaded cells cannot be toggled');
+    const p=c.solutionPts[0];tap(p);assert(cell(p).getAttribute('aria-pressed')==='true','Tap shades a square');
+    tap(p);assert(cell(p).getAttribute('aria-pressed')==='false','Second tap removes shading');
+    geoDoc.querySelector('[data-ge-undo-stage]').click();assert(cell(p).getAttribute('aria-pressed')==='true','Undo restores shaded cell');
+    geoDoc.querySelector('[data-ge-redo-stage]').click();assert(cell(p).getAttribute('aria-pressed')==='false','Redo removes it again');
+    cell(p).dispatchEvent(new geoDoc.defaultView.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    assert(cell(p).getAttribute('aria-pressed')==='true','Keyboard also toggles square');
+    for(const q of c.solutionPts.slice(1))tap(q);
+    geoDoc.querySelector('[data-gd-pupil-check]').click();assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Exact reflected shading accepted online');
+    const saved=geoState.capture('geoboard');geoState.restore('geoboard',saved);await tick();
+    assert(c.solutionPts.every(p=>cell(p).getAttribute('aria-pressed')==='true')&&geoDoc.querySelectorAll('[data-ge-given-cell]').length===c.referenceCells.length,'Given and pupil shading restored independently');
+    const extra=Array.from({length:side*side},(_,i)=>({x:i%side,y:Math.floor(i/side)})).find(p=>!c.referenceCells.concat(c.solutionPts).some(q=>p.x===q.x&&p.y===q.y));
+    if(extra){tap(extra);geoDoc.querySelector('[data-gd-pupil-check]').click();assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Extra unmatched shading rejected');}
+  }
   api.remove(qaGeo.record.id);
   assert(api.objects().length===0,'Saved-board fixture starts with an empty board at every viewport width');
   const saveAb=await addForSave('abacus');
