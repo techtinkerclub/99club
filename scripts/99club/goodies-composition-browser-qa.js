@@ -1294,6 +1294,32 @@ async function run(){
     assert(!tool('compass-opening').disabled&&tool('compass-opening').getAttribute('aria-pressed')==='false','Previous exact opening remains available but not locked');
     tool('compass-opening').click();assert(cap().model.demo.labDrawing.compassOpening.radius===radius,'Keep opening restores previous exact radius');
     tool('reset').click();assert(!cap().model.demo.labDrawing.compassOpening,'Reset clears saved compass setting');
+    const entry=()=>doc.querySelector('[data-ag-opening-entry]'),value=()=>doc.querySelector('[data-ag-opening-value]'),apply=()=>doc.querySelector('[data-ag-opening-apply]');
+    assert(cap().model.demo.labDrawing.points.length===0&&!tool('compass-pickup').disabled,'Numeric pickup available on a blank sheet');
+    tool('compass-pickup').click();
+    assert(!entry().hidden&&value().dataset.gdKeypad==='dimension','Pickup opens a numerical radius field with touch keypad support');
+    const blank=JSON.stringify(cap().model.demo.labDrawing);
+    for(const invalid of ['','0','-2','NaN','3.2.5','3 cm']){
+      value().value=invalid;apply().click();
+      assert(value().getAttribute('aria-invalid')==='true'&&!entry().hidden&&JSON.stringify(cap().model.demo.labDrawing)===blank,'Invalid opening leaves geometry and retained setting unchanged: '+invalid);
+    }
+    value().value='3.25';apply().click();
+    drawing=cap().model.demo.labDrawing;
+    assert(entry().hidden&&drawing.compassOpening.retained&&drawing.compassOpening.radius===130&&!drawing.points.length&&!drawing.circles.length,'3.25 cm is retained exactly without adding any ink');
+    tool('compass-pickup').click();value().value='8.99';tool('compass-pickup').click();
+    assert(entry().hidden&&cap().model.demo.labDrawing.compassOpening.radius===130,'Cancel pickup leaves previous exact radius unchanged');
+    tool('compass-pickup').click();value().value='2,37';value().dispatchEvent(new win.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    saved=cap();assert(entry().hidden&&Math.abs(saved.model.demo.labDrawing.compassOpening.radius-94.8)<1e-9,'Enter accepts a decimal comma and keeps full radius precision');
+    reopen(saved);await tick();tool('compass').click();
+    tap([350,250]);tap([600,250]);drawing=cap().model.demo.labDrawing;
+    assert(drawing.circles.length===2&&drawing.circles.every(c=>Math.abs(c.r-94.8)<1e-9),'Numerical opening survives reopening and transfers to multiple circles');
+    tool('compass-pickup').click();tap([350,250]);assert(!entry().hidden,'Numerical alternative remains available after first paper point');
+    value().value='1.23';apply().click();
+    assert(entry().hidden&&Math.abs(cap().model.demo.labDrawing.compassOpening.radius-49.2)<1e-9,'Numerical choice can replace an incomplete paper pickup without drawing');
+    tool('compass-pickup').click();value().value='5';value().dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+    assert(entry().hidden&&Math.abs(cap().model.demo.labDrawing.compassOpening.radius-49.2)<1e-9,'Escape cancels numerical entry without altering the retained setting');
+    tool('compass-pickup').click();tool('compass').click();assert(entry().hidden,'Switching away from compass hides the numerical entry');
+
     api.remove(fixture.record.id);
   }
   // Angles: live construction, exact assessment and capture of revealed work.
