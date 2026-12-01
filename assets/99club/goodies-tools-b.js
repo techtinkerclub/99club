@@ -4456,6 +4456,9 @@ const GE_TEMPLATES=[
     {id:'cut-triangle-halves',category:'construct',title:'Divide a triangle into equal areas',desc:'Draw one straight cut making two equal-area triangles.'},
     {id:'cut-rectangle-triangles',category:'construct',title:'Split a rectangle into two triangles',desc:'Draw one cut making two triangles.'},
     {id:'cut-rectangle-squares',category:'construct',title:'Split a rectangle into two squares',desc:'Draw one cut making two squares.'},
+    {id:'cut-concave-rectangles',category:'construct',title:'Split an L-shape into rectangles',desc:'Draw one cut so both resulting shapes are rectangles.'},
+    {id:'cut-concave-halves',category:'construct',title:'Divide an L-shape into equal areas',desc:'Draw one straight interior cut to make two equal-area parts.'},
+    {id:'cut-triangle-quadrilateral',category:'construct',title:'Split a triangle into a triangle and quadrilateral',desc:'Draw one straight cut to make one triangle and one quadrilateral.'},
     {id:'cut-square-thirds',category:'construct',title:'Divide a square into three equal areas',desc:'Draw two separate straight cuts to make three equal-area parts.'},
     {id:'cut-rectangle-three-squares',category:'construct',title:'Split a rectangle into three squares',desc:'Draw two separate straight cuts to make three squares.'},
     {id:'cut-rectangle-three-rectangles',category:'construct',title:'Split a rectangle into three equal rectangles',desc:'Draw two separate straight cuts to make three equal-area rectangles.'},
@@ -4517,7 +4520,7 @@ function geLength(pts){return pts.length===2?Math.hypot(pts[0].x-pts[1].x,pts[0]
 function geMetric(v){return String(Number(v.toFixed(2)))}
 const geGivenBuild=type=>['complete-kite','complete-area-parallelogram'].includes(type);
 const geMultiCut=type=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(type);
-const geCutBuild=type=>geMultiCut(type)||['cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares'].includes(type);
+const geCutBuild=type=>geMultiCut(type)||['cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-concave-rectangles','cut-concave-halves','cut-triangle-quadrilateral'].includes(type);
 const geCutCount=type=>geMultiCut(type)?4:2;
 const geCutSegments=pts=>Array.from({length:Math.floor(pts.length/2)},(_,i)=>pts.slice(2*i,2*i+2));
 const geAllAxes=type=>type==='symmetry-axis-all';
@@ -4657,8 +4660,29 @@ function geSymmetryCheck(pts,c,N){
  if(!Array.isArray(c.mirrorPts)||c.mirrorPts.length!==2)return false;
  return gePolygonMatch(pts,c.referencePts.map(p=>geReflectPoint(p,c.mirrorPts)));
 }
-// Convex reference shapes only: enumerate lattice points on the boundary in order.
-// The two boundary paths plus the chord are the two actual resulting polygons.
+// A valid chord must lie strictly inside the polygon except at its two
+// endpoints. Reject exterior segments, boundary overlap and grazing a third
+// boundary point before constructing the two ordered boundary paths.
+function geInteriorChord(a,b,ref){
+ const cross=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+ const on=(p,q,r)=>cross(p,q,r)===0&&r.x>=Math.min(p.x,q.x)&&r.x<=Math.max(p.x,q.x)&&r.y>=Math.min(p.y,q.y)&&r.y<=Math.max(p.y,q.y);
+ const same=(p,q)=>p.x===q.x&&p.y===q.y;
+ for(let i=0;i<ref.length;i++){
+   const p=ref[i],q=ref[(i+1)%ref.length],u=cross(a,b,p),v=cross(a,b,q),w=cross(p,q,a),z=cross(p,q,b);
+   if(u*v<0&&w*z<0)return false;
+   if(on(a,b,p)&&!same(p,a)&&!same(p,b)||on(a,b,q)&&!same(q,a)&&!same(q,b))return false;
+   if(u===0&&v===0&&(on(p,q,a)&&on(p,q,b)||on(a,b,p)&&on(a,b,q)))return false;
+ }
+ const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};let inside=false;
+ for(let i=0;i<ref.length;i++){
+   const p=ref[i],q=ref[(i+1)%ref.length];
+   if(on(p,q,m))return false;
+   if((p.y>m.y)!==(q.y>m.y)&&m.x<(q.x-p.x)*(m.y-p.y)/(q.y-p.y)+p.x)inside=!inside;
+ }
+ return inside;
+}
+// Boundary paths plus the chord form the two actual resulting polygons.
+// The interior test permits concave reference shapes as well as convex ones.
 function geCutParts(pts,ref,N){
  if(!Array.isArray(pts)||pts.length!==2||pts.some(p=>!Number.isInteger(p.x)||!Number.isInteger(p.y)||p.x<0||p.y<0||p.x>=N||p.y>=N)||!Array.isArray(ref)||ref.length<3)return null;
  const gcd=(a,b)=>b?gcd(b,a%b):a,ring=[];
@@ -4668,7 +4692,7 @@ function geCutParts(pts,ref,N){
    for(let j=0;j<n;j++)ring.push({x:a.x+j*dx/n,y:a.y+j*dy/n});
  }
  const ids=pts.map(p=>ring.findIndex(q=>p.x===q.x&&p.y===q.y));
- if(ids[0]<0||ids[1]<0||ids[0]===ids[1])return null;
+ if(ids[0]<0||ids[1]<0||ids[0]===ids[1]||!geInteriorChord(pts[0],pts[1],ref))return null;
  const path=(a,b)=>{const v=[ring[a]];while(a!==b){a=(a+1)%ring.length;v.push(ring[a])}return v};
  const simplify=v=>v.filter((p,i)=>{const a=v[(i+v.length-1)%v.length],b=v[(i+1)%v.length];return (p.x-a.x)*(b.y-p.y)!==(p.y-a.y)*(b.x-p.x)});
  const parts=[simplify(path(ids[0],ids[1])),simplify(path(ids[1],ids[0]))];
@@ -4699,7 +4723,9 @@ function geCutCheck(pts,c,N){
    return equal&&(c.type==='cut-square-thirds'||parts.every(p=>geRightQuad(p,c.type==='cut-rectangle-three-squares')));
  }
  const equal=geArea(parts[0])===geArea(parts[1]);
- if(c.type==='cut-square-halves')return equal;
+ if(c.type==='cut-square-halves'||c.type==='cut-concave-halves')return equal;
+ if(c.type==='cut-concave-rectangles')return parts.every(p=>geRightQuad(p));
+ if(c.type==='cut-triangle-quadrilateral')return parts.map(p=>p.length).sort((a,b)=>a-b).join(',')==='3,4';
  if(c.type==='cut-triangle-halves')return equal&&parts.every(p=>p.length===3);
  if(c.type==='cut-rectangle-triangles')return parts.every(p=>p.length===3);
  if(c.type==='cut-rectangle-squares')return parts.every(p=>{
@@ -5192,6 +5218,23 @@ function geGenerate(type,settings={},rng=Math.random){
      const shape=type==='cut-square-thirds'?'square':'rectangle',target=type==='cut-square-thirds'?'three parts of equal area':type==='cut-rectangle-three-squares'?'three squares':'three rectangles of equal area';
      prompt='Draw two straight cuts to divide the '+shape+' into '+target+'. Use four different boundary pegs; the cuts must not cross.';
      answer='Accept any two separate straight cuts making '+target+'. Each part has area '+geArea(referencePts)/3+' square units.';
+   }else if(type==='cut-concave-rectangles'||type==='cut-concave-halves'){
+     const u=r(1,Math.floor(max/2)),x=r(0,max-2*u),y=r(0,max-2*u),turn=r(0,3),flip=rng()<.5;
+     const map=([a,b])=>{if(flip)a=2*u-a;for(let i=0;i<turn;i++)[a,b]=[2*u-b,a];return {x:x+a,y:y+b}};
+     referencePts=[[0,0],[2*u,0],[2*u,u],[u,u],[u,2*u],[0,2*u]].map(map);
+     solutionPts=(type==='cut-concave-halves'?[[0,0],[u,u]]:pick([[[0,u],[u,u]],[[u,0],[u,u]]])).map(map);
+     prompt=type==='cut-concave-halves'?'Draw one straight cut joining two boundary pegs to divide the L-shape into two equal-area parts.':'Draw one straight cut joining two boundary pegs to split the L-shape into two rectangles. A square also counts as a rectangle.';
+     answer=type==='cut-concave-halves'?'Accept any interior straight cut making two parts of equal area '+geArea(referencePts)/2+' square units.':'Accept either interior cut that makes two rectangles; the two rectangles do not need to have equal areas.';
+   }else if(type==='cut-triangle-quadrilateral'){
+     const w=2*r(1,Math.floor(max/2)),h=2*r(1,Math.floor(max/2)),x=r(0,max-w),y=r(0,max-h);
+     const a={x,y},b={x:x+w,y},c={x:x+r(0,w),y:y+h};referencePts=[a,b,c];
+     // Both endpoints are lattice midpoints when all three vertices have
+     // matching x parity. Choose an even apex offset to guarantee that.
+     c.x=x+2*Math.floor((c.x-x)/2);
+     const mid=(p,q)=>({x:(p.x+q.x)/2,y:(p.y+q.y)/2});
+     solutionPts=[mid(a,b),mid(a,c)];
+     prompt='Draw one straight cut joining two boundary pegs to split the triangle into one triangle and one quadrilateral.';
+     answer='Accept any interior cut that produces one three-sided and one four-sided polygon.';
    }else if(type==='cut-square-halves'){
      const side=2*r(1,Math.floor(max/2));referencePts=rectangle(side,side);
      const [a,b,c,d]=referencePts;
