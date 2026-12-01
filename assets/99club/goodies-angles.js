@@ -2211,7 +2211,7 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
      const k=d.factor,n=d.cols,u=d.length,w=k*u,W=n*w,H=u+w,tiles=[];
      for(let i=0;i<n;i++)tiles.push([[i*w,0],[(i+1)*w,0],[(i+1)*w,-u],[i*w,-u]]);
      for(let i=0;i<n*k;i++)tiles.push([[i*u,-u],[(i+1)*u,-u],[(i+1)*u,-H],[i*u,-H]]);
-     return {points:[[0,0],[W,0],[W,-H],[0,-H]],tiles,parts:[part('a) Tile short side',u,'cm'),part('b) Overall height',H,'cm'),part('c) Overall area',W*H,'cm²')],prompt:'All the rectangular tiles are identical. Each long side is '+w+' cm. '+k+' short sides fit exactly along one long side. Find the short side, the overall height and the area of the large rectangle.',note:'Short side = '+w+' ÷ '+k+' = '+u+' cm. Height = '+u+' + '+w+' = '+H+' cm. Width = '+n+' × '+w+' = '+W+' cm. Area = '+W+' × '+H+' = '+W*H+' cm².'};
+     return {points:[[0,0],[W,0],[W,-H],[0,-H]],tiles,parts:[part('a) Tile short side',u,'cm'),part('b) Overall height',H,'cm'),part('c) Overall area',W*H,'cm²')],prompt:'The large rectangle is made from identical small rectangles: every small rectangle has the same length and width, even when turned through 90°. The marked long side of one small rectangle is '+w+' cm. '+k+' short sides fit exactly along that long side. Find (a) the short side of one small rectangle, (b) the total height and (c) the area of the large rectangle.',note:'Short side = '+w+' ÷ '+k+' = '+u+' cm. Height = '+u+' + '+w+' = '+H+' cm. Width = '+n+' × '+w+' = '+W+' cm. Area = '+W+' × '+H+' = '+W*H+' cm².'};
    }
    if(d.type==='linked-parallel-triangle'){
      const a=d.angle,b=d.rightAngle,h=3,x=h/Math.tan(a*D),w=x+h/Math.tan(b*D),A=[0,0],B=[w,0],C=[x,-h];
@@ -2751,7 +2751,7 @@ function diagramRaw(d,teacher=false,options={}){
  Object.entries({viewBox:'0 0 '+W+' '+H,xmlns:ns,role:'img','aria-label':'Geometry diagram'}).forEach(([k,v])=>svg.setAttribute(k,v));
  const text=(x,y,v,size=21,extra={})=>add('text',{x,y,fill:ink,'font-family':'Arial,sans-serif','font-size':size,'text-anchor':'middle',...extra},v);
  const dimensions=[];
- const dimension=(a,b,value,{size=16,offset=20,outside=null,lines=[],bounds=null,manualOffset=null,independent=false}={})=>{const actual=options.paper?Math.max(29,size):size,opts={offset,outside,lines,bounds,manualOffset,occupied:dimensions},clear=dimensionPlacement(a,b,value,{...opts,size:actual}),q=clear||dimensionPlacement(a,b,value,{...opts,size});if(!q)return;dimensions.push(labelBox(q.p,q.angle,value,actual));if(independent)add('path',{d:distanceGuide(a,b,q),fill:'none',stroke:teal,'stroke-width':1.2,'data-ag-distance-guide':'1'});text(q.p[0],q.p[1],value,size,{'dominant-baseline':'central',transform:'rotate('+q.angle+' '+q.p.join(' ')+')','data-ag-dimension':'1','data-ag-dimension-layout':clear?'clear':'fallback'})};
+ const dimension=(a,b,value,{size=16,offset=20,outside=null,lines=[],bounds=null,manualOffset=null,independent=false}={})=>{const actual=options.paper?Math.max(29,size):size,opts={offset,outside,lines,bounds,manualOffset,occupied:dimensions},clear=dimensionPlacement(a,b,value,{...opts,size:actual}),q=clear||dimensionPlacement(a,b,value,{...opts,size});if(!q)return;dimensions.push(labelBox(q.p,q.angle,value,actual));if(independent)add('path',{d:distanceGuide(a,b,q),fill:'none',stroke:teal,'stroke-width':1.2,'data-ag-distance-guide':'1','data-ag-dimension-from':a.join(' '),'data-ag-dimension-to':b.join(' ')});text(q.p[0],q.p[1],value,size,{'dominant-baseline':'central',transform:'rotate('+q.angle+' '+q.p.join(' ')+')','data-ag-dimension':'1','data-ag-dimension-layout':clear?'clear':'fallback'})};
  const line=(a,b,stroke=ink,width=5,extra={})=>add('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke,'stroke-width':width,'stroke-linecap':'round',...extra});
  const path=(p,extra={})=>add('path',{d:p,fill:'none',stroke:teal,'stroke-width':3,...extra});
  const circle=(p,r,fill=teal)=>add('circle',{cx:p[0],cy:p[1],r,fill});
@@ -3390,9 +3390,9 @@ function diagramRaw(d,teacher=false,options={}){
      const scale=labDist(pts[0],pts[1])/(d.cols*d.factor*d.length);
      // fit() preserves the input's screen-oriented y values.
      const sign=Math.sign(pts[3][1]-pts[0][1]),map=p=>[pts[0][0]+p[0]*scale,pts[0][1]-sign*p[1]*scale];
-     m.tiles.forEach((tile,i)=>add('polygon',{points:tile.map(map).map(q=>q.join(',')).join(' '),fill:i<d.cols?'#e3efea':'#f5e8d2',stroke:ink,'stroke-width':1.8,'data-ag-mixed-tile':i}));
-     const u=d.length,w=d.factor*u;dimension(map([0,0]),map([w,0]),w+' cm',{outside:[400,500],offset:30});
-     dimension(pts[1],pts[2],teacher?val(1):'?',{outside:[900,210],offset:30});
+     m.tiles.forEach((tile,i)=>add('polygon',{points:tile.map(map).map(q=>q.join(',')).join(' '),fill:options.paper?'none':'#e3efea',stroke:ink,'stroke-width':1.8,'data-ag-mixed-tile':i}));
+     const u=d.length,w=d.factor*u;dimension(map([0,0]),map([w,0]),w+' cm',{outside:[400,500],offset:42,independent:true});
+     dimension(pts[1],pts[2],teacher?val(1):'?',{outside:[900,210],offset:42,independent:true});
      return polygonFrame(pts,85);
    }
    if(type==='linked-parallel-triangle'){
@@ -3524,8 +3524,8 @@ function diagramRaw(d,teacher=false,options={}){
      const [A,B,C,E]=pts,at=(i,j)=>[A[0]+(B[0]-A[0])*i/d.cols,A[1]+(E[1]-A[1])*j/d.rows],all=[...edges];
      for(let i=1;i<d.cols;i++){const e=[at(i,0),at(i,d.rows)];all.push(e);line(...e,teal,1.8)}
      for(let j=1;j<d.rows;j++){const e=[at(0,j),at(d.cols,j)];all.push(e);line(...e,teal,1.8)}
-     dimension(at(0,0),at(1,0),d.width+' cm',{lines:all,outside:[400,500],offset:25});
-     dimension(at(0,0),at(0,1),d.height+' cm',{lines:all,outside:[0,210],offset:25});
+     dimension(at(0,0),at(1,0),d.width+' cm',{lines:all,outside:[400,500],offset:42,independent:true});
+     dimension(at(0,0),at(0,1),d.height+' cm',{lines:all,outside:[0,210],offset:42,independent:true});
      if(teacher){const y=Math.max(...pts.map(p=>p[1]))+80;text(400,y,'Total: '+m.parts[0].answer+' cm × '+m.parts[1].answer+' cm',20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,[400,y]],90)}
      return polygonFrame(pts,85);
    }
