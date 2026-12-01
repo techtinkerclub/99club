@@ -201,3 +201,15 @@ Validation: 2,000 generated models checked against independent orientation-speci
 Online selection toggles the whole diagram with tap or keyboard; preserves choice state, undo/redo and teacher reveal. Printable tasks use empty tick boxes, teacher graphics mark every correct choice and display axis counts for classification tasks. No answer count is disclosed to pupils.
 
 Validation: 2,000 generated tasks across all five grid-size settings, all 128,000 possible six-choice subsets checked, and 12,000 individual shape/axis judgments verified independently using orientation-reversing pairwise distance preservation and perpendicular-bisector conditions. Integrated browser QA and original SATs source/mark-scheme verification remain pending. Non-polygon silhouettes and non-square reflection guides remain outstanding.
+
+## Unnumbered-grid translation and rotation batch
+
+- `geoboard:translate-draw`: translate a fixed polygon by stated horizontal and vertical square counts, without coordinate notation.
+- `geoboard:translate-describe`: identify the translation from a shaded source to an outlined target. Four distinct descriptions online; written movement description on paper.
+- `geoboard:rotate-quarter`: draw a 90-degree clockwise or anticlockwise rotation about the marked cross.
+- `geoboard:rotate-half`: draw a 180-degree rotation about the marked cross.
+- `geoboard:transform-two-step`: rotate first, then translate, drawing the final outline only.
+
+The separate Transformations category retains the source polygon, uses a high-contrast rotation centre in live/pupil/teacher graphics, and uses exact integer quarter-turn and translation operations in a mathematical y-up convention. Boundary comparison accepts cyclic starts, reversed traversal and redundant collinear pegs. The generator fits the source, intermediate and final polygons and centre inside the actual selected grid. Teacher keys show the correct final outline; pupil drawing cards do not reveal it. Numbered coordinate-axis exercises remain in the coordinate-grid widget.
+
+Validation: 5,000 seeded generated tasks across all five grid sizes, independently checked against explicit rotation formulas and area preservation; 28,000 accepted/rejected drawing checks and 1,000 unique-answer description checks. Browser regressions added; integrated QA pending. Transformation classification, reverse/missing-centre tasks, intermediate drawings, reflection compositions, non-square guides and source/mark-scheme audit remain outstanding.

@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===34,'Geoboard supports all thirty-four publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===39,'Geoboard supports all thirty-nine publication families');
     const multi=id=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
     const draft=P.createDocument();
@@ -735,6 +735,17 @@ async function run(){
       if(c.type==='symmetry-axis-select')assert(pupil.querySelectorAll('[data-ge-option-axis]').length===6,'Every proposed-axis diagram has a dashed line');
       else assert(key.querySelectorAll('[data-ge-option-count]').length===6,'Teacher key gives axis counts for every shape');
     }
+    const transformTypes=['translate-draw','rotate-quarter','rotate-half','transform-two-step'];
+    for(const item of items.filter(item=>transformTypes.includes(item.data.type))){
+      const pupil=P.renderItem(item,false),key=P.answerGraphic(item),c=item.data.challenge;
+      assert(pupil.querySelector('[data-ge-reference]')&&!pupil.querySelector('[data-ge-paper-shape]')&&key.querySelector('[data-ge-paper-shape]'),'Fixed original and blank response on pupil transformation card');
+      assert(!!pupil.querySelector('[data-ge-centre]')===!!c.centre&&!!key.querySelector('[data-ge-centre]')===!!c.centre,'Rotation centre shared between pupil and teacher render');
+      assert(P.answerNote(item).includes('either boundary traversal'),'Teacher accepts alternative boundary traversal');
+      assert(!pupil.querySelector('[data-worksheet-response-field]'),'Transformation drawing requires no numeric response field');
+    }
+    const describe=items.find(item=>item.data.type==='translate-describe'),describePaper=P.renderItem(describe,false);
+    assert(describePaper.querySelector('[data-ge-reference]')&&describePaper.querySelector('[data-ge-target]')&&!describePaper.querySelector('[data-ge-paper-metrics]'),'Translation description shows both shapes without answer');
+    assert(P.answerGraphic(describe).querySelector('[data-ge-paper-metrics]').textContent===describe.data.challenge.expectedChoice,'Translation teacher key explains movement');
     const judge=items.find(item=>item.data.type==='symmetry-axis-judge');
     assert(P.renderItem(judge,false).querySelector('[data-ge-mirror]')&&!P.renderItem(judge,false).querySelector('[data-ge-paper-metrics]'),'Proposed line printed without answer');
     assert(P.answerGraphic(judge).querySelector('[data-ge-paper-metrics]').textContent.startsWith(judge.data.challenge.expectedChoice),'Teacher key explains axis judgment');
@@ -826,6 +837,23 @@ async function run(){
           assert(G.openCheck(chosen,c,d.diagram.gridSize)===(i===mask),'Exactly one complete selection set accepted');
         }
         assert(G.openCheck(pts.slice().reverse(),c,d.diagram.gridSize)&&!G.openCheck([...pts,pts[0]],c,d.diagram.gridSize),'Choice order irrelevant, duplicates rejected');
+      }
+      if(transformTypes.includes(id)||id==='translate-describe'){
+        const c=d.challenge,ref=c.referencePts,target=c.solutionPts||c.targetPts,centre=c.centre||{x:0,y:0},turn=c.turns||0;
+        // Independent explicit quarter/half-turn formulas, not the iterative
+        // rotation implementation. The y-up convention is mathematical.
+        const expected=ref.map(p=>{const x=p.x-centre.x,y=p.y-centre.y;
+          const q=turn===1?{x:-y,y:x}:turn===-1?{x:y,y:-x}:turn===2?{x:-x,y:-y}:{x,y};
+          return {x:q.x+centre.x+c.move.x,y:q.y+centre.y+c.move.y};
+        });
+        assert(JSON.stringify(target)===JSON.stringify(expected)&&G.area(ref)===G.area(target),'Independent formula matches congruent transformed outline');
+        assert(target.concat(ref,c.centre?[c.centre]:[]).every(p=>p.x>=0&&p.y>=0&&p.x<d.diagram.gridSize&&p.y<d.diagram.gridSize),'Original, target and centre fit the grid');
+        if(transformTypes.includes(id)){
+          assert(G.openCheck(target,c,d.diagram.gridSize)&&G.openCheck(target.slice().reverse(),c,d.diagram.gridSize)&&G.openCheck([...target.slice(1),target[0]],c,d.diagram.gridSize),'Transformed boundary accepted in alternative orders');
+          assert(!G.openCheck(ref,c,d.diagram.gridSize)&&!G.openCheck(target.slice(0,2),c,d.diagram.gridSize),'Unmoved and incomplete shapes rejected');
+          const shifted=target.map(p=>({x:p.x+1,y:p.y}));
+          assert(!G.openCheck(shifted,c,d.diagram.gridSize),'Incorrect location rejected even when congruent');
+        }else assert(c.choices.length===4&&new Set(c.choices).size===4&&c.choices.includes(c.expectedChoice),'Four distinct translation descriptions with a unique answer');
       }
       if(id==='symmetry-axis-judge')assert(G.openCheck(d.challenge.mirrorPts,{...d.challenge,type:'symmetry-axis-one'},d.diagram.gridSize)===(d.challenge.expectedChoice==='Yes'),'Proposed axis judgment agrees with exact reflection');
       if(id==='find-length')assert(parseFloat(d.challenge.answer)===G.length(pts),'Segment length is exact');
@@ -5256,6 +5284,24 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     tap(wrong);geoDoc.querySelector('[data-gd-pupil-check]').click();assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'One extra distractor rejected');
     tap(wrong);tap(p);geoDoc.querySelector('[data-gd-pupil-check]').click();assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'One missing correct choice rejected');
   }
+  for(const type of ['translate-draw','rotate-quarter','rotate-half','transform-two-step']){
+    geoDoc.querySelector('[data-ge-challenge-cat="transform"]').click();geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
+    geoDoc.getElementById('ge-generate').click();await tick();
+    const model=geoState.capture('geoboard').model,c=model.challenge;
+    assert(geoDoc.querySelector('[data-ge-reference]')&&!!geoDoc.querySelector('[data-ge-centre]')===!!c.centre&&!model.diagram.pts.length,'Transformation starts with fixed original and no pupil drawing');
+    assert(geoDoc.querySelector('[data-gd-pupil-check]').disabled,'Incomplete transformation not ready');
+    for(const p of c.solutionPts)geoDoc.querySelector('[data-gp="'+p.x+','+p.y+'"]').dispatchEvent(new geoDoc.defaultView.MouseEvent('click',{bubbles:true}));
+    assert(!geoDoc.querySelector('[data-ge-label]'),'No automatic labels obscure transformed outline');
+    geoDoc.querySelector('[data-gd-pupil-check]').click();assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct transformed drawing accepted');
+    const saved=geoState.capture('geoboard');geoState.restore('geoboard',saved);await tick();
+    assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(c.solutionPts),'Transformed drawing restored exactly');
+  }
+  geoDoc.querySelector('[data-ge-challenge-cat="transform"]').click();geoDoc.querySelector('[data-ge-challenge-type="translate-describe"]').click();
+  geoDoc.getElementById('ge-generate').click();await tick();
+  const movement=geoState.capture('geoboard').model.challenge,moveChoices=[...geoDoc.querySelectorAll('[data-gd-pupil-choice]')];
+  assert(moveChoices.length===4&&geoDoc.querySelector('[data-ge-target]'),'Translation description has two outlines and four choices');
+  moveChoices.find(b=>b.textContent.trim()===movement.expectedChoice).click();geoDoc.querySelector('[data-gd-pupil-check]').click();
+  assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct translation description accepted');
   api.remove(qaGeo.record.id);
   assert(api.objects().length===0,'Saved-board fixture starts with an empty board at every viewport width');
   const saveAb=await addForSave('abacus');
