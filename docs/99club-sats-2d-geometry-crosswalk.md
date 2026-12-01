@@ -279,3 +279,7 @@ Generation and browser regressions cover independent measurements, tolerance lim
 ### Line relationship investigation
 
 `line-pair` now explicitly asks pupils to check the relationship with a protractor or set square. Rotated parallel, perpendicular and neither examples include near-right-angle distractors. The online question provides movable physical instruments with snapping to the actual line geometry, no automatic numeric readout or right-angle mark before reveal, and extra instrument space. Teacher graphics show the relationship and acute/right intersection angle where applicable; printed pupils use their own instruments. Browser checks cover instrument placement and no answer leakage. CI and classroom acceptance pending.
+
+### Extended dimension-guide audit
+
+Explicit endpoint extension and dimension lines added to ten further linked challenge families: segment ratio, strip length, curved perimeter, rectangle/square area difference, equal-perimeter shapes, linear gaps, square arrangement, similar rectangles, joined squares and rectangular frames. Identical equilateral triangles now use consistent styling. Short dimensions use a separate continuous dimension line where inline labels cannot fit. Browser regressions require distinct finite measured endpoints and valid guide paths in pupil and teacher diagrams. The publication audit now explicitly checks both boundaries of the measurement tolerance and rejects answers outside it. Visual clearance of every parameter variant and physical printer output remain unverified.
