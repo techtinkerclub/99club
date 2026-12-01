@@ -29,6 +29,20 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(id==='line-pair'){
+   const m=M.linePairGeometry(t),[u,v]=m.lines.map(([a,b])=>b.map((x,i)=>x-a[i])),norm=Math.hypot(...u)*Math.hypot(...v),dot=(u[0]*v[0]+u[1]*v[1])/norm,cross=(u[0]*v[1]-u[1]*v[0])/norm;
+   assert(t.relation==='Parallel'?Math.abs(cross)<1e-12:t.relation==='Perpendicular'?Math.abs(dot)<1e-12:Math.abs(dot)>1e-3&&Math.abs(cross)>1e-3,'Exact line relationship at every generated orientation');
+   if(t.relation==='Parallel'){const w=m.lines[1][0].map((x,i)=>x-m.lines[0][0][i]);assert(Math.abs(u[0]*w[1]-u[1]*w[0])/Math.hypot(...u)>1,'Parallel lines remain distinct');}
+  }
+  if(['measure-side-angle','measure-longest-largest','measure-quad-features'].includes(id)){
+   const m=M.calibratedGeometry(t),raw=t.measurePoints,n=raw.length;
+   const length=i=>Math.hypot(raw[i][0]-raw[(i+1)%n][0],raw[i][1]-raw[(i+1)%n][1]);
+   const angle=i=>{const a=raw[(i+n-1)%n],b=raw[i],c=raw[(i+1)%n],u=a.map((v,j)=>v-b[j]),v=c.map((v,j)=>v-b[j]);return Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)))))*180/Math.PI};
+   for(let i=0;i<n;i++)assert(Math.abs(Math.hypot(m.points[i][0]-m.points[(i+1)%n][0],m.points[i][1]-m.points[(i+1)%n][1])/40-length(i))<1e-8&&Math.abs(m.angles[i]-angle(i))<1e-8,'Measurement diagram preserves scale and angles');
+   const longest=Math.max(...raw.map((_,i)=>length(i))),largest=Math.max(...raw.map((_,i)=>angle(i))),round=v=>Math.round(v*10)/10;
+   const expected=id==='measure-longest-largest'?[round(longest),Math.round(largest)]:id==='measure-quad-features'?[round(length(t.measureSide)),round(length((t.measureSide+2)%n)),Math.round(angle(t.measureVertex))]:[round(length(t.measureSide)),Math.round(angle(t.measureVertex))];
+   assert(t.parts.length===expected.length&&t.parts.every((p,i)=>Math.abs(p.answer-expected[i])<1e-8&&p.tolerance===(p.unit==='cm'?.1:1)),'Independent measurements and tolerances agree');
+  }
   if(id.startsWith('circle-match-')){
    const names=id==='circle-match-basic'?['Radius','Diameter','Circumference']:id==='circle-match-lines'?['Chord','Tangent','Arc']:['Sector','Segment','Annulus'];
    assert(t.circleParts.length===3&&new Set(t.circleParts).size===3&&names.every(n=>t.circleParts.includes(n)),'Circle matching permutation');

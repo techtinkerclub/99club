@@ -1640,6 +1640,43 @@ async function run(){
       assert(!TT99Goodies.publishing.renderItem(pp.list()[0],false).querySelector('[data-geometry-instrument]'),'Printed angle requires real protractor');
       assert(TT99Goodies.publishing.answerGraphic(pp.list()[0]).querySelector('[data-geometry-instrument]'),'Teacher key includes aligned protractor');
     }
+    {
+      for(const relation of ['Parallel','Perpendicular','Neither']){
+        const base=M.generate({type:'line-pair'},()=>.4),t={...base,relation,angle:relation==='Parallel'?0:relation==='Perpendicular'?90:85,rotation:35,answer:relation},m=M.linePairGeometry(t);
+        const p=m.lines.map(([a,b])=>[b[0]-a[0],b[1]-a[1]]),cos=(p[0][0]*p[1][0]+p[0][1]*p[1][1])/(Math.hypot(...p[0])*Math.hypot(...p[1]));
+        assert(relation==='Parallel'?Math.abs(Math.abs(cos)-1)<1e-8:relation==='Perpendicular'?Math.abs(cos)<1e-8:Math.abs(cos)>1e-4&&Math.abs(cos)<.99,'Actual rotated line geometry matches relationship');
+        const pub=TT99Goodies.publishing,item=pub.record(id,'challenge',t),pupil=pub.renderItem(item,false),key=pub.answerGraphic(item);
+        assert(pupil.querySelectorAll('[data-ag-line-pair]').length===2&&!pupil.querySelector('[data-ag-angle-mark],[data-ag-line-pair-answer],[data-geometry-instrument]'),'Pupil diagram contains only the two unmarked lines');
+        assert(key.querySelector('[data-ag-line-pair-answer]').textContent===relation,'Teacher key identifies line relationship');
+      }
+      doc.querySelector('[data-ag-challenge-mode="line-pair"]').click();await tick();
+      const t=cap().task,m=M.linePairGeometry(t),svg=doc.querySelector('.gd-ag-visual>svg'),win=doc.defaultView,picker=doc.querySelector('[data-ag-instrument]');
+      assert(picker&&svg.querySelector('[data-ag-measure-overlay]')&&!svg.querySelector('[data-geometry-instrument]'),'Line relationship task offers physical instruments without positioning them automatically');
+      const tap=point=>{const p=new win.DOMPoint(...point).matrixTransform(svg.getScreenCTM());for(const type of ['pointerdown','pointerup'])svg.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:119,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
+      tap(m.parallel?m.points[0]:m.centre);
+      for(const kind of ['protractor','ruler','square45','square30']){
+        picker.value=kind;picker.dispatchEvent(new win.Event('change',{bubbles:true}));
+        assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="'+kind+'"]'),'Line relationship offers '+kind);
+      }
+      assert(!svg.querySelector('[data-ag-line-pair-answer],[data-ag-angle-mark]')&&!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Instrument does not disclose the answer');
+    }
+    for(const type of ['measure-side-angle','measure-longest-largest','measure-quad-features']){
+      doc.querySelector('[data-ag-challenge-mode="'+type+'"]').click();await tick();
+      const t=cap().task,m=M.calibratedGeometry(t),svg=doc.querySelector('.gd-ag-visual>svg'),w=doc.defaultView,picker=doc.querySelector('[data-ag-instrument]');
+      assert(picker&&svg.querySelector('[data-ag-measure-overlay]'),'Combined measurement task supplies physical instruments');
+      assert(!svg.querySelector('[data-ag-calibrated-answer]'),'No visible measurement answers');
+      const tap=point=>{const p=new w.DOMPoint(...point).matrixTransform(svg.getScreenCTM());for(const event of ['pointerdown','pointerup'])svg.dispatchEvent(new w.PointerEvent(event,{bubbles:true,cancelable:true,pointerId:121,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
+      picker.value='ruler';picker.dispatchEvent(new w.Event('change',{bubbles:true}));tap(m.points[0]);tap(m.points[1]);
+      const ruler=svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="ruler"]'),ticks=[...ruler.querySelectorAll('[data-me-division]')];
+      assert(ticks.length===101&&Math.abs(Number(ticks[1].getAttribute('x1'))-Number(ticks[0].getAttribute('x1'))-4)<1e-8,'Ruler has a calibrated 1 mm tick interval');
+      picker.value='protractor';picker.dispatchEvent(new w.Event('change',{bubbles:true}));
+      assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="protractor"]'),'Pupil can switch from ruler to protractor');
+      assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'No automatic measurement result');
+      assert(doc.querySelectorAll('[data-gd-pupil-field]').length===t.parts.length,'Every measurement has an independent online input');
+      const pub=TT99Goodies.publishing,item=pub.record(id,'challenge',t),pages=pub.pages([item],{title:'Measurement check'});
+      const page=pages[0],card=page.querySelector('[data-pub-item]'),nested=card.querySelector('svg'),mm=Number(page.getAttribute('data-gd-mm-per-unit')),scale=Number(card.getAttribute('width'))/card.viewBox.baseVal.width*Number(nested.getAttribute('width'))/nested.viewBox.baseVal.width;
+      assert(Math.abs(mm*scale*40-10)<1e-8,'Published full-page worksheet retains exact centimetre scale');
+    }
     doc.querySelector('[data-ag-challenge-mode="quad-type"]').click();await tick();
     const inspectSvg=doc.querySelector('.gd-ag-visual>svg'),inspectList=inspectSvg.querySelector('[data-ag-inspect-polygon]').points,inspectPoints=Array.from({length:inspectList.numberOfItems},(_,i)=>{const p=inspectList.getItem(i);return [p.x,p.y]}),iw=doc.defaultView;
     const inspectTap=i=>{const p=new iw.DOMPoint(...inspectPoints[i]).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
@@ -4874,6 +4911,39 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
 
       select('overview');await tick();
 
+    }
+    for(const type of ['measure-side-angle','measure-longest-largest','measure-quad-features']){
+      const pack=P.createDocument();pack.generate(id,P.defaultSettings(id),1,type);const item=pack.list()[0],t=item.data,pupil=P.renderItem(item,false),key=P.answerGraphic(item);
+      assert(pupil.querySelectorAll('[data-worksheet-response-field]').length===t.parts.length,'Each measurement has an independent response field');
+      assert(!pupil.querySelector('[data-ag-calibrated-answer]')&&key.querySelectorAll('[data-ag-calibrated-answer]').length===t.parts.length,'Measurement answers appear only in teacher graphic');
+      const nested=pupil.querySelector('svg'),scale=Number(nested.getAttribute('width'))/nested.viewBox.baseVal.width,mm=Number(pupil.getAttribute('data-gd-mm-per-unit'));
+      assert(Math.abs(scale*mm*40-10)<1e-8,'True-size paper geometry is exactly 10 mm per model centimetre');
+      assert(pupil.querySelector('[data-ag-calibration-bar]')&&pupil.textContent.includes('Check: 5 cm'),'Pupil paper includes 50 mm calibration reference');
+      const spec=G.angles.pupilSpec(t),answers=t.parts.map(p=>String(p.answer)),ck=G.challengeKit;
+      assert(ck.pupilAnswerCorrect(spec,answers,t.answer),'Exact measurements accepted');
+      for(let i=0;i<t.parts.length;i++){const p=t.parts[i],near=answers.slice(),far=answers.slice();near[i]=String(p.answer+p.tolerance);far[i]=String(p.answer+2*p.tolerance);assert(ck.pupilAnswerCorrect(spec,near,t.answer)&&!ck.pupilAnswerCorrect(spec,far,t.answer),'Measurement tolerance applied independently');}
+    }
+    for(const [type,minimum] of [['linked-segment-ratio',2],['linked-strip-length',2],['linked-curved-perimeter',1],['linked-rectangle-square-difference',3],['linked-equal-perimeter-shapes',2],['linked-linear-gaps',3],['linked-square-arrangement',3],['linked-similar-rectangles',4],['linked-joined-squares',1],['linked-frame-area',2]]){
+      const t=M.generate({type,enrichment:true},()=>.37),item=P.record(id,'challenge',t);
+      for(const svg of [P.renderItem(item,false),P.answerGraphic(item)]){
+        const guides=[...svg.querySelectorAll('[data-ag-distance-guide]')];
+        assert(guides.length>=minimum,'Explicit dimensions for '+type);
+        for(const g of guides){
+          const a=g.getAttribute('data-ag-dimension-from').split(' ').map(Number),b=g.getAttribute('data-ag-dimension-to').split(' ').map(Number);
+          assert(a.length===2&&b.length===2&&[...a,...b].every(Number.isFinite)&&Math.hypot(a[0]-b[0],a[1]-b[1])>0,'Dimension guide identifies two distinct endpoints');
+          assert(!/NaN|Infinity/.test(g.getAttribute('d')),'Valid guide path');
+        }
+      }
+    }
+    for(const type of ['linked-mixed-tile-dimensions','linked-tiled-rectangle']){
+      const pack=P.createDocument();pack.generate(id,P.defaultSettings(id),1,type);const item=pack.list()[0],pupil=P.renderItem(item,false),key=P.answerGraphic(item);
+      for(const svg of [pupil,key]){
+        const guides=[...svg.querySelectorAll('[data-ag-distance-guide]')];
+        assert(guides.length===2&&guides.every(g=>g.hasAttribute('data-ag-dimension-from')&&g.hasAttribute('data-ag-dimension-to')),'Tile dimensions identify both exact endpoints');
+        if(type==='linked-mixed-tile-dimensions'){
+          const tiles=[...svg.querySelectorAll('[data-ag-mixed-tile]')];assert(tiles.length>1&&new Set(tiles.map(t=>t.getAttribute('fill'))).size===1,'Identical rotated tiles use identical styling');
+        }
+      }
     }
     for(const type of ['circle-match-basic','circle-match-lines','circle-match-regions']){
       const pack=P.createDocument();pack.generate(id,{...P.defaultSettings(id),enrichment:true},1,type);const item=pack.list()[0],t=item.data,pupil=P.renderItem(item,false),key=P.answerGraphic(item);
