@@ -208,7 +208,9 @@ if(process.argv[2]==='prepare'){
          }else if(spec.kind==='ordered-parts'){
            const values=t.parts.map(p=>String(p.answer));positive(values);negative([]);
            for(let i=0;i<values.length;i++){
-             const wrong=values.slice();wrong[i]=String(Number(wrong[i])+1);negative(wrong);
+             const tolerance=Number(t.parts[i].tolerance)||0;
+             if(tolerance>0){for(const sign of [-1,1]){const boundary=values.slice();boundary[i]=String(Number(values[i])+sign*tolerance);positive(boundary);}}
+             for(const sign of [-1,1]){const wrong=values.slice();wrong[i]=String(Number(wrong[i])+sign*(tolerance+1));negative(wrong);}
              const missing=values.slice();missing[i]='';negative(missing);
            }
            negative(values.slice(0,-1));
