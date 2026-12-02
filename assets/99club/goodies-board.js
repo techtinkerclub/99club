@@ -283,7 +283,7 @@ function openPicker(id){
 palette.querySelectorAll('[data-board-group]').forEach(el=>el.onclick=()=>openPicker(el.dataset.boardGroup));
 picker.querySelector('[data-board-picker-close]').onclick=()=>closePicker(true);
 document.addEventListener('pointerdown',e=>{if(openGroup&&!palette.contains(e.target)&&!picker.contains(e.target))closePicker()},true);
-window.addEventListener('resize',()=>{positionPicker();objects.filter(o=>o.maximised).forEach(positionObject)});viewport.addEventListener('scroll',()=>objects.filter(o=>o.maximised).forEach(positionObject),{passive:true});
+window.addEventListener('resize',()=>{positionPicker();syncExpandedDock();objects.filter(o=>o.maximised).forEach(positionObject)});viewport.addEventListener('scroll',()=>objects.filter(o=>o.maximised).forEach(positionObject),{passive:true});
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(positionPicker).observe(board);
 positionPicker();
 const floatingControls=document.getElementById('gd-board-floating-controls');
@@ -748,6 +748,25 @@ function syncRevealDelegation(obj){
   for(const n of doc.querySelectorAll('[data-board-delegated-reveal]'))if(n!==target)n.removeAttribute('data-board-delegated-reveal');
   if(target&&!target.hasAttribute('data-board-delegated-reveal'))target.setAttribute('data-board-delegated-reveal','');
 }
+// Expanded widgets share a reserved header with the global board controls.
+// Keep the actual action rail attached to its object: the same handlers and
+// reveal delegation remain valid in ordinary, maximised and fullscreen views.
+function syncExpandedDock(){
+  const selected=canvas.querySelector('.gd-board-object.is-selected'),rail=selected?.querySelector('[data-board-quick-actions]');
+  const expanded=!board.classList.contains('is-geometry-drawing')&&(board.classList.contains('is-fullscreen')||selected?.classList.contains('is-maximised'));
+  const previous=board.style.getPropertyValue('--gd-board-expanded-top');
+  if(!expanded){board.style.removeProperty('--gd-board-expanded-top');board.style.removeProperty('--gd-board-global-safe-right');return !!previous}
+  const bounds=board.getBoundingClientRect(),global=board.querySelector('.gd-board-global').getBoundingClientRect();
+  const right=Math.ceil(bounds.right-global.left+8)+'px';
+  if(board.style.getPropertyValue('--gd-board-global-safe-right')!==right)board.style.setProperty('--gd-board-global-safe-right',right);
+  const r=rail?.getBoundingClientRect(),bottom=Math.ceil(Math.max(global.bottom,r?.height?r.bottom:0)-bounds.top+8);
+  // Opening an object menu temporarily hides its quick actions; don't jump
+  // the drawing up and down while the teacher uses that menu.
+  const height=selected?.classList.contains('has-context-menu')?Math.max(bottom,parseFloat(previous)||0):bottom;
+  const value=height+'px';
+  if(previous!==value){board.style.setProperty('--gd-board-expanded-top',value);return true}
+  return false;
+}
 function syncQuickActions(obj){
   const frame=frameFor(obj?.id),rail=frame?.querySelector('[data-board-quick-actions]');if(!rail)return;
   const actions=QUICK_ACTIONS[obj.toolId]||[];
@@ -759,6 +778,7 @@ function syncQuickActions(obj){
   if(rail._tt99Markup!==markup){rail.innerHTML=markup;rail._tt99Markup=markup}
   rail.classList.toggle('is-empty',available.length===0);
   syncHistoryActions(obj);syncModePicker(obj);syncRevealDelegation(obj);
+  if(frame.classList.contains('is-selected')&&syncExpandedDock()&&obj.maximised)positionObject(obj);
 }
 function syncHistoryActions(obj){
   const frame=frameFor(obj?.id);if(!frame)return;
@@ -864,6 +884,7 @@ function selectObject(id){
     if(selected)frame.style.zIndex=String(obj.z);
     syncRevealDelegation(obj);
   });
+  syncExpandedDock();
 }
 function deselect(){
   if(selectedId!=null){
@@ -872,7 +893,7 @@ function deselect(){
   }
   selectedId=null;
   canvas.querySelectorAll('.gd-board-object').forEach(el=>{el.classList.remove('is-selected','has-context-menu','has-settings','has-export-menu');el.setAttribute('aria-selected','false')});
-  objects.forEach(syncRevealDelegation);
+  objects.forEach(syncRevealDelegation);syncExpandedDock();
 }
 function restoreWidget(obj){if(!obj.maximised)return;delete obj.maximised;positionObject(obj)}
 function maximiseWidget(obj){if(obj.maximised){restoreWidget(obj);return}selectObject(obj.id);closeContext(obj);sendSettings(obj,false);obj.maximised=true;positionObject(obj)}
@@ -881,8 +902,8 @@ function positionObject(obj){
   frame.classList.toggle('is-maximised',!!obj.maximised);const maxButton=frame.querySelector('[data-board-maximise]');if(maxButton){maxButton.innerHTML=iconSvg(obj.maximised?'restore':'full');maxButton.title=obj.maximised?'Restore widget':'Maximise widget';maxButton.setAttribute('aria-label',maxButton.title);maxButton.setAttribute('aria-pressed',String(!!obj.maximised))}
   const geometryStage=obj.toolId==='angles'?innerDocument(obj)?.getElementById('gd-stage'):null,challenge=!!geometryStage?.querySelector(':scope > .gd-challenge-banner'),lab=geometryStage?.querySelector('[data-ag-free-workspace],[data-ag-dynamic-workspace]'),full=!!(obj.maximised&&!challenge&&lab?._tt99SetFullBoard);
   if(frame.classList.contains('is-geometry-board')&&!full){frame.classList.remove('is-geometry-board');board.classList.remove('is-geometry-drawing');lab?._tt99SetFullBoard?.(false);const doc=innerDocument(obj);doc?.documentElement.classList.remove('gd-ag-full-page');doc?.getElementById('gd-stage')?.classList.remove('gd-ag-full-stage')}
-  if(full){frame.classList.remove('is-geometry-teaching-max');frame.classList.add('is-geometry-board');board.classList.add('is-geometry-drawing');const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);frame.style.left=viewport.scrollLeft+'px';frame.style.top=viewport.scrollTop+'px';frame.style.width=w+'px';frame.style.height=h+'px';frame.style.zIndex=String(obj.z);frame.style.setProperty('--gd-board-base-w',w+'px');frame.style.setProperty('--gd-board-base-h',h+'px');frame.style.setProperty('--gd-board-scale','1');lab._tt99SetFullBoard(true);return}
-  const teaching=!!(obj.maximised&&geometryStage&&(challenge||geometryStage.querySelector(':scope > .gd-ag-shape-reference')));frame.classList.toggle('is-geometry-teaching-max',teaching);
+  if(full){frame.classList.remove('is-geometry-teaching-max');frame.classList.add('is-geometry-board');board.classList.add('is-geometry-drawing');syncExpandedDock();const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);frame.style.left=viewport.scrollLeft+'px';frame.style.top=viewport.scrollTop+'px';frame.style.width=w+'px';frame.style.height=h+'px';frame.style.zIndex=String(obj.z);frame.style.setProperty('--gd-board-base-w',w+'px');frame.style.setProperty('--gd-board-base-h',h+'px');frame.style.setProperty('--gd-board-scale','1');lab._tt99SetFullBoard(true);return}
+  const teaching=!!(obj.maximised&&geometryStage&&(challenge||geometryStage.querySelector(':scope > .gd-ag-shape-reference')));frame.classList.toggle('is-geometry-teaching-max',teaching);syncExpandedDock();
   if(teaching){const vr=viewport.getBoundingClientRect(),rail=palette.getBoundingClientRect(),left=Math.max(16,rail.right-vr.left+12),w=Math.max(160,viewport.clientWidth-left-32),h=Math.max(120,viewport.clientHeight-72);frame.style.left=(viewport.scrollLeft+left)+'px';frame.style.top=(viewport.scrollTop+40)+'px';frame.style.width=w+'px';frame.style.height=h+'px';frame.style.zIndex=String(obj.z);frame.style.setProperty('--gd-board-base-w',w+'px');frame.style.setProperty('--gd-board-base-h',h+'px');frame.style.setProperty('--gd-board-scale','1');return}
   if(obj.maximised){const vr=viewport.getBoundingClientRect(),rail=palette.getBoundingClientRect(),left=Math.max(16,rail.right-vr.left+12),w=Math.max(160,viewport.clientWidth-left-48),h=Math.max(120,viewport.clientHeight-82),scale=Math.min(w/obj.baseW,h/obj.baseH);frame.style.left=(viewport.scrollLeft+left+(w-obj.baseW*scale)/2)+'px';frame.style.top=(viewport.scrollTop+40+(h-obj.baseH*scale)/2)+'px';frame.style.width=Math.round(obj.baseW*scale)+'px';frame.style.height=Math.round(obj.baseH*scale)+'px';frame.style.zIndex=String(obj.z);frame.style.setProperty('--gd-board-base-w',obj.baseW+'px');frame.style.setProperty('--gd-board-base-h',obj.baseH+'px');frame.style.setProperty('--gd-board-scale',String(scale));return}
   frame.style.left=obj.x+'px';frame.style.top=obj.y+'px';
@@ -1036,7 +1057,7 @@ function removeObject(id){
   innerConnections.get(obj.id)?.dispose();innerConnections.delete(obj.id);
   const index=objects.indexOf(obj);if(index>=0)objects.splice(index,1);
   frameFor(id)?.remove();
-  if(selectedId===id)selectedId=null;
+  if(selectedId===id)selectedId=null;syncExpandedDock();
 }
 function toggleLock(id){
   const obj=objectById(id);if(!obj)return;
@@ -1319,7 +1340,7 @@ document.getElementById('gd-board-full').onclick=()=>{
   if(document.fullscreenElement===board){document.exitFullscreen?.();return}
   board.requestFullscreen?.().catch(()=>{});
 };
-document.addEventListener('fullscreenchange',()=>board.classList.toggle('is-fullscreen',document.fullscreenElement===board));
+document.addEventListener('fullscreenchange',()=>{board.classList.toggle('is-fullscreen',document.fullscreenElement===board);syncExpandedDock();objects.filter(o=>o.maximised).forEach(positionObject)});
 document.addEventListener('keydown',e=>{
   // The modal owns its keyboard interaction, including native Escape dismissal.
   // Never apply board shortcuts to a focused saved-board button or field.
