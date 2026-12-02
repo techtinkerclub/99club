@@ -5592,6 +5592,26 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Actual pupil drawing passes equal-area rectangle assessment');
   const completed=geoState.capture('geoboard');geoState.restore('geoboard',completed);await tick();
   assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(completed.model.diagram.pts)&&geoDoc.querySelector('[data-ge-reference]').getAttribute('points')===ref,'Restore preserves reference and answer independently');
+  {
+    const nav=name=>geoDoc.querySelector('[data-challenge-action="'+name+'"]');
+    const prior=JSON.parse(JSON.stringify(geoState.capture('geoboard').model));
+    assert(!nav('previous').disabled&&nav('next').disabled,'Geoboard history navigation at newest question');
+    nav('another').click();await tick();
+    const later=JSON.parse(JSON.stringify(geoState.capture('geoboard').model));
+    assert(!later.diagram.pts.length,'Another starts a fresh construction');
+    nav('previous').click();await tick();
+    const restored=geoState.capture('geoboard').model;
+    assert(JSON.stringify(restored.diagram)===JSON.stringify(prior.diagram)&&JSON.stringify(restored.challenge.referencePts)===JSON.stringify(prior.challenge.referencePts),'Previous restores original board and given figure');
+    assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct')&&!nav('next').disabled,'Previous restores assessed result');
+    const history=geoState.capture('geoboard');geoState.restore('geoboard',history);await tick();
+    nav('next').click();await tick();
+    assert(JSON.stringify(geoState.capture('geoboard').model.challenge.referencePts)===JSON.stringify(later.challenge.referencePts)&&!geoState.capture('geoboard').model.diagram.pts.length,'Next restores later question after saving');
+    nav('previous').click();await tick();
+    nav('previous').click();await tick();
+    assert(geoState.capture('geoboard').model.challenge.type==='find-area'&&JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===given&&nav('previous').disabled,'Oldest question retains its fixed givens');
+    nav('next').click();await tick();
+    assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Forward navigation restores correct construction');
+  }
   for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-concave-rectangles','cut-concave-halves','cut-triangle-quadrilateral','cut-four-four-squares-rectangle','cut-four-two-triangles','cut-four-three-squares','cut-three-four-squares','cut-three-square-quarters','cut-three-triangle-quarters','cut-junction-thirds','cut-junction-squares','cut-junction-mixed','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half']){
     const sym=type.startsWith('symmetry-')||type.startsWith('reflect-');
     geoDoc.querySelector('[data-ge-challenge-cat="'+(sym?'symmetry':'construct')+'"]').click();
