@@ -1846,10 +1846,12 @@ async function run(){
       doc.querySelector('[data-ag-challenge-mode="line-pair"]').click();await tick();
       const t=cap().task,m=M.linePairGeometry(t),svg=doc.querySelector('.gd-ag-visual>svg'),win=doc.defaultView,picker=doc.querySelector('[data-ag-instrument]');
       assert(picker&&svg.querySelector('[data-ag-measure-overlay]')&&!svg.querySelector('[data-geometry-instrument]'),'Line relationship task offers physical instruments without positioning them automatically');
+      assert(picker.getAttribute('role')==='group'&&picker.querySelectorAll('button[data-ag-instrument-choice]').length===5&&!picker.closest('.gd-ag-inspect-tools').querySelector('select'),'Line relationship uses five direct instrument buttons, not a dropdown');
       const tap=point=>{const p=new win.DOMPoint(...point).matrixTransform(svg.getScreenCTM());for(const type of ['pointerdown','pointerup'])svg.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:119,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
       tap(m.parallel?m.points[0]:m.centre);
       for(const kind of ['protractor','ruler','square45','square30']){
-        picker.value=kind;picker.dispatchEvent(new win.Event('change',{bubbles:true}));
+        const button=picker.querySelector('[data-ag-instrument-choice="'+kind+'"]');button.click();
+        assert(button.getAttribute('aria-pressed')==='true'&&picker.querySelectorAll('[aria-pressed="true"]').length===1,'Only the selected instrument is highlighted: '+kind);
         assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="'+kind+'"]'),'Line relationship offers '+kind);
       }
       assert(!svg.querySelector('[data-ag-line-pair-answer],[data-ag-angle-mark]')&&!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Instrument does not disclose the answer');
@@ -1858,12 +1860,14 @@ async function run(){
       doc.querySelector('[data-ag-challenge-mode="'+type+'"]').click();await tick();
       const t=cap().task,m=M.calibratedGeometry(t),svg=doc.querySelector('.gd-ag-visual>svg'),w=doc.defaultView,picker=doc.querySelector('[data-ag-instrument]');
       assert(picker&&svg.querySelector('[data-ag-measure-overlay]'),'Combined measurement task supplies physical instruments');
+      assert(picker.querySelectorAll('button[data-ag-instrument-choice]').length===5&&!picker.closest('.gd-ag-inspect-tools').querySelector('select'),'Combined measurement provides compact direct instrument toolbar');
+      for(const b of picker.querySelectorAll('button[data-ag-instrument-choice]'))assert(b.querySelector('svg')&&b.getAttribute('aria-label')&&b.getBoundingClientRect().height>=40,'Shared icon, accessible name and touch-sized target: '+b.dataset.agInstrumentChoice);
       assert(!svg.querySelector('[data-ag-calibrated-answer]'),'No visible measurement answers');
       const tap=point=>{const p=new w.DOMPoint(...point).matrixTransform(svg.getScreenCTM());for(const event of ['pointerdown','pointerup'])svg.dispatchEvent(new w.PointerEvent(event,{bubbles:true,cancelable:true,pointerId:121,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
-      picker.value='ruler';picker.dispatchEvent(new w.Event('change',{bubbles:true}));tap(m.points[0]);tap(m.points[1]);
+      picker.querySelector('[data-ag-instrument-choice="ruler"]').click();tap(m.points[0]);tap(m.points[1]);
       const ruler=svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="ruler"]'),ticks=[...ruler.querySelectorAll('[data-me-division]')];
       assert(ticks.length===101&&Math.abs(Number(ticks[1].getAttribute('x1'))-Number(ticks[0].getAttribute('x1'))-4)<1e-8,'Ruler has a calibrated 1 mm tick interval');
-      picker.value='protractor';picker.dispatchEvent(new w.Event('change',{bubbles:true}));
+      picker.querySelector('[data-ag-instrument-choice="protractor"]').click();
       assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="protractor"]'),'Pupil can switch from ruler to protractor');
       assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'No automatic measurement result');
       assert(doc.querySelectorAll('[data-gd-pupil-field]').length===t.parts.length,'Every measurement has an independent online input');
@@ -1898,10 +1902,10 @@ async function run(){
       const questionOutline=inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points');
       const physicalBtn=doc.querySelector('[data-ag-inspect="protractor"]');physicalBtn.click();await tick();
       const instrumentPicker=doc.querySelector('[data-ag-instrument]'),overlay=inspectSvg.querySelector('[data-ag-measure-overlay]');
-      assert(instrumentPicker&&!instrumentPicker.closest('.gd-ag-inspect-tools').hidden,'Physical instruments available in contextual toolbar');
+      assert(instrumentPicker&&!instrumentPicker.closest('.gd-ag-inspect-tools').hidden&&instrumentPicker.querySelectorAll('[data-ag-instrument-choice]').length===5,'Physical instruments available as direct icons in contextual toolbar');
       inspectTap(0);
       for(const kind of ['protractor','ruler','square45','square30','compass']){
-        instrumentPicker.value=kind;instrumentPicker.dispatchEvent(new iw.Event('change',{bubbles:true}));
+        instrumentPicker.querySelector('[data-ag-instrument-choice="'+kind+'"]').click();
         assert(overlay.querySelector('[data-geometry-instrument="'+kind+'"]'),'Physical overlay renders '+kind);
       }
       inspectTap(1);
