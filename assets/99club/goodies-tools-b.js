@@ -1347,6 +1347,18 @@ function measurementTool(){
   const CHALLENGE_TEMPLATES=[...ME_TEMPLATES,...(G.angleMeasurement?.types()||[]).map(t=>({id:t.id,title:t.label,category:'angle',desc:'Use the same angle challenges as Geometry.'}))];
   let controlTab='explore',challengeTab='standard',challengeCategory='read',challengeType='read-mark',challenge=null,beforeChallenge=null;
   let exportMode='diagram',responseLines=1,exportStatus='',generationSettings={precision:'tenth',maxCm:30},angleLevel='medium',angleAttempt=null;
+  const historyLimit=40;let challengeHistory=[],challengeIndex=-1;
+  const copyHistory=value=>JSON.parse(JSON.stringify(value));
+  const currentEntry=()=>challenge?.mode==='standard'?copyHistory({challenge,diagram:snapshot(),angleAttempt,pupil:CK?.capturePupil?.(challenge),responseLines}):null;
+  function rememberChallenge(){const entry=currentEntry();if(entry&&challengeIndex>=0)challengeHistory[challengeIndex]=entry}
+  function historySnapshot(){const entries=challengeHistory.slice(),entry=currentEntry();if(entry&&challengeIndex>=0)entries[challengeIndex]=entry;return {entries:copyHistory(entries),index:challengeIndex}}
+  function restoreHistory(saved){
+    const raw=Array.isArray(saved?.entries)?saved.entries:[],valid=raw.map((entry,index)=>({entry,index})).filter(({entry:e})=>e?.challenge?.mode==='standard'&&CHALLENGE_TEMPLATES.some(t=>t.id===e.challenge.type)&&e.diagram).slice(-historyLimit);
+    challengeHistory=valid.map(({entry})=>copyHistory(entry));challengeIndex=valid.findIndex(({index})=>index===saved?.index);
+    if(challenge?.mode==='standard'&&challengeIndex<0){challengeHistory.push(currentEntry());if(challengeHistory.length>historyLimit)challengeHistory.shift();challengeIndex=challengeHistory.length-1}rememberChallenge();
+  }
+  function visitChallenge(index){if(index<0||index>=challengeHistory.length||index===challengeIndex)return;rememberChallenge();const entry=copyHistory(challengeHistory[index]);challengeIndex=index;restoreSnapshot(entry.diagram);dragPointer=null;angleAttempt=entry.angleAttempt??null;challenge=CK.normalise(entry.challenge);challengeType=challenge.type;challengeCategory=challenge.category;responseLines=entry.responseLines||1;challengeTab='standard';controlTab='challenge';exportMode='challenge';CK.restorePupil(challenge,entry.pupil);renderControls();draw()}
+  function challengeActions(){return [{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]}
 
   function roundCm(value){return Math.round(clamp(Number(value)||0,0,30)*10)/10}
   function maxCm(scale){return scale==='imperial'?IMPERIAL_MAX_CM:30}
@@ -1613,7 +1625,7 @@ function measurementTool(){
   function controlsHtml(){return workflowTabs()+(controlTab==='challenge'?challengeControlsHtml():controlTab==='export'?exportControlsHtml():exploreControlsHtml())}
   function renderControls(){const panel=q('#gd-controls');if(panel)panel.innerHTML=controlsHtml();bindControls()}
   function enterCustomChallenge(){
-    if(challenge?.angleMeasurement){clearChallenge();}
+    rememberChallenge();if(challenge?.angleMeasurement){clearChallenge();}
     const wasCustom=challenge?.mode==='custom';
     if(!wasCustom&&!beforeChallenge)beforeChallenge=snapshot();
     if(!wasCustom){primaryScale='metric';activeRuler=0;cm=roundCm(cm)}
@@ -1634,15 +1646,15 @@ function measurementTool(){
     challenge.revealed=false;renderControls();draw();
   }
   function clearChallenge(){
-    if(beforeChallenge){restoreSnapshot(beforeChallenge);beforeChallenge=null}
+    rememberChallenge();if(beforeChallenge){restoreSnapshot(beforeChallenge);beforeChallenge=null}
     challenge=null;challengeTab='standard';controlTab='challenge';renderControls();draw();
   }
   function generateChallenge(type){
     const template=CHALLENGE_TEMPLATES.find(t=>t.id===type);if(!template)return;
-    if(!beforeChallenge)beforeChallenge=snapshot();else restoreSnapshot(beforeChallenge);
+    rememberChallenge();if(!beforeChallenge)beforeChallenge=snapshot();else restoreSnapshot(beforeChallenge);
     angleAttempt=null;if(template.category==='angle'){const task=G.angleMeasurement.generate(type,angleLevel);challenge=CK.normalise({...task,geometryMode:task.mode,mode:'standard',angleMeasurement:true,category:'angle',answerMode:'manual',revealed:false});}else{const data=meGenerate(type,{generationSettings,responseLines});restoreSnapshot(data.diagram);challenge=CK?CK.normalise(data.challenge):data.challenge;}
     challengeType=type;challengeCategory=template.category;challengeTab='standard';controlTab='challenge';
-    exportMode='challenge';responseLines=template.category==='reason'?3:1;exportStatus='';renderControls();draw();
+    exportMode='challenge';responseLines=template.category==='reason'?3:1;exportStatus='';challengeHistory.push(currentEntry());if(challengeHistory.length>historyLimit)challengeHistory.shift();challengeIndex=challengeHistory.length-1;renderControls();draw();
   }
   function rulerValueFromClientX(clientX,ruler,index=0){
     const rect=ruler.getBoundingClientRect(),ratio=clamp((clientX-rect.left)/Math.max(1,rect.width),0,1),state=rulerState(index);
@@ -1710,6 +1722,9 @@ function measurementTool(){
     const stage=q('#gd-stage');if(!stage||!challenge)return;
     const reveal=q('[data-board-action="reveal"]',stage);
     if(reveal)reveal.onclick=e=>{e.stopPropagation();toggleRulerReveal()};
+    const previous=q('[data-challenge-action="previous"]',stage),next=q('[data-challenge-action="next"]',stage);
+    if(previous)previous.onclick=e=>{e.stopPropagation();visitChallenge(challengeIndex-1)};
+    if(next)next.onclick=e=>{e.stopPropagation();visitChallenge(challengeIndex+1)};
     const another=q('[data-challenge-action="another"]',stage);
     if(another)another.onclick=e=>{e.stopPropagation();if(challenge?.mode==='standard')generateChallenge(challenge.type)};
   }
@@ -1819,9 +1834,9 @@ function measurementTool(){
     '</section>';
   }
   function draw(){
-    if(challenge?.angleMeasurement){const stage=q('#gd-stage'),pupil=G.angleMeasurement.pupilSpec(challenge,{getAttempt:()=>angleAttempt});stage.innerHTML=CK.bannerHtml(challenge,{label:'Angle challenge',pupil,actions:[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]})+'<div class="gd-ag-visual" data-me-angle-stage="1"></div>';G.angleMeasurement.mount(q('[data-me-angle-stage]',stage),challenge,{getAttempt:()=>angleAttempt,setAttempt:v=>{angleAttempt=v},onChange:()=>CK.refreshModelPupil(challenge)});bindChallengeStageActions();return}
+    if(challenge?.angleMeasurement){const stage=q('#gd-stage'),pupil=G.angleMeasurement.pupilSpec(challenge,{getAttempt:()=>angleAttempt});stage.innerHTML=CK.bannerHtml(challenge,{label:'Angle challenge',pupil,actions:challengeActions()})+'<div class="gd-ag-visual" data-me-angle-stage="1"></div>';G.angleMeasurement.mount(q('[data-me-angle-stage]',stage),challenge,{getAttempt:()=>angleAttempt,setAttempt:v=>{angleAttempt=v},onChange:()=>CK.refreshModelPupil(challenge)});bindChallengeStageActions();return}
     updateChallengeAnswer();
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Measurement challenge',pupil:(challenge.type==='place-mark'?CK.pupilSpec('model',{check:()=>Math.abs(cm-challenge.targetCm)<1e-8}):challenge.type==='unit-misconception'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.answer.startsWith('Yes')?'Yes':'No',explain:true}):CK.pupilSpec('unit',{unit:challenge.type==='cm-to-mm'?'mm':challenge.type==='cm-to-m'?'m':'cm'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Measurement challenge',pupil:(challenge.type==='place-mark'?CK.pupilSpec('model',{check:()=>Math.abs(cm-challenge.targetCm)<1e-8}):challenge.type==='unit-misconception'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.answer.startsWith('Yes')?'Yes':'No',explain:true}):CK.pupilSpec('unit',{unit:challenge.type==='cm-to-mm'?'mm':challenge.type==='cm-to-m'?'m':'cm'})),actions:challenge.mode==='standard'?challengeActions():[{action:'end',label:'End challenge'}]}):'';
     if(challenge?.mode==='standard'&&challenge.measurement){q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-me-drawing"></div>';mountMeasureDrawing(q('.gd-me-drawing',q('#gd-stage')),challenge);bindChallengeStageActions();return}
     const targetStatus='';
     const states=challenge?[rulerState(0)]:[rulerState(0),...(secondRuler?[rulerState(1)]:[])];
@@ -1839,7 +1854,7 @@ function measurementTool(){
   bindControls();
   draw();
   G.publishingLive=()=>{if(challenge&&challenge.mode!=='custom')return null;return G.publishing.captureLiveDiagram(pupil=>pupil?rulerExportSvg({pupil:true}):exploreRulersExportSvg(),challenge,responseLines)};
-  G.lessonState?.register('measurement',()=>({diagram:snapshot(),challenge,beforeChallenge,generationSettings:{...generationSettings},angleLevel,angleAttempt,pupil:CK?.capturePupil?.(challenge),controlTab,challengeTab,challengeCategory,challengeType,exportMode,responseLines}),saved=>{
+  G.lessonState?.register('measurement',()=>({diagram:snapshot(),challenge,beforeChallenge,generationSettings:{...generationSettings},angleLevel,angleAttempt,pupil:CK?.capturePupil?.(challenge),controlTab,challengeTab,challengeCategory,challengeType,exportMode,responseLines,challengeHistory:historySnapshot()}),saved=>{
     restoreSnapshot(saved.diagram);angleLevel=['easy','medium','hard'].includes(saved.angleLevel)?saved.angleLevel:'medium';angleAttempt=Number.isFinite(saved.angleAttempt)?saved.angleAttempt:null;const cfg=meSettings(saved);generationSettings={precision:cfg.precision,maxCm:cfg.maxCm};challenge=saved.challenge?CK.normalise(saved.challenge):null;beforeChallenge=saved.beforeChallenge||null;
     if(Object.prototype.hasOwnProperty.call(saved,'controlTab'))controlTab=saved.controlTab;
     if(Object.prototype.hasOwnProperty.call(saved,'challengeTab'))challengeTab=saved.challengeTab;
@@ -1847,7 +1862,7 @@ function measurementTool(){
     if(Object.prototype.hasOwnProperty.call(saved,'challengeType'))challengeType=saved.challengeType;
     if(Object.prototype.hasOwnProperty.call(saved,'exportMode'))exportMode=saved.exportMode;
     if(Object.prototype.hasOwnProperty.call(saved,'responseLines'))responseLines=saved.responseLines;
-    CK?.restorePupil?.(challenge,saved.pupil);renderControls();draw();
+    CK?.restorePupil?.(challenge,saved.pupil);restoreHistory(saved.challengeHistory);renderControls();draw();
   });
 
 }
