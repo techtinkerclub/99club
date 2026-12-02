@@ -5372,6 +5372,33 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     assert(!doc.querySelector('[data-co-undo-stage]').disabled,'Active plotting undo stack survives save and reopen');
     doc.querySelector('[data-co-undo-stage]').click();await tick();assert(!cap().diagram.points.length,'Undo affects only restored pupil plot');
     doc.querySelector('[data-co-redo-stage]').click();await tick();assert(JSON.stringify(cap().diagram.points)===JSON.stringify(plotted.diagram.points),'Redo restores plotted point');
+    const model=w.TT99Goodies.coordinatePaperModel,P=w.TT99Goodies.publishing;
+    let seed=7351;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    for(const scope of ['first','four'])for(const type of ['coordinate-midpoint','inverse-translation'])for(let i=0;i<60;i++){
+      const d=model.generate(type,{scope},rng),c=d.challenge,p=d.diagram.points,t=c.solutionPoint,lo=scope==='four'?-10:0;
+      assert([...p,t].every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>=lo&&v.x<=10&&v.y>=lo&&v.y<=10),'Coordinate reasoning stays on the selected grid');
+      if(type==='coordinate-midpoint')assert(p.length===2&&p[0].x+p[1].x===2*t.x&&p[0].y+p[1].y===2*t.y,'Exact integer midpoint');
+      else assert(p.length===1&&t.x+c.translation.dx===p[0].x&&t.y+c.translation.dy===p[0].y,'Inverse translation recovers both original components');
+      assert(c.answer==='('+t.x+', '+t.y+')','Coordinate answer agrees with independently checked geometry');
+    }
+    for(const [type,category,count] of [['coordinate-midpoint','reason',2],['inverse-translation','transform',1]]){
+      doc.querySelector('[data-co-challenge-cat="'+category+'"]').click();
+      doc.querySelector('[data-co-challenge-type="'+type+'"]').click();doc.getElementById('co-generate').click();await tick();
+      const original=JSON.parse(JSON.stringify(cap())),field=doc.querySelector('[data-gd-pupil-field]'),check=doc.querySelector('[data-gd-pupil-check]');
+      assert(original.challenge.type===type&&original.diagram.points.length===count&&!doc.querySelector('[data-co-reasoning-answer]'),'Fresh reasoning task hides solution and shows exact givens');
+      const put=value=>{field.value=value;field.dispatchEvent(new w.Event('input',{bubbles:true}))};
+      put('not a coordinate');check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-wrong'),'Invalid coordinate rejected');
+      put(original.challenge.answer);check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct coordinate accepted');
+      const marked=state.capture('coordinates');
+      doc.querySelector('[data-board-action="reveal"]').click();await tick();
+      assert(doc.querySelector('[data-co-reasoning-answer]')&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reveal overlays solution without changing givens');
+      const item=P.record('coordinates','challenge',model.generate(type,{scope:'first'},rng)),pupil=P.renderItem(item,false),teacher=P.answerGraphic(item);
+      assert(pupil.querySelectorAll('[data-co-paper-point]').length===count&&teacher.querySelectorAll('[data-co-paper-point]').length===count+1,'Only teacher print includes solution point');
+      if(type==='coordinate-midpoint')assert(pupil.querySelector('[data-co-midpoint-segment]')&&teacher.querySelector('[data-co-midpoint-segment]'),'Both diagrams retain original segment');
+      doc.querySelector('[data-board-action="reveal"]').click();await tick();assert(!doc.querySelector('[data-co-reasoning-answer]'),'Hide removes solution overlay');
+      state.restore('coordinates',marked);await tick();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct')&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reopen preserves assessed reasoning and givens');
+    }
+    nav('previous').click();await tick();assert(cap().challenge.type==='coordinate-midpoint'&&doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'History restores assessed midpoint challenge');
     api.remove(fixture.record.id);
   }
   const qaRuler=await addForSave('measurement'),rulerDoc=qaRuler.doc;
