@@ -3047,3 +3047,7 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag
   #tt99-goodies-root .gd-mixed-board:not(.is-geometry-drawing) .gd-board-object.is-selected.is-maximised>.gd-board-quick-actions button,
   #tt99-goodies-root .gd-mixed-board.is-fullscreen:not(.is-geometry-drawing) .gd-board-object.is-selected>.gd-board-quick-actions button{min-height:44px!important}
 }
+
+/* Revealed solutions have their own row instead of competing with navigation. */
+.gd-challenge-banner > .gd-challenge-answer{grid-column:1/-1;min-width:0;max-width:100%;box-sizing:border-box;justify-self:stretch;display:block;font-style:normal;font-weight:750;color:var(--gd-teal-dark);background:#eaf6f3;border-radius:8px;padding:5px 10px;line-height:1.35;white-space:normal;overflow-wrap:normal;word-break:normal}
+.gd-challenge-answer .gd-answer-unit{display:inline-block;white-space:nowrap;overflow-wrap:normal;word-break:normal}
