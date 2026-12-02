@@ -3015,3 +3015,35 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag
  #tt99-goodies-root .gd-ag-inspect-message,
  #tt99-goodies-root [data-ag-paper-construction]{font-size:14px!important}
 }
+
+/* Expanded board chrome: the selected object's existing quick-action rail
+   docks beside the global controls. Reserve its measured height rather than
+   covering the maths surface or letting the viewport clip the actions. */
+#tt99-goodies-root .gd-mixed-board:not(.is-geometry-drawing):is(.is-fullscreen,:has(.gd-board-object.is-maximised)) .gd-board-viewport{
+  top:var(--gd-board-expanded-top,60px);
+}
+#tt99-goodies-root .gd-mixed-board:not(.is-geometry-drawing) .gd-board-object.is-selected.is-maximised>.gd-board-quick-actions,
+#tt99-goodies-root .gd-mixed-board.is-fullscreen:not(.is-geometry-drawing) .gd-board-object.is-selected>.gd-board-quick-actions{
+  position:fixed;top:10px;bottom:auto;right:var(--gd-board-global-safe-right,190px);left:auto;
+  max-width:calc(100vw - var(--gd-board-global-safe-right,190px) - 12px);
+  z-index:30;gap:4px;padding:3px;
+  background:#fff;border:1px solid #c5d9d4;border-radius:8px;box-sizing:border-box;
+}
+#tt99-goodies-root .gd-mixed-board:not(.is-geometry-drawing) .gd-board-object.is-selected.is-maximised>.gd-board-quick-actions button,
+#tt99-goodies-root .gd-mixed-board.is-fullscreen:not(.is-geometry-drawing) .gd-board-object.is-selected>.gd-board-quick-actions button{
+  min-height:34px!important;height:auto!important;padding:6px 10px!important;
+  font:600 13px/1.2 Arial,sans-serif!important;
+}
+@media(max-width:620px){
+  #tt99-goodies-root .gd-mixed-board:not(.is-geometry-drawing) .gd-board-object.is-selected.is-maximised>.gd-board-quick-actions,
+  #tt99-goodies-root .gd-mixed-board.is-fullscreen:not(.is-geometry-drawing) .gd-board-object.is-selected>.gd-board-quick-actions{
+    top:50px;right:8px;max-width:calc(100vw - 16px);
+  }
+  #tt99-goodies-root .gd-mixed-board:not(.is-geometry-drawing):is(.is-fullscreen,:has(.gd-board-object.is-maximised)) .gd-board-viewport{
+    top:var(--gd-board-expanded-top,100px);
+  }
+}
+@media(pointer:coarse){
+  #tt99-goodies-root .gd-mixed-board:not(.is-geometry-drawing) .gd-board-object.is-selected.is-maximised>.gd-board-quick-actions button,
+  #tt99-goodies-root .gd-mixed-board.is-fullscreen:not(.is-geometry-drawing) .gd-board-object.is-selected>.gd-board-quick-actions button{min-height:44px!important}
+}
