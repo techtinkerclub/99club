@@ -5153,6 +5153,21 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
         }
       }
     }
+    for(const type of ['linked-equal-area-triangle','linked-equal-area-parallelogram']){
+      for(let i=0;i<40;i++){
+        let seed=i+1;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+        const t=M.generate({type,enrichment:false},rng),m=M.linkedGeometry(t),r=m.points.slice(0,4),shape=m.points.slice(4,-1);
+        const A=M.polygonArea(r),B=M.polygonArea(shape),h=Math.hypot(m.top[0]-m.foot[0],m.top[1]-m.foot[1]);
+        assert(Math.abs(A-B)<1e-8&&A===t.parts[0].answer&&Math.abs(h-t.parts[1].answer)<1e-8,'Independent polygon area and perpendicular height agree with answers: '+type);
+        assert(t.parts.length===2&&G.challengeKit.pupilAnswerCorrect(M.pupilSpec(t),t.parts.map(p=>String(p.answer)),t.answer),'Both linked answers assess correctly');
+      }
+      const t=M.generate({type},()=>.37),item=P.record(id,'challenge',t),pupil=P.renderItem(item,false),key=P.answerGraphic(item);
+      for(const svg of [pupil,key]){
+        assert(svg.querySelector('[data-ag-perpendicular-height]')&&svg.querySelectorAll('[data-ag-distance-guide]').length===4,'Equal-area diagram marks all four dimensions and perpendicular height');
+        assert(svg.textContent.includes('Same area'),'Shared area is explicit in diagram');
+      }
+      assert([...pupil.querySelectorAll('[data-ag-dimension]')].some(n=>n.textContent==='h')&&[...key.querySelectorAll('[data-ag-dimension]')].some(n=>n.textContent.replace(/ /g,'')===t.parts[1].answer+'cm'),'Pupil height remains unknown while teacher key shows numerical solution');
+    }
     for(const [type,minimum] of [['linked-segment-ratio',2],['linked-strip-length',2],['linked-curved-perimeter',1],['linked-rectangle-square-difference',3],['linked-equal-perimeter-shapes',2],['linked-linear-gaps',3],['linked-square-arrangement',3],['linked-similar-rectangles',4],['linked-joined-squares',1],['linked-frame-area',2]]){
       const t=M.generate({type,enrichment:true},()=>.37),item=P.record(id,'challenge',t);
       for(const svg of [P.renderItem(item,false),P.answerGraphic(item)]){
