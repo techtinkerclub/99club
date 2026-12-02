@@ -2719,6 +2719,12 @@ function settlePointLabels(svg){
      if(!n.hasAttribute('stroke'))continue;
      const count=Math.min(180,Math.max(36,Math.ceil(r*.6)));
      for(let i=0;i<count;i++)segment(exactPolar(...p,r,360*i/count),exactPolar(...p,r,360*(i+1)/count));
+   }else if(tag==='path'&&n.hasAttribute('data-ag-angle-mark')&&n.hasAttribute('data-ag-angle-origin')){
+     // Use analytic angle geometry even while the SVG is detached from DOM.
+     const p=n.getAttribute('data-ag-angle-origin').split(' ').map(Number),r=Number(n.getAttribute('data-ag-radius')),start=Number(n.getAttribute('data-ag-start')),sweep=Number(n.getAttribute('data-ag-sweep'));
+     if(n.getAttribute('data-ag-angle-style')==='right-square'){
+       const a=exactPolar(...p,r*.75,start),b=exactPolar(...p,r*.75,start+90),m=[a[0]+b[0]-p[0],a[1]+b[1]-p[1]];segment(a,m);segment(m,b);
+     }else{const count=Math.max(1,Math.ceil(sweep/3));for(let i=0;i<count;i++)segment(exactPolar(...p,r,start+sweep*i/count),exactPolar(...p,r,start+sweep*(i+1)/count))}
    }else if(tag==='path'&&n.hasAttribute('stroke')&&typeof n.getTotalLength==='function'){
      try{const len=n.getTotalLength(),count=Math.min(240,Math.max(1,Math.ceil(len/4)));
        if(Number.isFinite(len))for(let i=0;i<count;i++){const a=n.getPointAtLength(len*i/count),b=n.getPointAtLength(len*(i+1)/count);segment([a.x,a.y],[b.x,b.y])}
@@ -2759,7 +2765,7 @@ function settlePointLabels(svg){
 function diagram(d,teacher=false,options={}){
  const svg=diagramRaw(d,teacher,options);
  // Do not override deliberate user-authored label offsets in a saved drawing.
- return options.paper&&!d.labDrawing?settlePointLabels(svg):svg;
+ return !d.labDrawing&&(options.paper||d.type!=='diagram')?settlePointLabels(svg):svg;
 }
 function diagramRaw(d,teacher=false,options={}){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=800,H=440,ink='#263e43',teal='#277b70',orange='#b56d2c',shapeFill=!options.paper&&d.type==='diagram'&&d.showFill===true?'#e9f4f0':'none';
@@ -2779,7 +2785,7 @@ function diagramRaw(d,teacher=false,options={}){
    // letter/question-mark labels must remain arcs, even at exactly 90°.
    const known=label==null||/^\s*[0-9]+(?:\.[0-9]+)?\s*°?\s*$/.test(String(label));
    const square=rightSquare&&Math.abs(a-90)<.01&&(teacher||d.type==='diagram'||known);
-   const meta={'data-ag-angle-style':square?'right-square':'arc','data-ag-angle-mark':'1','data-ag-radius':r,'data-ag-start':start,'data-ag-sweep':a,'stroke-width':2.5,stroke:color};
+   const meta={'data-ag-angle-style':square?'right-square':'arc','data-ag-angle-mark':'1','data-ag-angle-origin':x+' '+y,'data-ag-radius':r,'data-ag-start':start,'data-ag-sweep':a,'stroke-width':2.5,stroke:color};
    if(shade&&a>0&&a<360){const p=polar(x,y,r,start),q=polar(x,y,r,start+a);path('M '+x+' '+y+' L '+p.join(' ')+' A '+r+' '+r+' 0 '+(a>180?1:0)+' 0 '+q.join(' ')+' Z',{fill:color,'fill-opacity':.16,stroke:'none','data-ag-angle-shade':'1'})}
    if(square){const p=polar(x,y,r*.75,start),v=polar(x,y,r*.75,start+90),u=[p[0]+v[0]-x,p[1]+v[1]-y];path('M '+p.join(' ')+' L '+u.join(' ')+' L '+v.join(' '),meta)}
    else arc(x,y,r,start,a,meta);
