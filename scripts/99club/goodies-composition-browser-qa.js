@@ -3721,6 +3721,30 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         function choosePoint(){pencil.click();kind.value='point';kind.dispatchEvent(new win.Event('change',{bubbles:true}))}
         function checkMark(p,label){mark(p);const d=cap().demo.labDrawing,actual=d.points.at(-1);assert(d.points.length===JSON.parse(before).points.length+1&&Math.hypot(actual[0]-p[0],actual[1]-p[1])<1e-6,label+': '+JSON.stringify({p,actual}));tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===before,'Undo removes just the pencil mark')}
         choosePoint();checkMark(expected(pose(),60),'Pencil marks the exact 60 degree graduation');
+        // Complete a traditional construction at an arbitrary graduation. A
+        // non-multiple of 15 degrees distinguishes point alignment from generic
+        // rotation increments; no desired direction is passed to the model.
+        const vertex=pose().xy,graduation=expected(pose(),53);
+        mark(vertex);mark(graduation);
+        const marked=cap().demo.labDrawing;
+        assert(marked.points.length===JSON.parse(before).points.length+2&&Math.hypot(...marked.points.at(-2).map((v,i)=>v-vertex[i]))<1e-6&&Math.hypot(...marked.points.at(-1).map((v,i)=>v-graduation[i]))<1e-6,'Pencil leaves two permanent defining points');
+        tool('position-utensils').click();
+        const protractorId=utensil('protractor').dataset.agUtensil;
+        event(utensil('protractor').querySelector('[data-geometry-instrument]'),'pointerdown',vertex,161);event(work,'pointermove',[vertex[0]+150,vertex[1]+90],161);event(work,'pointerup',[vertex[0]+150,vertex[1]+90],161);
+        assert(JSON.stringify(cap().demo.labDrawing)===JSON.stringify(marked),'Moving the protractor away leaves its pencil marks intact');
+        add('ruler');
+        const activeRuler=()=>[...work.querySelectorAll('[data-ag-utensil-kind="ruler"]')].find(g=>g.dataset.agUtensilSelected==='true'),rulerId=activeRuler().dataset.agUtensil,rulerById=()=>work.querySelector('[data-ag-utensil="'+rulerId+'"]'),rulerPose=()=>rulerById().getAttribute('transform').split('(')[1].split(')')[0].split(' ').map(Number);
+        event(rulerById(),'pointerdown',rulerPose(),162);event(work,'pointermove',vertex,162);event(work,'pointerup',vertex,162);
+        const rOrigin=rulerPose(),handle=rulerById().querySelector('[data-ag-utensil-handle="rotate"]'),arm=Number(handle.getAttribute('cx')),desired=Math.atan2(vertex[1]-graduation[1],graduation[0]-vertex[0])*180/Math.PI,atAngle=a=>[rOrigin[0]+arm*Math.cos(a*Math.PI/180),rOrigin[1]-arm*Math.sin(a*Math.PI/180)],startAngle=Number(rulerById().dataset.agUtensilAngle);
+        event(handle,'pointerdown',atAngle(startAngle),163);event(work,'pointermove',atAngle(desired+1),163);event(work,'pointerup',atAngle(desired+1),163);
+        const actual=Number(rulerById().dataset.agUtensilAngle);assert(Math.abs(Math.sin((actual-desired)*Math.PI/180))<1e-8,'Ruler snaps to exact direction through two pencil marks: '+JSON.stringify({actual,desired}));
+        pencil.click();kind.value='ray';kind.dispatchEvent(new win.Event('change',{bubbles:true}));
+        mark(vertex);mark(graduation);const constructed=cap().demo.labDrawing,ray=constructed.rays.at(-1);
+        assert(constructed.rays.length===marked.rays.length+1&&Math.abs(Math.sin((M.labRayAngle(constructed,ray)-desired)*Math.PI/180))<1e-8,'Pencil commits the exact intended ray along ruler edge');
+        tool('undo').click();tool('undo').click();tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===before,'Undo restores drawing before the entire traditional construction');
+        tool('position-utensils').click();const rpos=rulerPose();event(rulerById(),'pointerdown',rpos,164);event(work,'pointerup',rpos,164);action('remove').click();
+        const pro=work.querySelector('[data-ag-utensil="'+protractorId+'"]'),pr=pose();event(pro,'pointerdown',pr.xy,165);event(work,'pointermove',vertex,165);event(work,'pointerup',vertex,165);choosePoint();
+
         tool('position-utensils').click();const t=pose();event(utensil('protractor').querySelector('[data-geometry-instrument]'),'pointerdown',t.xy,153);event(work,'pointerup',t.xy,153);action('flip').click();choosePoint();checkMark(expected(pose(),60),'Pencil marks the exact 60 degree graduation after flipping');
         tool('position-utensils').click();const q=pose();event(utensil('protractor').querySelector('[data-geometry-instrument]'),'pointerdown',q.xy,154);event(work,'pointerup',q.xy,154);action('remove').click();
         add('ruler');const rulers=[...work.querySelectorAll('[data-ag-utensil-kind="ruler"]')],ruler=rulers.find(g=>g.dataset.agUtensilSelected==='true'),xy=ruler.getAttribute('transform').split('(')[1].split(')')[0].split(' ').map(Number),a=Number(ruler.dataset.agUtensilAngle)*Math.PI/180;
