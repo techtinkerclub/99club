@@ -1493,6 +1493,14 @@ async function run(){
         doc.querySelector('[data-ag-linked-view="diagram"]').click();
         assert(Array.from(doc.querySelectorAll('[data-gd-pupil-field]')).every(f=>!f.value),'Returning to question preserves unanswered fields');
       }
+      if(!doc.querySelector('[data-qa-answer-layout-done]')){
+        const host=doc.createElement('div');host.dataset.qaAnswerLayoutDone='1';host.style.cssText='width: min(340px, 100%);position:absolute;visibility:hidden;pointer-events:none';host.innerHTML=TT99Goodies.challengeKit.bannerHtml({prompt:'Find the angles',answer:'a) x = 70 °; b) y = 110 °; c) 24 cm',revealed:true},{actions:[{action:'previous',label:'Previous'},{action:'next',label:'Next'},{action:'end',label:'Exit challenge'}]});doc.body.append(host);
+        const answer=host.querySelector('.gd-challenge-answer'),units=[...answer.querySelectorAll('.gd-answer-unit')],win=doc.defaultView;
+        assert(answer.parentElement.classList.contains('gd-challenge-banner')&&!answer.closest('.gd-challenge-actions'),'Revealed answer has its own banner row');
+        assert(units.length===3&&units.map(n=>n.textContent).join('|')==='70 °|110 °|24 cm'&&units.every(n=>win.getComputedStyle(n).whiteSpace==='nowrap'),'Values and degree or length units are unbreakable');
+        assert(answer.scrollWidth<=answer.clientWidth+1,'Complete answer fits within a narrow banner');
+        host.remove();
+      }
       const banner=doc.querySelector('.gd-challenge-banner'),kicker=banner.querySelector('.gd-challenge-kicker').getBoundingClientRect(),actions=banner.querySelector('.gd-challenge-actions').getBoundingClientRect();
       assert(Math.abs((kicker.top+kicker.height/2)-(actions.top+actions.height/2))<5,'Geometry navigation shares header row: '+task.type);
       // A restored green status is not proof that the actual pupil input
@@ -5319,6 +5327,11 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       for(const svg of [P.renderItem(item,false),P.answerGraphic(item)]){
         const guides=[...svg.querySelectorAll('[data-ag-distance-guide]')];
         assert(guides.length>=minimum,'Explicit dimensions for '+type);
+        if(type==='linked-curved-perimeter'){
+          const label=svg.querySelector('[data-ag-dimension]'),endpoints=label.getAttribute('data-ag-dimension-from').split(' ').map(Number),bottom=endpoints[1];
+          assert(+label.getAttribute('y')>bottom+15,'Stadium dimension is outside the lower straight side');
+          const v=svg.viewBox.baseVal;assert(+label.getAttribute('y')<v.y+v.height-12,'Exterior dimension is inside the diagram frame');
+        }
         for(const g of guides){
           const a=g.getAttribute('data-ag-dimension-from').split(' ').map(Number),b=g.getAttribute('data-ag-dimension-to').split(' ').map(Number);
           assert(a.length===2&&b.length===2&&[...a,...b].every(Number.isFinite)&&Math.hypot(a[0]-b[0],a[1]-b[1])>0,'Dimension guide identifies two distinct endpoints');
