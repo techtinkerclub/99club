@@ -1999,6 +1999,26 @@ async function run(){
       const trace=doc.querySelector('[data-ag-aux-guide="compass"]');assert(!trace.hidden,'Positioned compass offers a trace action');trace.click();
       const traced=auxiliary.querySelector('[data-ag-aux-mark="circle"]');assert(traced&&['cx','cy','r'].every((k,i)=>Math.abs(+traced.getAttribute(k)-expectedCircle[i])<1e-6),'Traced circle uses the actual compass centre and aperture');
       doc.querySelector('[data-ag-aux="undo"]').click();assert(!auxiliary.querySelector('[data-ag-aux-mark="circle"]')&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Undo removes traced circle without affecting guided segment');
+      const arcButton=doc.querySelector('[data-ag-aux-guide="arc"]'),arcDirection=doc.querySelector('[data-ag-aux-guide="arc-direction"]');
+      assert(!arcButton.hidden,'Positioned compass offers arc tracing');
+      const [cx,cy,radius]=expectedCircle,arcPoint=(angle,r=radius+100)=>[cx+r*Math.cos(angle*Math.PI/180),cy-r*Math.sin(angle*Math.PI/180)];
+      arcButton.click();assert(!arcDirection.hidden,'Arc direction can be chosen');
+      tapPosition(arcPoint(0));const previewPoint=new iw.DOMPoint(...arcPoint(90)).matrixTransform(inspectSvg.getScreenCTM());
+      inspectSvg.dispatchEvent(new iw.PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:previewPoint.x,clientY:previewPoint.y}));
+      assert(auxiliary.querySelector('path[data-ag-aux-preview]'),'Arc preview uses the locked compass');
+      tapPosition(arcPoint(90));
+      const arcs=()=>[...auxiliary.querySelectorAll('[data-ag-aux-mark="arc"]')],sweep=n=>+n.getAttribute('data-ag-arc-sweep');
+      assert(arcs().length===1&&Math.abs(sweep(arcs()[0])-90)<1e-5,'Anticlockwise arc sweeps 90 degrees');
+      assert(Math.abs(+arcs()[0].getAttribute('data-ag-arc-radius')-radius)<1e-6&&arcs()[0].getAttribute('data-ag-arc-centre')===cx+','+cy,'Arc has exact compass centre and aperture');
+      arcDirection.click();tapPosition(arcPoint(0));tapPosition(arcPoint(90));
+      assert(arcs().length===2&&Math.abs(sweep(arcs()[1])+270)<1e-5,'Clockwise arc can follow the major sweep');
+      doc.querySelector('[data-ag-aux="undo"]').click();assert(arcs().length===1,'Undo removes only the latest arc');
+      instrumentPicker.querySelector('[data-ag-instrument-choice="compass"]').click();
+      dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
+      assert(arcs().length===1&&arcs()[0].getAttribute('data-ag-arc-centre')===cx+','+cy,'Moving the compass leaves the completed arc unchanged');
+      drawMarks.click();doc.querySelector('[data-ag-aux="erase"]').click();tapPosition(arcPoint(45,radius));
+      assert(!arcs().length&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Erase can remove the arc without altering other construction marks');
+
       doc.querySelector('[data-ag-inspect="clear"]').click();
 
 
