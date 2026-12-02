@@ -1902,9 +1902,19 @@ async function run(){
       assert(!svg.querySelector('[data-ag-line-pair-answer],[data-ag-angle-mark]')&&!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Instrument does not disclose the answer');
       const given=[...svg.querySelectorAll('[data-ag-line-pair]')].map(n=>n.outerHTML),draw=doc.querySelector('[data-ag-inspect="auxiliary"]');
       assert(draw,'Line relationship has the same investigation drawing palette');
-      const overlay=svg.querySelector('[data-ag-measure-overlay]'),pose=overlay.innerHTML;
-      draw.click();doc.querySelector('[data-ag-aux="line"]').click();const centre=overlay.querySelector('[data-ag-measure-centre]'),handle=overlay.querySelector('[data-ag-measure-handle]'),a=['cx','cy'].map(k=>+centre.getAttribute(k)),b=['cx','cy'].map(k=>+handle.getAttribute(k)),at=t=>a.map((v,i)=>v+(b[i]-v)*t);tap(at(.15));tap(at(.7));
-      assert(svg.querySelector('[data-ag-aux-mark="line"]')&&overlay.innerHTML===pose,'Draw a line guided by the positioned set square without moving it');
+      const overlay=svg.querySelector('[data-ag-measure-overlay]'),pose=()=>['centre','handle'].map(k=>{const e=overlay.querySelector('[data-ag-measure-'+k+']');return ['cx','cy'].map(n=>+e.getAttribute(n))}),before=pose();
+      const [a,b]=before,at=t=>a.map((v,i)=>v+(b[i]-v)*t);
+      draw.click();doc.querySelector('[data-ag-aux="line"]').click();
+      assert(JSON.stringify(pose())===JSON.stringify(before),'Opening pencil preserves the set square position');
+      // Separate taps by more than twice the maximum vertex snap tolerance.
+      tap(at(.08));const guide=svg.querySelector('[data-ag-aux-edge-guide]');
+      assert(guide,'Start on the actual set square edge locks the pencil guide');
+      const edgeStart=['x1','y1'].map(k=>+guide.getAttribute(k)),edgeEnd=['x2','y2'].map(k=>+guide.getAttribute(k)),v=edgeEnd.map((n,i)=>n-edgeStart[i]);
+      tap(at(.92));const line=svg.querySelector('[data-ag-aux-mark="line"]');
+      assert(line,'Complete the guided line: '+JSON.stringify({before,edgeStart,edgeEnd,status:doc.querySelector('.gd-ag-inspect-message')?.textContent}));
+      const distance=p=>Math.abs((p[0]-edgeStart[0])*v[1]-(p[1]-edgeStart[1])*v[0])/Math.hypot(...v);
+      assert([['x1','y1'],['x2','y2']].every(keys=>distance(keys.map(k=>+line.getAttribute(k)))<1e-5),'Guided line is collinear with the actual set square edge');
+      assert(JSON.stringify(pose())===JSON.stringify(before)&&overlay.querySelector('[data-geometry-instrument="square30"]'),'Drawing keeps the positioned set square unchanged');
       doc.querySelector('[data-ag-inspect="digital-tools"]').click();doc.querySelector('[data-ag-aux="line"]').click();tap(m.points[0]);tap(m.points[2]);assert(svg.querySelectorAll('[data-ag-aux-mark="line"]').length===2&&!overlay.children.length,'Digital mode draws an independent transversal with the instruments parked');
       assert(JSON.stringify([...svg.querySelectorAll('[data-ag-line-pair]')].map(n=>n.outerHTML))===JSON.stringify(given),'Given lines remain unchanged');
       draw.click();doc.querySelector('[data-ag-inspect="clear"]').click();
@@ -1925,8 +1935,12 @@ async function run(){
       assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="protractor"]'),'Pupil can switch from ruler to protractor');
       assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'No automatic measurement result');
       const draw=doc.querySelector('[data-ag-inspect="auxiliary"]');assert(draw,'Combined measurement supports auxiliary construction');
-      draw.click();tap(m.points[0]);tap(m.points[2]);
-      assert(svg.querySelector('[data-ag-aux-mark="segment"]')&&svg.querySelector('[data-geometry-instrument="protractor"]'),'Draw an auxiliary segment while the protractor remains positioned');
+      const centre=svg.querySelector('[data-ag-measure-centre]'),handle=svg.querySelector('[data-ag-measure-handle]'),a=['cx','cy'].map(k=>+centre.getAttribute(k)),b=['cx','cy'].map(k=>+handle.getAttribute(k)),at=t=>a.map((n,i)=>n+(b[i]-n)*t);
+      draw.click();tap(at(-.65));assert(svg.querySelector('[data-ag-aux-edge-guide]'),'Protractor baseline locks the pencil guide');tap(at(.65));
+      const guided=svg.querySelector('[data-ag-aux-mark="segment"]');
+      assert(guided&&svg.querySelector('[data-geometry-instrument="protractor"]'),'Draw a guided auxiliary segment while the protractor remains positioned');
+      const distance=p=>Math.abs((p[0]-a[0])*(b[1]-a[1])-(p[1]-a[1])*(b[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1]);
+      assert([['x1','y1'],['x2','y2']].every(keys=>distance(keys.map(k=>+guided.getAttribute(k)))<1e-5),'Measurement segment lies along the protractor baseline');
       draw.click();picker.querySelector('[data-ag-instrument-choice="ruler"]').click();
       const rulerTicks=svg.querySelector('[data-geometry-instrument="ruler"]').querySelectorAll('[data-me-division]');
       assert(rulerTicks.length===101&&Math.abs(+rulerTicks[1].getAttribute('x1')-4)<1e-8,'Switching between modes preserves calibrated ruler scale');
@@ -2027,7 +2041,7 @@ async function run(){
       const origin=handlePosition(inspectSvg,'centre'),tip=handlePosition(inspectSvg,'handle'),length=Math.hypot(tip[0]-origin[0],tip[1]-origin[1]),u=tip.map((v,i)=>(v-origin[i])/length),normal=[-u[1],u[0]],at=(x,y=0)=>origin.map((v,i)=>v+x*u[i]+y*normal[i]);
       drawMarks.click();const guide=doc.querySelector('[data-ag-aux-guide="edge"]');assert(guide.hidden&&guide.getAttribute('aria-pressed')==='true','Physical pencil always requires a guide');
       tapPosition(at(30,60));assert(!auxiliary.querySelector('[data-ag-aux-edge-guide]')&&!auxiliary.querySelector('[data-ag-aux-preview]'),'Off-edge start is rejected');tapPosition(at(30));assert(auxiliary.querySelector('[data-ag-aux-edge-guide]'),'First tap locks a real ruler edge');
-      tapPosition(at(100,25));const guided=auxiliary.querySelector('[data-ag-aux-mark="segment"]');
+      tapPosition(at(180,25));const guided=auxiliary.querySelector('[data-ag-aux-mark="segment"]');
       const distanceToEdge=p=>Math.abs((p[0]-origin[0])*normal[0]+(p[1]-origin[1])*normal[1]);
       assert(guided&&distanceToEdge([+guided.getAttribute('x1'),+guided.getAttribute('y1')])<1e-5&&distanceToEdge([+guided.getAttribute('x2'),+guided.getAttribute('y2')])<1e-5,'Guided endpoints lie exactly on the drawn ruler edge despite an off-edge pointer');
       assert(!auxiliary.querySelector('[data-ag-aux-edge-guide]'),'Completed mark releases the temporary edge lock');
@@ -2101,7 +2115,7 @@ async function run(){
         alignBase.click();checkContact();
         const otherSquare=instrumentPicker.querySelector('[data-ag-instrument-choice="square30"]');otherSquare.click();alignBase.click();checkContact();
         doc.querySelector('[data-ag-measure="remove-instrument"]').click();assert(overlay.querySelector('[data-geometry-instrument="square45"]')&&overlay.querySelector('[data-geometry-instrument="ruler"]')&&!overlay.querySelector('[data-geometry-instrument="square30"]'),'30–60 square can also dock and be independently removed');
-        drawMarks.click();assert(overlay.querySelectorAll('[data-ag-instrument-pose]').length===2,'Drawing preserves both instruments');inspectTap(0);inspectTap(2);assert(auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Drawing remains available with two instruments');
+        drawMarks.click();assert(overlay.querySelectorAll('[data-ag-instrument-pose]').length===2,'Drawing preserves both instruments');tapPosition(retainedOrigin.map((v,i)=>v+.1*magnitude*u[i]));assert(auxiliary.querySelector('[data-ag-aux-edge-guide]'),'Pencil locks to a retained instrument edge');tapPosition(retainedOrigin.map((v,i)=>v+.9*magnitude*u[i]));assert(auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Guided drawing remains available with two instruments');
         rulerButton.click();assert(Math.hypot(...handlePosition(inspectSvg,'centre').map((v,i)=>v-retainedOrigin[i]))<.001,'Selecting retained ruler restores its independent pose');
         doc.querySelector('[data-ag-measure="remove-instrument"]').click();assert(!overlay.querySelector('[data-geometry-instrument="ruler"]')&&overlay.querySelector('[data-geometry-instrument="square45"]')&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Remove only selected instrument, keeping square and drawing');
         doc.querySelector('[data-ag-inspect="clear"]').click();assert(!overlay.children.length&&!auxiliary.children.length,'Clear removes retained tools and marks');keep.click();
