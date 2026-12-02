@@ -4493,6 +4493,12 @@ const GE_TEMPLATES=[
     {id:'property-parallel-two',category:'properties',title:'Two pairs of parallel sides',desc:'Select quadrilaterals with exactly two pairs of parallel sides.'},
     {id:'property-right-angle',category:'properties',title:'Shapes with right angles',desc:'Select shapes with at least one right angle.'},
     {id:'property-equal-sides',category:'properties',title:'Shapes with equal sides',desc:'Select shapes whose sides are all the same length.'},
+    {id:'property-diagonal-equal',category:'properties',title:'Equal diagonals',desc:'Select quadrilaterals with diagonals of equal length.'},
+    {id:'property-diagonal-perpendicular',category:'properties',title:'Perpendicular diagonals',desc:'Select quadrilaterals whose diagonals meet at right angles.'},
+    {id:'property-diagonal-bisect',category:'properties',title:'Diagonals bisect each other',desc:'Select quadrilaterals whose diagonals cut each other exactly in half.'},
+    {id:'property-triangle-acute',category:'properties',title:'Acute-angled triangles',desc:'Select triangles with three acute angles.'},
+    {id:'property-triangle-right',category:'properties',title:'Right-angled triangles',desc:'Select triangles with one right angle.'},
+    {id:'property-triangle-obtuse',category:'properties',title:'Obtuse-angled triangles',desc:'Select triangles with one obtuse angle.'},
     {id:'translate-draw',category:'transform',title:'Translate a shape',desc:'Move the whole shape the stated number of squares in each direction.'},
     {id:'translate-describe',category:'transform',title:'Describe a translation',desc:'Read the horizontal and vertical movement between two congruent shapes.'},
     {id:'rotate-quarter',category:'transform',title:'Rotate through a quarter turn',desc:'Draw a 90-degree clockwise or anticlockwise rotation about the marked centre.'},
@@ -4552,8 +4558,16 @@ const GE_PROPERTY_PROMPTS={
  'property-parallel-one':'Select all quadrilaterals with exactly one pair of parallel sides.',
  'property-parallel-two':'Select all quadrilaterals with exactly two pairs of parallel sides.',
  'property-right-angle':'Select all shapes with at least one right angle.',
- 'property-equal-sides':'Select all shapes whose sides are all the same length.'
+ 'property-equal-sides':'Select all shapes whose sides are all the same length.',
+ 'property-diagonal-equal':'Select all quadrilaterals whose diagonals are equal in length.',
+ 'property-diagonal-perpendicular':'Select all quadrilaterals whose diagonals meet at a right angle.',
+ 'property-diagonal-bisect':'Select all quadrilaterals whose diagonals bisect each other (cut each other in half).',
+ 'property-triangle-acute':'Select all triangles with three acute angles.',
+ 'property-triangle-right':'Select all triangles with a right angle.',
+ 'property-triangle-obtuse':'Select all triangles with an obtuse angle.'
 };
+const geDiagonalProperty=type=>typeof type==='string'&&type.startsWith('property-diagonal-');
+const geTriangleProperty=type=>typeof type==='string'&&type.startsWith('property-triangle-');
 const geSelectProperty=type=>Object.prototype.hasOwnProperty.call(GE_PROPERTY_PROMPTS,type);
 const geSelectDiagrams=type=>geSelectProperty(type)||['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select'].includes(type);
 const geSymmetryBuild=type=>geAxisBuild(type)||geReflectionBuild(type)||geShadeBuild(type)||geSelectDiagrams(type);
@@ -4628,23 +4642,44 @@ const geSelectionIndex=p=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&
 function geShapeProperties(points){
  const edges=points.map((p,i)=>({x:points[(i+1)%points.length].x-p.x,y:points[(i+1)%points.length].y-p.y}));
  const lengths=edges.map(e=>e.x*e.x+e.y*e.y);
- let parallel=0,right=0;
+ let parallel=0,right=0,acute=0,obtuse=0;
  for(let i=0;i<edges.length;i++){
    const a=edges[i],b=edges[(i+1)%edges.length];
-   if(a.x*b.x+a.y*b.y===0)right++;
+   const dot=a.x*b.x+a.y*b.y;
+   if(dot===0)right++;
+   else if(dot<0)acute++;
+   else obtuse++;
    for(let j=i+1;j<edges.length;j++){
      const c=edges[j];if(a.x*c.y-a.y*c.x===0)parallel++;
    }
  }
- return {sides:points.length,parallel,right,equal:lengths.every(v=>v===lengths[0])};
+ const sides=points.length;
+ let diagonalEqual=false,diagonalPerpendicular=false,diagonalBisect=false;
+ if(sides===4){
+   const [a,b,c,d]=points,u={x:c.x-a.x,y:c.y-a.y},v={x:d.x-b.x,y:d.y-b.y};
+   diagonalEqual=u.x*u.x+u.y*u.y===v.x*v.x+v.y*v.y;
+   diagonalPerpendicular=u.x*v.x+u.y*v.y===0;
+   diagonalBisect=a.x+c.x===b.x+d.x&&a.y+c.y===b.y+d.y;
+ }
+ return {sides,parallel,right,acute,obtuse,diagonalEqual,diagonalPerpendicular,diagonalBisect,equal:lengths.every(v=>v===lengths[0])};
 }
 function gePropertyMatches(type,p){
  if(type==='property-parallel-one')return p.sides===4&&p.parallel===1;
  if(type==='property-parallel-two')return p.sides===4&&p.parallel===2;
+ if(type==='property-diagonal-equal')return p.diagonalEqual;
+ if(type==='property-diagonal-perpendicular')return p.diagonalPerpendicular;
+ if(type==='property-diagonal-bisect')return p.diagonalBisect;
+ if(type==='property-triangle-acute')return p.sides===3&&p.acute===3;
+ if(type==='property-triangle-right')return p.sides===3&&p.right===1;
+ if(type==='property-triangle-obtuse')return p.sides===3&&p.obtuse===1;
  if(type==='property-right-angle')return p.right>0;
  return p.equal;
 }
 function gePropertyCaption(type,p){
+ if(type==='property-diagonal-equal')return p.diagonalEqual?'Equal diagonals':'Unequal diagonals';
+ if(type==='property-diagonal-perpendicular')return p.diagonalPerpendicular?'Meet at 90°':'Do not meet at 90°';
+ if(type==='property-diagonal-bisect')return p.diagonalBisect?'Bisect each other':'Do not bisect each other';
+ if(geTriangleProperty(type))return p.right?'Right-angled':p.obtuse?'Obtuse-angled':'Acute-angled';
  if(type==='property-right-angle')return p.right+' right angle'+(p.right===1?'':'s');
  if(type==='property-equal-sides')return p.equal?'All sides equal':'Not all sides equal';
  return p.sides!==4?'Not a quadrilateral':p.parallel+' parallel pair'+(p.parallel===1?'':'s');
@@ -5049,8 +5084,12 @@ function geGenerate(type,settings={},rng=Math.random){
       [[0,0],[4,0],[3,3],[0,2]], // irregular quadrilateral
       [[0,0],[2,1],[4,0],[2,3]] // concave kite
     );
+    if(geTriangleProperty(type))shapes.push(
+      [[0,0],[3,0],[1,3]],[[0,0],[4,0],[3,4]],[[0,0],[2,0],[0,4]],
+      [[0,0],[4,0],[1,1]],[[0,0],[3,0],[4,2]],[[0,0],[4,0],[3,1]]
+    );
     const shuffle=arr=>{const out=arr.slice();for(let i=out.length-1;i>0;i--){const j=r(0,i);[out[i],out[j]]=[out[j],out[i]]}return out};
-   const pool=shapes.map((coords,id)=>{
+   const pool=shapes.filter(coords=>geTriangleProperty(type)?coords.length===3:geDiagonalProperty(type)?coords.length===4&&coords.every((p,i)=>{const q=coords[(i+1)%4],r=coords[(i+2)%4];return (q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0])>0}):true).map((coords,id)=>{
      const turn=r(0,3),flip=rng()<.5;
      const transform=([x,y])=>{if(flip)x=4-x;for(let i=0;i<turn;i++)[x,y]=[4-y,x];return {x,y}};
      return {id,points:coords.map(transform),lines:[[[2,0],[2,4]],[[0,2],[4,2]],[[0,0],[4,4]],[[0,4],[4,0]],[[1,0],[1,4]],[[0,1],[4,1]]].map(line=>line.map(transform))};
@@ -5443,6 +5482,11 @@ function geSelectionGraphic(c,pts,{interactive=false,teacher=false}={}){
    g.appendChild(el('rect',{x,y,width:176,height:184,rx:6,fill:'#fff',stroke:checked?'#287b72':'#b9c5c8','stroke-width':checked?3:1.2}));
    const xy=p=>({x:x+32+p.x*28,y:y+18+(4-p.y)*28}),coords=o.points.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' ');
    g.appendChild(el('polygon',{points:coords,fill:'#c7c7c7',stroke:'#303030','stroke-width':2.2,'stroke-linejoin':'round'}));
+   if(geDiagonalProperty(c.type)&&o.points.length===4){
+     for(const [a,b] of [[o.points[0],o.points[2]],[o.points[1],o.points[3]]]){
+       const p=xy(a),q=xy(b);g.appendChild(el('line',{x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:'#495c70','stroke-width':2,'stroke-dasharray':'5 3','data-ge-option-diagonal':'1'}));
+     }
+   }
    if(o.axis)g.appendChild(el('polyline',{points:o.axis.map(p=>{const v=xy(p);return v.x+','+v.y}).join(' '),fill:'none',stroke:'#495c70','stroke-width':2.4,'stroke-dasharray':'7 4','data-ge-option-axis':'1'}));
    g.appendChild(el('rect',{x:x+57,y:y+147,width:22,height:22,rx:2,fill:checked?'#287b72':'#fff',stroke:'#495c70','stroke-width':1.5}));
    if(checked)g.appendChild(el('path',{d:'M'+(x+61)+' '+(y+158)+' l5 5 9 -11',stroke:'#fff','stroke-width':2.8,fill:'none','stroke-linecap':'round','stroke-linejoin':'round','data-ge-option-mark':'1'}));
