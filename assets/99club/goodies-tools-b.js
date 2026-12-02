@@ -5089,7 +5089,7 @@ function geGenerate(type,settings={},rng=Math.random){
       [[0,0],[4,0],[1,1]],[[0,0],[3,0],[4,2]],[[0,0],[4,0],[3,1]]
     );
     const shuffle=arr=>{const out=arr.slice();for(let i=out.length-1;i>0;i--){const j=r(0,i);[out[i],out[j]]=[out[j],out[i]]}return out};
-   const pool=shapes.filter(coords=>geTriangleProperty(type)?coords.length===3:geDiagonalProperty(type)?coords.length===4&&coords.every((p,i)=>{const q=coords[(i+1)%4],r=coords[(i+2)%4];return (q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0])>0}):true).map((coords,id)=>{
+   const pool=shapes.filter(coords=>geTriangleProperty(type)?coords.length===3:geDiagonalProperty(type)?coords.length===4&&[1,-1].some(sign=>coords.every((p,i)=>{const q=coords[(i+1)%4],r=coords[(i+2)%4];return sign*((q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]))>0})):true).map((coords,id)=>{
      const turn=r(0,3),flip=rng()<.5;
      const transform=([x,y])=>{if(flip)x=4-x;for(let i=0;i<turn;i++)[x,y]=[4-y,x];return {x,y}};
      return {id,points:coords.map(transform),lines:[[[2,0],[2,4]],[[0,2],[4,2]],[[0,0],[4,4]],[[0,4],[4,0]],[[1,0],[1,4]],[[0,1],[4,1]]].map(line=>line.map(transform))};
