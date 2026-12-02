@@ -4684,9 +4684,33 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       const proofDimensions=Array.from(proofPanel.querySelectorAll('[data-ag-teaching-dimension]')),proofHeight=proofDimensions.find(l=>l.textContent==='h'),proofBase=proofDimensions.find(l=>l.textContent==='b');assert(proofHeight&&proofBase,'Area proof identifies base and height on diagram');assert(Math.abs(Number(proofHeight.getAttribute('transform').slice(7).split(' ')[0]))===90&&Number(proofBase.getAttribute('transform').slice(7).split(' ')[0])===0,'Area proof height is vertical and base horizontal');
       assert(proofPanel.querySelector('.gd-ag-teaching-formula').textContent.includes('b')&&proofPanel.querySelector('.gd-ag-teaching-formula').textContent.includes('h'),'Formula uses the diagram variables');
 
-      const verifyProofClearance=svg=>{const edges=[...svg.querySelectorAll('[data-ag-proof-piece]')].flatMap(node=>{const p=node.getAttribute('points').split(' ').map(v=>v.split(',').map(Number));return p.map((a,i)=>[a,p[(i+1)%p.length]])});const occupied=[];for(const label of svg.querySelectorAll('[data-ag-teaching-dimension]')){const rotation=Number(label.getAttribute('transform').slice(7).split(' ')[0]),box=M.labelBox([Number(label.getAttribute('x')),Number(label.getAttribute('y'))],rotation,label.textContent,Number(label.getAttribute('font-size')));assert(!edges.some(([a,b])=>M.labelIntersectsLine(box,a,b)),'Area proof dimension avoids actual piece boundaries');assert(!occupied.some(b=>M.boxesOverlap(box,b)),'Area proof dimensions do not overlap');occupied.push(box)}};
+      const verifyProofClearance=svg=>{
+        const points=node=>node.getAttribute('points').split(' ').map(v=>v.split(',').map(Number)),ends=node=>[1,2].map(i=>[Number(node.getAttribute('x'+i)),Number(node.getAttribute('y'+i))]);
+        const stage=Number(svg.dataset.agAreaProofGraphic),pieces=[...svg.querySelectorAll('[data-ag-proof-piece]')].map(points),outlineNode=svg.querySelector('[data-ag-proof-outline]'),outline=outlineNode?points(outlineNode):pieces[0],edges=pieces.flatMap(p=>p.map((a,i)=>[a,p[(i+1)%p.length]]));
+        const rails=[...svg.querySelectorAll('[data-ag-proof-dimension-line="rail"]')],guides=[...svg.querySelectorAll('[data-ag-proof-dimension-line]')],labels=[...svg.querySelectorAll('[data-ag-teaching-dimension]')],occupied=[];
+        if(stage===1){assert(!rails.length&&!labels.length,'Moving pieces are not covered by stationary dimensions');return}
+        const top=Math.min(...outline.map(p=>p[1])),bottom=Math.max(...outline.map(p=>p[1])),left=Math.min(...outline.map(p=>p[0])),atY=y=>outline.filter(p=>Math.abs(p[1]-y)<1e-6).map(p=>p[0]),close=(a,b)=>Math.abs(a-b)<1e-6;
+        assert(rails.length>=2&&labels.length===rails.length,'All proof rails have readable labels');
+        for(const rail of rails){
+          const name=rail.dataset.agProofDimensionName,[a,b]=ends(rail),label=labels.find(n=>n.dataset.agProofDimensionLabel===name);
+          assert(label?.dataset.agDimensionPosition==='outside','Proof label is exterior: '+name);checkTeachingEdge(label,a,b);
+          const extensions=guides.filter(n=>n.dataset.agProofDimensionLine==='extension'&&n.dataset.agProofDimensionName===name);
+          assert(extensions.length===2,'Each dimension has two witness lines: '+name);
+          for(const line of extensions){const [p,q]=ends(line);assert(outline.some(v=>close(v[0],p[0])&&close(v[1],p[1])),'Witness begins at actual shape vertex');assert([a,b].some(v=>close(v[0],q[0])&&close(v[1],q[1])),'Witness ends on dimension rail')}
+          if(name==='h')assert(close(a[0],b[0])&&a[0]<left&&close(a[1],bottom)&&close(b[1],top),'Height rail stays outside and spans the perpendicular separation');
+          else{const y=name==='a'?top:bottom,xx=atY(y);assert(close(a[1],b[1])&&(name==='a'?a[1]<top:a[1]>bottom)&&close(a[0],Math.min(...xx))&&close(b[0],Math.max(...xx)),'Base rail spans the real supporting edge: '+name)}
+        }
+        for(const label of labels){const rotation=Number(label.getAttribute('transform').slice(7).split(' ')[0]),box=M.labelBox([Number(label.getAttribute('x')),Number(label.getAttribute('y'))],rotation,label.textContent,Number(label.getAttribute('font-size')));assert(![...edges,...guides.map(ends)].some(([a,b])=>M.labelIntersectsLine(box,a,b)),'Area proof dimension avoids boundaries and dimension lines');assert(!occupied.some(b=>M.boxesOverlap(box,b)),'Area proof dimensions do not overlap');occupied.push(box)}
+      };
       verifyProofClearance(proofPanel.querySelector('[data-ag-area-proof-graphic]'));
       const proofPack=P.createDocument();proofPack.addCurrent(id,cap());const printedProofs=P.renderItem(proofPack.list()[0],false).querySelectorAll('[data-ag-area-proof-graphic]');assert(printedProofs.length===3,'All proof stages included in print');for(const svg of printedProofs)verifyProofClearance(svg);
+      for(const shape of ['equilateral','isosceles','scalene','right-triangle','rhombus','trapezium']){
+        assert(win.TT99Goodies.modeControl.set('polygon:'+shape),'Area proof family accessible: '+shape);await tick();doc.querySelector('[data-ag-teaching-tab="proof"]').click();await tick();
+        const panel=doc.querySelector('[data-ag-area-proof]');verifyProofClearance(panel.querySelector('[data-ag-area-proof-graphic]'));
+        panel.querySelector('[data-ag-proof-final]').click();verifyProofClearance(panel.querySelector('[data-ag-area-proof-graphic]'));
+        const pack=P.createDocument();pack.addCurrent(id,cap());const printed=P.renderItem(pack.list()[0],false).querySelectorAll('[data-ag-area-proof-graphic]');assert(printed.length===3,'Every area proof stage published: '+shape);for(const svg of printed)verifyProofClearance(svg);
+        if(shape==='trapezium'){assert(printed[0].querySelector('[data-ag-proof-dimension-label="a"]')&&printed[0].querySelector('[data-ag-proof-dimension-label="b"]')&&printed[2].querySelector('[data-ag-proof-dimension-label="a + b"]'),'Trapezium proof distinguishes both original bases and their combined length')}
+      }
       for(const [shape,order] of [['square',4],['rectangle',2],['equilateral',3],['scalene',1],['rhombus',2],['kite',1]]){
         const m=ref(shape),step=360/order;
         for(let i=0;i<=order;i++)assert(M.rotationInvestigation(m,i*step).matches,'Exact matching turn for '+shape);

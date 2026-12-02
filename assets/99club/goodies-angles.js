@@ -4198,7 +4198,7 @@ function mountPythagorasProof(container,proof,demo){
 }
 function areaProofGraphic(proof,index,progress=1){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),step=proof.steps[index],W=480,H=230;
- const all=proof.steps.flatMap(s=>s.pieces.flat()),xs=all.map(q=>q[0]),ys=all.map(q=>q[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),scale=Math.min(410/(maxX-minX),150/(maxY-minY)),map=q=>[240+(q[0]-(minX+maxX)/2)*scale,101-(q[1]-(minY+maxY)/2)*scale];
+ const all=proof.steps.flatMap(s=>s.pieces.flat()),xs=all.map(q=>q[0]),ys=all.map(q=>q[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),scale=Math.min(360/(maxX-minX),120/(maxY-minY)),map=q=>[240+(q[0]-(minX+maxX)/2)*scale,101-(q[1]-(minY+maxY)/2)*scale];
  const add=(tag,attrs,value)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(value!=null)el.textContent=value;svg.append(el);return el};
  const poly=(pts,attrs)=>add('polygon',{points:pts.map(q=>map(q).join(',')).join(' '),...attrs});
  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.dataset.agAreaProofGraphic=String(index);svg.setAttribute('role','img');svg.setAttribute('aria-label',step.note);
@@ -4206,8 +4206,27 @@ function areaProofGraphic(proof,index,progress=1){
  step.pieces.forEach((piece,i)=>{const before=index===2?proof.steps[1].pieces[i]:null,drawn=before&&progress<1?piece.map((q,j)=>labAt(before[j],labSub(q,before[j]),progress)):piece;poly(drawn,{fill:i?'#f3d9a8':'#d9eee6',stroke:i?'#a56a2e':'#277b70','stroke-width':2,'data-ag-proof-piece':i})});
  if(index===1&&proof.kind==='parallelogram'){const a=map(step.pieces[1][1]),b=map(step.pieces[1][2]);add('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#a56a2e','stroke-width':2.5,'stroke-dasharray':'5 3','data-ag-proof-cut':'1'})}
  const edges=step.pieces.flatMap(piece=>piece.map((p,i)=>[map(p),map(piece[(i+1)%piece.length])]));
- if(step.outline&&progress===1){poly(step.outline,{fill:'none',stroke:'#27494c','stroke-width':2,'stroke-dasharray':'5 3','data-ag-proof-outline':'1'});const bottom=step.outline.filter(q=>Math.abs(q[1])<1e-6).sort((a,b)=>a[0]-b[0]);if(bottom.length>=2){const a=map(bottom[0]),b=map(bottom.at(-1)),h=map([bottom[0][0],proof.height]);const dims=teachingDimensions(add,{bounds:[3,3,W-3,205],size:12,lines:edges});add('line',{x1:a[0],y1:a[1]+8,x2:b[0],y2:b[1]+8,stroke:'#277b70','stroke-width':2});dims([a[0],a[1]+8],[b[0],b[1]+8],proof.kind==='trapezium'?'a + b':'b',{outside:[a[0],a[1]+30],offset:13});add('line',{x1:a[0]-8,y1:a[1],x2:h[0]-8,y2:h[1],stroke:'#a56a2e','stroke-width':2,'stroke-dasharray':'4 3'});dims([a[0]-8,a[1]],[h[0]-8,h[1]],'h',{outside:[a[0]-30,a[1]],offset:13})}}
- const a=map([0,0]),b=map([proof.base,0]);if(index===0){const dims=teachingDimensions(add,{bounds:[3,3,W-3,205],size:12,lines:edges});add('line',{x1:a[0],y1:a[1]+9,x2:b[0],y2:b[1]+9,stroke:'#277b70','stroke-width':2});dims([a[0],a[1]+9],[b[0],b[1]+9],'b',{outside:[a[0],a[1]+30],offset:13});const h=map([0,proof.height]);add('line',{x1:a[0]-10,y1:a[1],x2:h[0]-10,y2:h[1],stroke:'#a56a2e','stroke-dasharray':'4 3','stroke-width':2});dims([a[0]-10,a[1]],[h[0]-10,h[1]],'h',{outside:[a[0]-32,a[1]],offset:13});if(proof.kind==='trapezium'){const p=step.pieces[0],A=map(p[2]),B=map(p[3]);dims(A,B,'a',{outside:[A[0],A[1]-24],offset:13})}}
+ if(step.outline&&progress===1)poly(step.outline,{fill:'none',stroke:'#27494c','stroke-width':2,'stroke-dasharray':'5 3','data-ag-proof-outline':'1'});
+ // Use real horizontal supporting edges and the perpendicular separation
+ // between them. Offset the height rail beyond the entire visible shape,
+ // not just beyond the lower-left vertex (which can be to the right of the top).
+ if(index===0||step.outline&&progress===1){
+   const outline=(index===0?step.pieces[0]:step.outline).map(map),topY=Math.min(...outline.map(p=>p[1])),bottomY=Math.max(...outline.map(p=>p[1])),leftX=Math.min(...outline.map(p=>p[0]));
+   const atY=y=>outline.filter(p=>Math.abs(p[1]-y)<1e-6).sort((a,b)=>a[0]-b[0]),bottom=atY(bottomY),top=atY(topY),rails=[];
+   const addLine=(a,b,role,name,colour)=>{if(labDist(a,b)<1e-7)return;rails.push([a,b]);add('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:colour,'stroke-width':role==='rail'?1.8:1,'stroke-dasharray':role==='extension'?'3 3':'none','data-ag-proof-dimension-line':role,'data-ag-proof-dimension-name':name})};
+   const guides=[],horizontal=(points,name,side)=>{
+     if(points.length<2)return;
+     const a=points[0],b=points.at(-1),A=[a[0],a[1]+side*10],B=[b[0],b[1]+side*10];
+     addLine(a,A,'extension',name,'#277b70');addLine(b,B,'extension',name,'#277b70');addLine(A,B,'rail',name,'#277b70');
+     guides.push({a:A,b:B,name,outside:[(A[0]+B[0])/2,A[1]+side*20]});
+   };
+   horizontal(bottom,index===2&&proof.kind==='trapezium'?'a + b':'b',1);
+   if(index===0&&proof.kind==='trapezium')horizontal(top,'a',-1);
+   const a=bottom[0],b=top[0],A=[leftX-12,bottomY],B=[leftX-12,topY];
+   addLine(a,A,'extension','h','#a56a2e');addLine(b,B,'extension','h','#a56a2e');addLine(A,B,'rail','h','#a56a2e');guides.push({a:A,b:B,name:'h',outside:[A[0]-20,(A[1]+B[1])/2]});
+   const dims=teachingDimensions(add,{bounds:[3,3,W-3,205],size:12,lines:[...edges,...rails],exteriorPolygons:[outline]});
+   for(const {a,b,name,outside} of guides)dims(a,b,name,{outside,offset:13,attrs:{'data-ag-proof-dimension-label':name}});
+ }
  add('text',{x:240,y:217,'text-anchor':'middle','font-family':'Arial,sans-serif','font-size':16,'font-weight':700,fill:'#27494c'},index===2&&progress===1?(proof.copies===2?'Half the combined area: ':'Same area: ')+Number((proof.originalArea/(LAB_UNIT*LAB_UNIT)).toFixed(2))+' cm²':index===2?'Move the orange piece':index===1?(proof.copies===2?'Two identical shapes':'Cut along the height'):'Start with the original shape');
  return svg;
 }
