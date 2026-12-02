@@ -5371,7 +5371,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    const palette=document.createElement('div');palette.dataset.agInstrument='1';palette.setAttribute('role','group');palette.setAttribute('aria-label','Physical instruments');palette.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%';
    bar.append(palette);
    for(const [value,label] of [['protractor','Protractor'],['ruler','Ruler'],['square45','45° set square'],['square30','30°–60° set square'],['compass','Compass']]){
-    const b=instrumentButton(palette,value,label,'Use '+label,()=>{onChoose?.();if(value!==kind||!active){const previous=pose(),saved=parked.get(value);if(keep&&active&&centre&&value!==kind)parked.set(kind,previous);if(saved){parked.delete(value);loadPose(saved)}else if(keep&&active&&centre&&value!==kind){const p=initialCentre();loadPose({kind:value,centre:[p[0]+25*parked.size,p[1]-25*parked.size],start:0,aligned:false,full:false,direction:1,corner:0,opening:100})}else{kind=value;slide=false;docked=false}}active=true;drag=null;preview=null;if(!centre)centre=initialCentre();paint()},'agMeasure');b.classList.add('gd-ag-inspect-btn');b.dataset.agInstrumentChoice=value;b.setAttribute('aria-label',label);b.style.minHeight='44px';instrumentChoices.push([value,b]);
+    const b=instrumentButton(palette,value,label,'Use '+label,()=>{onChoose?.();if(value!==kind||!active){pickup=false;pickAnchor=null;const previous=pose(),saved=parked.get(value);if(keep&&active&&centre&&value!==kind)parked.set(kind,previous);if(saved){parked.delete(value);loadPose(saved)}else if(keep&&active&&centre&&value!==kind){const p=initialCentre();loadPose({kind:value,centre:[p[0]+25*parked.size,p[1]-25*parked.size],start:0,aligned:false,full:false,direction:1,corner:0,opening:100})}else{kind=value;slide=false;docked=false}}active=true;drag=null;preview=null;if(!centre)centre=initialCentre();paint()},'agMeasure');b.classList.add('gd-ag-inspect-btn');b.dataset.agInstrumentChoice=value;b.setAttribute('aria-label',label);b.style.minHeight='44px';instrumentChoices.push([value,b]);
    }
   }
   const keepButton=inspectionPoints&&onChoose?button('duplicate','Keep instruments',()=>{keep=!keep;if(!keep){parked.clear();slide=false;docked=false}paint();onPoseChange?.()}):null;
@@ -5391,8 +5391,8 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const flip=button('flip','Flip',()=>{unlockDock();direction*=-1;paint();onPoseChange?.()});
   const left=button('left','−1°',()=>{unlockDock();start=mod(start-1);aligned=true;paint();onPoseChange?.()});
   const right=button('right','+1°',()=>{unlockDock();start=mod(start+1);aligned=true;paint();onPoseChange?.()});
-  const reset=button('reset','Reset',()=>{unlockDock();centre=null;aligned=false;start=0;direction=1;preview=null;paint();onPoseChange?.()});
-  const remove=inspectionPoints&&onChoose?button('clear','Remove instrument',()=>{const next=[...parked.values()].at(-1);if(next){parked.delete(next.kind);loadPose(next)}else{active=false;centre=null;aligned=false;drag=null;preview=null;slide=false;docked=false}paint();onPoseChange?.()}):null;
+  const reset=button('reset','Reset',()=>{pickup=false;pickAnchor=null;unlockDock();centre=null;aligned=false;start=0;direction=1;preview=null;paint();onPoseChange?.()});
+  const remove=inspectionPoints&&onChoose?button('clear','Remove instrument',()=>{pickup=false;pickAnchor=null;const next=[...parked.values()].at(-1);if(next){parked.delete(next.kind);loadPose(next)}else{active=false;centre=null;aligned=false;drag=null;preview=null;slide=false;docked=false}paint();onPoseChange?.()}):null;
   if(remove)remove.dataset.agMeasure='remove-instrument';
   bar.append(message);box.insertBefore(bar,svg);
   function el(tag,attrs){const n=document.createElementNS(N,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));layer.append(n);return n}
@@ -5408,7 +5408,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    for(const b of [flip,left,right])b.disabled=!centre;
    format.querySelector('span').textContent=full?'180° protractor':'360° protractor';flip.hidden=!active||kind==='compass'||(kind==='protractor'&&full);
    if(remove)remove.hidden=!active;
-   if(!active||kind!=='compass'||isDrawing()){pickup=false;pickAnchor=null}
+   if(!active||kind!=='compass'||!centre||isDrawing()){pickup=false;pickAnchor=null}
    if(radiusPickup){radiusPickup.hidden=!active||kind!=='compass'||!centre||isDrawing()||pickup;radiusTransfer.hidden=!pickup||!pickAnchor;radiusCancel.hidden=!pickup}
    if(keepButton){keepButton.setAttribute('aria-pressed',String(keep));keepButton.classList.toggle('gd-btn--primary',keep)}
    if(slideButton){slideButton.hidden=!active||!kind.startsWith('square')||!parked.has('ruler');slideButton.setAttribute('aria-pressed',String(slide));slideButton.classList.toggle('gd-btn--primary',slide)}
