@@ -558,6 +558,14 @@ function coordinateTool(){
   const CHALLENGE_TEMPLATES=CO_TEMPLATES;
   let controlTab='explore',challengeTab='standard',challengeCategory='read',challengeType='read-coordinate',challenge=null,beforeChallenge=null;
   let exportMode='diagram',responseLines=1,exportStatus='',generationSettings={scope:'mixed'};
+  const historyLimit=40;let challengeHistory=[],challengeIndex=-1;
+  const historyCopy=value=>JSON.parse(JSON.stringify(value));
+  const currentEntry=()=>challenge?.mode==='standard'?historyCopy({challenge,diagram:teachingSnapshot(),pupil:CK?.capturePupil?.(challenge),undo:undoStack,redo:redoStack,responseLines}):null;
+  function rememberChallenge(){const entry=currentEntry();if(entry&&challengeIndex>=0)challengeHistory[challengeIndex]=entry}
+  function historySnapshot(){const entries=challengeHistory.slice(),entry=currentEntry();if(entry&&challengeIndex>=0)entries[challengeIndex]=entry;return {entries:historyCopy(entries),index:challengeIndex}}
+  function restoreHistory(saved){const valid=(Array.isArray(saved?.entries)?saved.entries:[]).map((entry,index)=>({entry,index})).filter(({entry:e})=>e?.challenge?.mode==='standard'&&CHALLENGE_TEMPLATES.some(t=>t.id===e.challenge.type)&&e.diagram).slice(-historyLimit);challengeHistory=valid.map(({entry})=>historyCopy(entry));challengeIndex=valid.findIndex(({index})=>index===saved?.index);if(challenge?.mode==='standard'&&challengeIndex>=0){const entry=challengeHistory[challengeIndex];undoStack.push(...(entry.undo||[]).slice(-40));redoStack.push(...(entry.redo||[]).slice(-40))}if(challenge?.mode==='standard'&&challengeIndex<0){challengeHistory.push(currentEntry());if(challengeHistory.length>historyLimit)challengeHistory.shift();challengeIndex=challengeHistory.length-1}rememberChallenge()}
+  function visitChallenge(index){if(!Number.isInteger(index)||index<0||index>=challengeHistory.length||index===challengeIndex)return;rememberChallenge();const entry=historyCopy(challengeHistory[index]);challengeIndex=index;restoreTeachingSnapshot(entry.diagram);drag=null;undoStack.push(...(entry.undo||[]).slice(-40));redoStack.push(...(entry.redo||[]).slice(-40));challenge=CK.normalise(entry.challenge);challengeCategory=challenge.category;challengeType=challenge.type;responseLines=entry.responseLines||1;challengeTab='standard';controlTab='challenge';exportMode='challenge';CK.restorePupil(challenge,entry.pupil);renderControls();draw()}
+
 
   function copyPoints(value=points){return value.map(p=>({x:p.x,y:p.y}))}
   function remember(snapshot=copyPoints()){
@@ -845,7 +853,7 @@ function coordinateTool(){
   function controlsHtml(){return workflowTabs()+(controlTab==='challenge'?challengeControlsHtml():controlTab==='export'?exportControlsHtml():exploreControlsHtml())}
   function renderControls(){const panel=q('#gd-controls');if(panel)panel.innerHTML=controlsHtml();bindControls()}
   function enterCustomChallenge(){
-    if(CK)challenge=CK.makeCustom(challenge||{type:'custom',title:'Challenge',promptHtml:'Write your challenge here.',answer:'',answerMode:'manual',answerSource:''});
+    rememberChallenge();if(CK)challenge=CK.makeCustom(challenge||{type:'custom',title:'Challenge',promptHtml:'Write your challenge here.',answer:'',answerMode:'manual',answerSource:''});
     challengeTab='custom';controlTab='challenge';exportMode='challenge';exportStatus='';renderControls();draw();
   }
   function setCustomAnswerSource(source){
@@ -860,7 +868,7 @@ function coordinateTool(){
     challenge.revealed=false;renderControls();draw();
   }
   function clearChallenge(){
-    if(beforeChallenge){restoreTeachingSnapshot(beforeChallenge);beforeChallenge=null}
+    rememberChallenge();if(beforeChallenge){restoreTeachingSnapshot(beforeChallenge);beforeChallenge=null}
     challenge=null;challengeTab='standard';controlTab='challenge';renderControls();draw();
   }
   function setGeneratedPoints(next,four=false){
@@ -873,11 +881,11 @@ function coordinateTool(){
   function generateChallenge(type){
     const template=CHALLENGE_TEMPLATES.find(t=>t.id===type);if(!template)return;
     if(!coTypes(generationSettings).some(t=>t.id===type))return;
-    if(!beforeChallenge)beforeChallenge=teachingSnapshot();else restoreTeachingSnapshot(beforeChallenge);
+    rememberChallenge();if(!beforeChallenge)beforeChallenge=teachingSnapshot();else restoreTeachingSnapshot(beforeChallenge);
     const data=coGenerate(type,generationSettings);
     setGeneratedPoints(data.diagram.points,data.diagram.fourQuadrants);challenge=CK?CK.normalise(data.challenge):data.challenge;
     challengeType=type;challengeCategory=template.category;challengeTab='standard';controlTab='challenge';
-    exportMode='challenge';responseLines=template.category==='reason'?2:1;exportStatus='';renderControls();draw();
+    exportMode='challenge';responseLines=template.category==='reason'?2:1;exportStatus='';challengeHistory.push(currentEntry());if(challengeHistory.length>historyLimit)challengeHistory.shift();challengeIndex=challengeHistory.length-1;renderControls();draw();
   }
   function updateGeometry(){
     updateChallengeAnswer();
@@ -1005,6 +1013,9 @@ function coordinateTool(){
     const stage=q('#gd-stage');if(!stage||!challenge)return;
     const reveal=q('[data-board-action="reveal"]',stage);
     if(reveal)reveal.onclick=e=>{e.stopPropagation();toggleCoordinateReveal()};
+    const previous=q('[data-challenge-action="previous"]',stage),next=q('[data-challenge-action="next"]',stage);
+    if(previous)previous.onclick=e=>{e.stopPropagation();visitChallenge(challengeIndex-1)};
+    if(next)next.onclick=e=>{e.stopPropagation();visitChallenge(challengeIndex+1)};
     const another=q('[data-challenge-action="another"]',stage);
     if(another)another.onclick=e=>{e.stopPropagation();if(challenge?.mode==='standard')generateChallenge(coTypes(generationSettings).some(t=>t.id===challenge.type)?challenge.type:challengeType)};
   }
@@ -1089,7 +1100,7 @@ function coordinateTool(){
       return '<circle class="gd-point gd-co-point'+(i===selected?' is-selected':'')+'" data-co-point="'+i+'" data-co-pos="'+p.x+','+p.y+'" tabindex="0" role="button" aria-label="'+esc(pointAria(i,p)+(challengeFrozen()?' Fixed for this challenge.':' Drag to move.'))+'" cx="'+v.x+'" cy="'+v.y+'" r="9"></circle>'+
         '<text class="gd-co-point-label" data-co-label="'+i+'" x="'+layout.x+'" y="'+layout.y+'" text-anchor="'+layout.anchor+'" pointer-events="none">'+esc(display)+'</text>';
     }).join('');
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-coord gd-coordinate-direct">'+
       '<svg id="co-svg" data-co-min="'+view.min+'" data-co-max="'+view.max+'" viewBox="0 0 '+W+' '+W+'" aria-label="Interactive coordinate grid">'+
         lines+
@@ -1113,7 +1124,7 @@ function coordinateTool(){
   bindControls();
   draw();
   G.publishingLive=()=>{if(challenge&&challenge.mode!=='custom')return null;return G.publishing.captureLiveDiagram(pupil=>coordinateExportSvg({pupil}),challenge,responseLines)};
-  G.lessonState?.register('coordinates',()=>({diagram:teachingSnapshot(),challenge,beforeChallenge,generationSettings:{...generationSettings},pupil:CK?.capturePupil?.(challenge),controlTab,challengeTab,challengeCategory,challengeType,exportMode,responseLines}),saved=>{
+  G.lessonState?.register('coordinates',()=>({diagram:teachingSnapshot(),challenge,beforeChallenge,generationSettings:{...generationSettings},pupil:CK?.capturePupil?.(challenge),controlTab,challengeTab,challengeCategory,challengeType,exportMode,responseLines,challengeHistory:historySnapshot()}),saved=>{
     restoreTeachingSnapshot(saved.diagram);generationSettings={scope:coSettings(saved).scope};challenge=saved.challenge?CK.normalise(saved.challenge):null;beforeChallenge=saved.beforeChallenge||null;
     if(Object.prototype.hasOwnProperty.call(saved,'controlTab'))controlTab=saved.controlTab;
     if(Object.prototype.hasOwnProperty.call(saved,'challengeTab'))challengeTab=saved.challengeTab;
@@ -1121,7 +1132,7 @@ function coordinateTool(){
     if(Object.prototype.hasOwnProperty.call(saved,'challengeType'))challengeType=saved.challengeType;
     if(Object.prototype.hasOwnProperty.call(saved,'exportMode'))exportMode=saved.exportMode;
     if(Object.prototype.hasOwnProperty.call(saved,'responseLines'))responseLines=saved.responseLines;
-    CK?.restorePupil?.(challenge,saved.pupil);renderControls();draw();
+    CK?.restorePupil?.(challenge,saved.pupil);restoreHistory(saved.challengeHistory);renderControls();draw();
   });
 
 }

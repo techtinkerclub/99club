@@ -5305,6 +5305,32 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   clockDoc.querySelector('[data-board-action="reveal"]').click();await tick();
   assert(clockApi.capture('clock').model.diagram.hour===clockAttempt.diagram.hour&&clockApi.capture('clock').model.diagram.minute===clockAttempt.diagram.minute,'Hide answer restores clock attempt');
   api.remove(qaClock.record.id);
+  {
+    const fixture=await addForSave('coordinates'),doc=fixture.doc,w=doc.defaultView,state=w.TT99Goodies.lessonState,cap=()=>state.capture('coordinates').model,nav=name=>doc.querySelector('[data-challenge-action="'+name+'"]');
+    doc.querySelector('[data-co-workflow="challenge"]').click();
+    doc.querySelector('[data-co-challenge-cat="read"]').click();
+    doc.querySelector('[data-co-challenge-type="read-coordinate"]').click();doc.getElementById('co-generate').click();await tick();
+    const given=JSON.parse(JSON.stringify(cap()));
+    doc.querySelector('[data-co-challenge-type="plot-coordinate"]').click();doc.getElementById('co-generate').click();await tick();
+    const svg=doc.getElementById('co-svg'),r=svg.getBoundingClientRect(),min=Number(svg.dataset.coMin),max=Number(svg.dataset.coMax),step=516/(max-min);
+    const match=cap().challenge.targetCoordinate.match(/-?[0-9]+/g).map(Number);
+    svg.dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:r.left+(42+(match[0]-min)*step)/600*r.width,clientY:r.top+(42+(max-match[1])*step)/600*r.height}));
+    await tick();assert(cap().diagram.points.length===1&&cap().diagram.points[0].x===match[0]&&cap().diagram.points[0].y===match[1],'Plot challenge records pupil point');
+    doc.querySelector('[data-gd-pupil-check]').click();await tick();
+    assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Plot challenge accepts correct point');
+    const plotted=JSON.parse(JSON.stringify(cap()));
+    nav('previous').click();await tick();
+    assert(cap().challenge.type==='read-coordinate'&&JSON.stringify(cap().diagram)===JSON.stringify(given.diagram)&&nav('previous').disabled,'Previous restores fixed coordinate question');
+    const saved=state.capture('coordinates');state.restore('coordinates',saved);await tick();
+    nav('next').click();await tick();
+    assert(cap().challenge.type==='plot-coordinate'&&JSON.stringify(cap().diagram)===JSON.stringify(plotted.diagram)&&nav('next').disabled,'Next restores plotted point after reopening');
+    assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Assessment survives history navigation');
+    const savedPlot=state.capture('coordinates');state.restore('coordinates',savedPlot);await tick();
+    assert(!doc.querySelector('[data-co-undo-stage]').disabled,'Active plotting undo stack survives save and reopen');
+    doc.querySelector('[data-co-undo-stage]').click();await tick();assert(!cap().diagram.points.length,'Undo affects only restored pupil plot');
+    doc.querySelector('[data-co-redo-stage]').click();await tick();assert(JSON.stringify(cap().diagram.points)===JSON.stringify(plotted.diagram.points),'Redo restores plotted point');
+    api.remove(fixture.record.id);
+  }
   const qaRuler=await addForSave('measurement'),rulerDoc=qaRuler.doc;
   rulerDoc.querySelector('[data-me-workflow="challenge"]').click();
   rulerDoc.querySelector('[data-me-challenge-cat="read"]').click();
