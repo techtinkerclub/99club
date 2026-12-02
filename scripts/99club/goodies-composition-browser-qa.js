@@ -3959,6 +3959,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       doc.querySelector('[data-ag-utensil-add="ruler"]').click();
       const poses=()=>[...work.querySelectorAll('[data-ag-utensil]')].map(g=>[g.dataset.agUtensil,g.getAttribute('transform')]).sort((a,b)=>a[0].localeCompare(b[0]));
       const initial=JSON.stringify(poses());assert(poses().length>0&&tool('segment').hidden,'Physical mode has a placed instrument and no digital construction shortcut');
+      tool('select').click();assert(tool('select').textContent.includes('Inspect')&&!work.querySelector('[data-ag-utensil-handle]')&&tool('position-utensils').getAttribute('aria-pressed')==='false','Inspect disables instrument manipulation without removing instruments');
       tapWork([225,250]);const menu=doc.querySelector('[data-ag-selection-menu]'),mark=doc.querySelector('[data-ag-notation]'),parallel=doc.querySelector('[data-ag-parallel-notation]'),dimension=doc.querySelector('[data-ag-dimension-mode]');
       assert(!menu.hidden&&menu.offsetWidth>0&&!mark.hidden&&!parallel.hidden&&!dimension.hidden,'Physical mode exposes the shared segment editor');
       change(mark,'equal3');assert(work.querySelectorAll('[data-ag-notation="equal3"]').length===3,'Physical mode applies equality marks');
