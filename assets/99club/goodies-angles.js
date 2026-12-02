@@ -4120,7 +4120,7 @@ function basicAreaProgress(m,step){
 }
 function basicAreaGraphic(m,show=true,step){
  const progress=basicAreaProgress(m,step);
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=500,H=310,s=Math.min(340/m.w,190/m.h),x=250-m.w*s/2,y=130-m.h*s/2,pt=(a,b)=>[x+a*s,y+b*s];
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=500,H=310,s=Math.min(340/m.w,(m.kind==='Kite'?190:170)/m.h),x=250-m.w*s/2,y=130-m.h*s/2,pt=(a,b)=>[x+a*s,y+b*s];
  const add=(tag,attrs,value)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(value!=null)el.textContent=value;svg.append(el);return el},label=(x,y,t,attrs={})=>add('text',{x,y,'font-family':'Arial,sans-serif','font-size':16,'text-anchor':'middle',fill:'#27494c',...attrs},t),fmt=v=>Number(v.toFixed(2));
  const line=(a,b,attrs={})=>{const p=pt(...a),q=pt(...b);add('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:'#277b70','stroke-width':1.5,...attrs})};
  const poly=(pts,attrs)=>add('polygon',{points:pts.map(q=>pt(...q).join(',')).join(' '),...attrs});
