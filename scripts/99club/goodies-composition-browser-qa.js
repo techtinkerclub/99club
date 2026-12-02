@@ -3493,7 +3493,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         for(const p of [[70,120],[220,180]]){previewPointer('pointerdown',p);previewPointer('pointerup',p)}
         assert(JSON.stringify(cap().demo.labDrawing)===original&&!work.querySelector('[data-ag-construction-edge-guide]'),'Physical pencil cannot draw '+kind+' without an instrument');
       }
-      tool('position-utensils').click();
+      emptyKind.value='segment';emptyKind.dispatchEvent(new win.Event('change',{bubbles:true}));tool('position-utensils').click();
       const eraser=tool('physical-eraser');assert(doc.querySelector('[data-ag-physical-panel]').contains(eraser),'Geometry set contains its own eraser');eraser.click();assert(eraser.getAttribute('aria-pressed')==='true','Physical eraser selects the shared erase tool');tool('position-utensils').click();
       for(const kind of ['ruler','protractor','square45','square30']){
         tool('segment').click();previewPointer('pointerdown',[70,120]);previewPointer('pointerup',[70,120]);assert(tool('segment').getAttribute('aria-pressed')==='true','Construction tool can be selected while measuring palette is open');
