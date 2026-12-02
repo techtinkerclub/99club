@@ -60,7 +60,7 @@ function protractorInstrument(parent,{x=0,y=0,radius:r=247,start=0,direction=1,f
  for(let i=0;i<=range;i++){
   if(full&&i===360)break;const a=start+direction*i;
   line(polar(r,a),polar(r-(i%10===0?19:i%5===0?12:6)*k,a),i%10===0?2.1:1.05,i);
-  if(i%10===0){const aLabel=!full&&(i===0||i===180)?a+direction*(i===0?7:-7):a;text(polar(r*.85,aLabel),i,14*k,'#344b52',aLabel,'outer',i);if(!full)text(polar(r*.66,aLabel),180-i,13*k,'#80551d',aLabel,'inner',i)}
+  if(i%10===0){/* End numerals need baseline clearance, but a 7° offset crowded the adjacent 10°/170° labels. Keep both rings and place endpoints close to their own graduation. */ const aLabel=!full&&(i===0||i===180)?a+direction*(i===0?2.8:-2.8):a;text(polar(r*.85,aLabel),i,14*k,'#344b52',aLabel,'outer',i);if(!full)text(polar(r*.66,aLabel),180-i,13*k,'#80551d',aLabel,'inner',i)}
  }
  line(polar(r,start),polar(r,start+180),1.5);instrumentEl(g,'circle',{cx:x,cy:y,r:4,fill:'#668d86'});
  return g;
