@@ -4781,7 +4781,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const navigation=free?geometryNavigation():null;
   const utensils=measuringUtensils(toolbar,()=>svg,()=>paint(),()=>draft?draft.state:st,free?target=>{cancelActive();cancelDraft();const prior=clone(st);if(labApplyMeasurement(st,target)){history.push(prior);redoHistory=[];changed()}else paint()}:null,exitTool,()=>tool==='select'&&!panMode&&!compassPickup&&boardPointer()===null,drawPositionedCompass);
   function toggleGeometrySet(){if(utensils.isOpen())exitTool();else{cancelActive();cancelDraft()}utensils.toggle();paint();if(utensils.isOpen())clampGeometryPanel(box,geometrySet)}
-  const utensilsButton=button('segment','Geometry set','Open or close the physical maths instruments',toggleGeometrySet);utensilsButton.dataset.agTool='measuring-tools';
+  const utensilsButton=button('geometry-set','Geometry set','Open or close the physical maths instruments',toggleGeometrySet);utensilsButton.dataset.agTool='measuring-tools';
   box.style.position='relative';const geometrySet=geometryPalette(box,'Maths geometry set',[utensils.bar],'12px','58px',{onClose:toggleGeometrySet});delete geometrySet.dataset.agFullPanel;geometrySet.dataset.agPhysicalPanel='1';geometrySet.hidden=true;
   const positionButton=button('move','Position tools','Position or dock retained instruments without drawing',exitTool,utensils.bar);positionButton.dataset.agTool='position-utensils';
   const pencilKind=document.createElement('select');pencilKind.className='gd-select';pencilKind.dataset.agPhysicalPencilKind='1';pencilKind.setAttribute('aria-label','Pencil mark');for(const [value,label] of [['segment','Segment'],['ray','Ray'],...(free?[['line','Line']]:[])]){const o=document.createElement('option');o.value=value;o.textContent=label;pencilKind.append(o)}
@@ -5239,7 +5239,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   // Reparent existing controls rather than duplicating their state or handlers.
   function floatingPanel(title,nodes,left,top){const panel=geometryPalette(toolbar,title,nodes,left,top);fullPanels.push(panel);return panel}
   function clampPanel(panel){clampGeometryPanel(toolbar,panel)}
-  function fullResize(){if(!fullBoard)return;sizeCanvas();fullPanels.forEach(clampPanel);clampGeometryPanel(box,geometrySet);if(helpPanel)clampPanel(helpPanel)}
+  function fullResize(){if(!fullBoard){clampGeometryPanel(box,geometrySet);return}sizeCanvas();fullPanels.forEach(clampPanel);clampGeometryPanel(box,geometrySet);if(helpPanel)clampPanel(helpPanel)}
   if(free)svg._tt99SetFullBoard=active=>{
     active=!!active;if(active===fullBoard){if(active)fullResize();return}
     cancelActive();cancelDraft();fullBoard=active;camera=null;navButtons.forEach(b=>b.hidden=!active);box.classList.toggle('gd-ag-full-board',active);panMode=false;hover=null;
@@ -5255,7 +5255,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
     }
     paint()
   };
-  if(free&&typeof ResizeObserver!=='undefined'){const fullObserver=new ResizeObserver(()=>{if(!svg.isConnected){fullObserver.disconnect();if(fullBoard&&!document.querySelector('.gd-ag-full-board')){document.documentElement.classList.remove('gd-ag-full-page');document.getElementById('gd-stage')?.classList.remove('gd-ag-full-stage')}return}fullResize()});fullObserver.observe(viewport)}
+  if(typeof ResizeObserver!=='undefined'){const fullObserver=new ResizeObserver(()=>{if(!svg.isConnected){fullObserver.disconnect();if(fullBoard&&!document.querySelector('.gd-ag-full-board')){document.documentElement.classList.remove('gd-ag-full-page');document.getElementById('gd-stage')?.classList.remove('gd-ag-full-stage')}return}fullResize()});fullObserver.observe(viewport||box)}
   if(viewport)viewport.addEventListener('scroll',()=>{if(selection)paint()},{passive:true});
   boardReady=true;paint();
  }
