@@ -845,7 +845,7 @@ function coordinateTool(){
   function controlsHtml(){return workflowTabs()+(controlTab==='challenge'?challengeControlsHtml():controlTab==='export'?exportControlsHtml():exploreControlsHtml())}
   function renderControls(){const panel=q('#gd-controls');if(panel)panel.innerHTML=controlsHtml();bindControls()}
   function enterCustomChallenge(){
-    rememberChallenge();if(CK)challenge=CK.makeCustom(challenge||{type:'custom',title:'Challenge',promptHtml:'Write your challenge here.',answer:'',answerMode:'manual',answerSource:''});
+    if(CK)challenge=CK.makeCustom(challenge||{type:'custom',title:'Challenge',promptHtml:'Write your challenge here.',answer:'',answerMode:'manual',answerSource:''});
     challengeTab='custom';controlTab='challenge';exportMode='challenge';exportStatus='';renderControls();draw();
   }
   function setCustomAnswerSource(source){
@@ -860,7 +860,7 @@ function coordinateTool(){
     challenge.revealed=false;renderControls();draw();
   }
   function clearChallenge(){
-    rememberChallenge();if(beforeChallenge){restoreTeachingSnapshot(beforeChallenge);beforeChallenge=null}
+    if(beforeChallenge){restoreTeachingSnapshot(beforeChallenge);beforeChallenge=null}
     challenge=null;challengeTab='standard';controlTab='challenge';renderControls();draw();
   }
   function setGeneratedPoints(next,four=false){
@@ -873,7 +873,7 @@ function coordinateTool(){
   function generateChallenge(type){
     const template=CHALLENGE_TEMPLATES.find(t=>t.id===type);if(!template)return;
     if(!coTypes(generationSettings).some(t=>t.id===type))return;
-    rememberChallenge();if(!beforeChallenge)beforeChallenge=teachingSnapshot();else restoreTeachingSnapshot(beforeChallenge);
+    if(!beforeChallenge)beforeChallenge=teachingSnapshot();else restoreTeachingSnapshot(beforeChallenge);
     const data=coGenerate(type,generationSettings);
     setGeneratedPoints(data.diagram.points,data.diagram.fourQuadrants);challenge=CK?CK.normalise(data.challenge):data.challenge;
     challengeType=type;challengeCategory=template.category;challengeTab='standard';controlTab='challenge';
@@ -1005,9 +1005,6 @@ function coordinateTool(){
     const stage=q('#gd-stage');if(!stage||!challenge)return;
     const reveal=q('[data-board-action="reveal"]',stage);
     if(reveal)reveal.onclick=e=>{e.stopPropagation();toggleCoordinateReveal()};
-    const previous=q('[data-challenge-action="previous"]',stage),next=q('[data-challenge-action="next"]',stage);
-    if(previous)previous.onclick=e=>{e.stopPropagation();visitChallenge(challengeIndex-1)};
-    if(next)next.onclick=e=>{e.stopPropagation();visitChallenge(challengeIndex+1)};
     const another=q('[data-challenge-action="another"]',stage);
     if(another)another.onclick=e=>{e.stopPropagation();if(challenge?.mode==='standard')generateChallenge(coTypes(generationSettings).some(t=>t.id===challenge.type)?challenge.type:challengeType)};
   }
@@ -1092,7 +1089,7 @@ function coordinateTool(){
       return '<circle class="gd-point gd-co-point'+(i===selected?' is-selected':'')+'" data-co-point="'+i+'" data-co-pos="'+p.x+','+p.y+'" tabindex="0" role="button" aria-label="'+esc(pointAria(i,p)+(challengeFrozen()?' Fixed for this challenge.':' Drag to move.'))+'" cx="'+v.x+'" cy="'+v.y+'" r="9"></circle>'+
         '<text class="gd-co-point-label" data-co-label="'+i+'" x="'+layout.x+'" y="'+layout.y+'" text-anchor="'+layout.anchor+'" pointer-events="none">'+esc(display)+'</text>';
     }).join('');
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-coord gd-coordinate-direct">'+
       '<svg id="co-svg" data-co-min="'+view.min+'" data-co-max="'+view.max+'" viewBox="0 0 '+W+' '+W+'" aria-label="Interactive coordinate grid">'+
         lines+
@@ -1645,7 +1642,7 @@ function measurementTool(){
     if(!beforeChallenge)beforeChallenge=snapshot();else restoreSnapshot(beforeChallenge);
     angleAttempt=null;if(template.category==='angle'){const task=G.angleMeasurement.generate(type,angleLevel);challenge=CK.normalise({...task,geometryMode:task.mode,mode:'standard',angleMeasurement:true,category:'angle',answerMode:'manual',revealed:false});}else{const data=meGenerate(type,{generationSettings,responseLines});restoreSnapshot(data.diagram);challenge=CK?CK.normalise(data.challenge):data.challenge;}
     challengeType=type;challengeCategory=template.category;challengeTab='standard';controlTab='challenge';
-    exportMode='challenge';responseLines=template.category==='reason'?3:1;exportStatus='';challengeHistory.push(currentHistoryEntry());if(challengeHistory.length>historyLimit)challengeHistory.shift();challengeIndex=challengeHistory.length-1;renderControls();draw();
+    exportMode='challenge';responseLines=template.category==='reason'?3:1;exportStatus='';renderControls();draw();
   }
   function rulerValueFromClientX(clientX,ruler,index=0){
     const rect=ruler.getBoundingClientRect(),ratio=clamp((clientX-rect.left)/Math.max(1,rect.width),0,1),state=rulerState(index);
@@ -6065,7 +6062,7 @@ function geoboard(){
   function controlsHtml(){return workflowTabs()+(controlTab==='challenge'?challengeControlsHtml():controlTab==='export'?exportControlsHtml():exploreControlsHtml())}
   function renderControls(){const panel=q('#gd-controls');if(panel)panel.innerHTML=controlsHtml();bindControls()}
   function enterCustomChallenge(){
-    if(CK)challenge=CK.makeCustom(challenge||{type:'custom',title:'Challenge',promptHtml:'Write your challenge here.',answer:'',answerMode:'manual',answerSource:''});
+    rememberChallenge();if(CK)challenge=CK.makeCustom(challenge||{type:'custom',title:'Challenge',promptHtml:'Write your challenge here.',answer:'',answerMode:'manual',answerSource:''});
     challengeTab='custom';controlTab='challenge';exportMode='challenge';exportStatus='';renderControls();draw();
   }
   function setCustomAnswerSource(source){
@@ -6080,7 +6077,7 @@ function geoboard(){
     challenge.revealed=false;renderControls();draw();
   }
   function clearChallenge(){
-    if(beforeChallenge){restoreTeachingSnapshot(beforeChallenge);beforeChallenge=null}
+    rememberChallenge();if(beforeChallenge){restoreTeachingSnapshot(beforeChallenge);beforeChallenge=null}
     challenge=null;challengeTab='standard';controlTab='explore';renderControls();draw();
   }
   function setGeneratedShape(next){
@@ -6092,13 +6089,13 @@ function geoboard(){
   }
   function generateChallenge(type){
     const template=CHALLENGE_TEMPLATES.find(t=>t.id===type);if(!template)return;
-    if(!beforeChallenge)beforeChallenge=teachingSnapshot();else restoreTeachingSnapshot(beforeChallenge);
+    rememberChallenge();if(!beforeChallenge)beforeChallenge=teachingSnapshot();else restoreTeachingSnapshot(beforeChallenge);
     let generated=geGenerate(type,{gridSize:generationGrid,responseLines});
     for(let i=0;i<20&&challenge?.type===type&&challenge.prompt===generated.challenge.prompt&&JSON.stringify(challenge.initialState?.pts)===JSON.stringify(generated.diagram.pts)&&JSON.stringify(challenge.referencePts)===JSON.stringify(generated.challenge.referencePts)&&JSON.stringify(challenge.referenceCells)===JSON.stringify(generated.challenge.referenceCells)&&JSON.stringify(challenge.mirrorPts)===JSON.stringify(generated.challenge.mirrorPts)&&JSON.stringify(challenge.options)===JSON.stringify(generated.challenge.options)&&JSON.stringify(challenge.targetPts)===JSON.stringify(generated.challenge.targetPts)&&JSON.stringify(challenge.centre)===JSON.stringify(generated.challenge.centre);i++)generated=geGenerate(type,{gridSize:generationGrid,responseLines});
     N=generated.diagram.gridSize;step=(W-2*pad)/(N-1);setGeneratedShape(generated.diagram.pts);
     challenge=CK?CK.normalise(generated.challenge):generated.challenge;
     challengeType=type;challengeCategory=template.category;challengeTab='standard';controlTab='challenge';
-    exportMode='challenge';responseLines=template.category==='reason'?3:1;exportStatus='';renderControls();draw();
+    exportMode='challenge';responseLines=template.category==='reason'?3:1;exportStatus='';challengeHistory.push(currentHistoryEntry());if(challengeHistory.length>historyLimit)challengeHistory.shift();challengeIndex=challengeHistory.length-1;renderControls();draw();
   }
   function toggleGeoboardReveal(){
     if(!challenge)return;
@@ -6116,6 +6113,9 @@ function geoboard(){
     const stage=q('#gd-stage');if(!stage||!challenge)return;
     const reveal=q('[data-board-action="reveal"]',stage);
     if(reveal)reveal.onclick=e=>{e.stopPropagation();toggleGeoboardReveal()};
+    const previous=q('[data-challenge-action="previous"]',stage),next=q('[data-challenge-action="next"]',stage);
+    if(previous)previous.onclick=e=>{e.stopPropagation();visitChallenge(challengeIndex-1)};
+    if(next)next.onclick=e=>{e.stopPropagation();visitChallenge(challengeIndex+1)};
     const another=q('[data-challenge-action="another"]',stage);
     if(another)another.onclick=e=>{e.stopPropagation();if(challenge?.mode==='standard')generateChallenge(challenge.type)};
   }
@@ -6373,7 +6373,7 @@ function geoboard(){
       return '<circle class="gd-point gd-ge-vertex'+(i===selected?' is-selected':'')+'" data-ge-vertex="'+i+'" data-ge-pos="'+p.x+','+p.y+'" tabindex="'+(shapeFrozen()?'-1':'0')+'" role="'+(shapeFrozen()?'img':'button')+'" aria-label="Vertex '+label+' at '+p.x+', '+p.y+(shapeFrozen()?'. Fixed for this challenge.':'. Drag to move.')+'" cx="'+v.x+'" cy="'+v.y+'" r="10"></circle>'+
         (geSymmetryBuild(challenge?.type)||geTransform(challenge?.type)||geCutBuild(challenge?.type)?'':'<text class="gd-ge-label" pointer-events="none" data-ge-label="'+i+'" x="'+(v.x+11)+'" y="'+(v.y-11)+'">'+label+'</text>');
     }).join('');
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geFindCentre(challenge.type)?'Tap one peg to mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Tap a different peg to move it.':geTransformBuild(challenge.type)?'Tap the transformed corners in boundary order.':geSelectDiagrams(challenge.type)?'Tap each correct option to tick it. Tap again to deselect.':geShadeBuild(challenge.type)?'Tap an empty square to shade it. Tap it again to remove shading.':geAllAxes(challenge.type)?'Tap two pegs for each line. Check when you have found them all.':geAxisBuild(challenge.type)?'Tap two pegs on a line of symmetry.':geReflectionBuild(challenge.type)?'Tap the reflected corners in boundary order.':geSequentialCut(challenge.type)?'Draw '+geCutCount(challenge.type)/2+' separate straight cuts. Tap a previous endpoint again to share it.':geJunctionCut(challenge.type)?'Draw a boundary-to-boundary cut, then join a boundary peg to a peg inside that cut.':geSharedCut(challenge.type)?'Tap two boundary pegs for each cut. Tap a previous endpoint again to share it.':geMultiCut(challenge.type)?'Tap two boundary pegs for the first cut, then two different pegs for the second.':geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geFindCentre(challenge.type)?pts.length===1:geSelectDiagrams(challenge.type)||geShadeBuild(challenge.type)?pts.length>0:geAllAxes(challenge.type)?pts.length>=2&&pts.length%2===0:geAxisBuild(challenge.type)?pts.length===2:geReflectionBuild(challenge.type)||geTransformBuild(challenge.type)?pts.length>=3:geCutBuild(challenge.type)?pts.length===geCutCount(challenge.type):challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):geTransformDescribe(challenge.type)?CK.pupilSpec('choice',{choices:challenge.choices,expected:challenge.expectedChoice}):geAxisJudge(challenge.type)?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.expectedChoice}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geFindCentre(challenge.type)?'Tap one peg to mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Tap a different peg to move it.':geTransformBuild(challenge.type)?'Tap the transformed corners in boundary order.':geSelectDiagrams(challenge.type)?'Tap each correct option to tick it. Tap again to deselect.':geShadeBuild(challenge.type)?'Tap an empty square to shade it. Tap it again to remove shading.':geAllAxes(challenge.type)?'Tap two pegs for each line. Check when you have found them all.':geAxisBuild(challenge.type)?'Tap two pegs on a line of symmetry.':geReflectionBuild(challenge.type)?'Tap the reflected corners in boundary order.':geSequentialCut(challenge.type)?'Draw '+geCutCount(challenge.type)/2+' separate straight cuts. Tap a previous endpoint again to share it.':geJunctionCut(challenge.type)?'Draw a boundary-to-boundary cut, then join a boundary peg to a peg inside that cut.':geSharedCut(challenge.type)?'Tap two boundary pegs for each cut. Tap a previous endpoint again to share it.':geMultiCut(challenge.type)?'Tap two boundary pegs for the first cut, then two different pegs for the second.':geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geFindCentre(challenge.type)?pts.length===1:geSelectDiagrams(challenge.type)||geShadeBuild(challenge.type)?pts.length>0:geAllAxes(challenge.type)?pts.length>=2&&pts.length%2===0:geAxisBuild(challenge.type)?pts.length===2:geReflectionBuild(challenge.type)||geTransformBuild(challenge.type)?pts.length>=3:geCutBuild(challenge.type)?pts.length===geCutCount(challenge.type):challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):geTransformDescribe(challenge.type)?CK.pupilSpec('choice',{choices:challenge.choices,expected:challenge.expectedChoice}):geAxisJudge(challenge.type)?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.expectedChoice}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-geo gd-geoboard-direct">'+
       (geSelectDiagrams(challenge?.type)?(()=>{const svg=geSelectionGraphic(challenge,pts,{interactive:!shapeFrozen(),teacher:!!challenge.revealed});svg.id='ge-svg';return svg.outerHTML})():'<svg id="ge-svg" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="Interactive geoboard '+N+' by '+N+' pins">'+grid+poly+hitGrid+vertices+centreMark+'</svg>')+
       (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(geFindCentre(challenge?.type)?'Mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Drag or tap another peg to adjust.':geTransformBuild(challenge?.type)?'Join the transformed corners in order. Drag a corner to adjust.':geSelectDiagrams(challenge?.type)?'Select all correct options, then check.':shade?'Tap squares to add or remove shading. Given squares stay fixed.':geReflectionBuild(challenge?.type)?'Join the reflected corners in order. Drag a corner to adjust.':geAxisBuild(challenge?.type)||geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
