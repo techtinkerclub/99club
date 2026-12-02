@@ -2017,6 +2017,14 @@ async function run(){
       assert(!auxiliary.querySelector('[data-ag-aux-edge-guide]'),'Completed mark releases the temporary edge lock');
       guide.click();assert(guide.getAttribute('aria-pressed')==='false','Edge following can be disabled for independent methods');
       instrumentPicker.querySelector('[data-ag-instrument-choice="compass"]').click();
+      dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
+      const pick=doc.querySelector('[data-ag-measure="radius-pickup"]');
+      pick.click();assert(overlay.querySelector('[data-ag-inspection-radius-anchor]'),'Measurement challenge pickup starts at positioned compass centre');
+      tapPosition(inspectPoints[1]);const pickupCircle=overlay.querySelector('[data-geometry-instrument="compass"]');
+      assert(Math.abs(+pickupCircle.getAttribute('r')-Math.hypot(inspectPoints[1][0]-inspectPoints[0][0],inspectPoints[1][1]-inspectPoints[0][1]))<1e-6,'One endpoint sets exact compass opening');
+      pick.click();doc.querySelector('[data-ag-measure="radius-transfer"]').click();tapPosition(inspectPoints[0]);tapPosition(inspectPoints[1]);
+      assert(!overlay.querySelector('[data-ag-inspection-radius-anchor]'),'Two-point transfer completes without changing the original diagram');
+      pick.click();doc.querySelector('[data-ag-measure="radius-cancel"]').click();
       const compass=overlay.querySelector('[data-geometry-instrument="compass"]');
       const expectedCircle=['cx','cy','r'].map(k=>+compass.getAttribute(k));drawMarks.click();
       const trace=doc.querySelector('[data-ag-aux-guide="compass"]');assert(!trace.hidden,'Positioned compass offers a trace action');trace.click();
