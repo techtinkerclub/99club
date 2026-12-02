@@ -2172,7 +2172,7 @@ async function run(){
       add('square45');action('square-dock').click();p=pose('square45');move('square45',[p.x,p.y],[340,302],112);
       const square=pose('square45');assert(Math.hypot(square.x-340,square.y-302)<1e-6&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Fixed challenge set square docks at endpoint A');
       const ink=()=>{const d=cap().lab||M.labEmpty(false,labTask);return JSON.stringify([d.points,d.segments,d.rays,d.circles,d.regions])},before=ink(),follow=tool('follow-instrument-edge'),snapBox=tray.querySelector('[data-ag-option="snap"]'),wasSnap=snapBox.checked;
-      tool('segment').click();assert(!follow.hidden,'Fixed challenge has physical edge drawing');follow.click();if(wasSnap)snapBox.click();
+      tool('physical-pencil').click();assert(tool('segment').hidden&&tool('physical-pencil').getAttribute('aria-pressed')==='true','Fixed challenge uses physical pencil rather than digital ruler');if(wasSnap)snapBox.click();
       // Start on the vertical leg, rather than the ambiguous corner.
       tap([341,202],114,utensil('square45').querySelector('[data-geometry-instrument]'));
       assert(labSvg.querySelector('[data-ag-construction-edge-guide]'),'Fixed challenge pencil locks the set-square leg');
@@ -2180,7 +2180,7 @@ async function run(){
       const drawn=cap().lab,ends=drawn.segments.at(-1).map(i=>drawn.points[i]);assert(ends.length===2&&ends.every(p=>Math.abs(p[0]-340)<1e-6)&&ends.some(p=>Math.abs(p[1]-202)<1e-6)&&ends.some(p=>Math.abs(p[1]-302)<1e-6),'Guided ink produces an exact perpendicular at A in the assessed model');
       assert(utensil('square45').hasAttribute('data-ag-utensil-dock')&&JSON.stringify(pose('square45'))===JSON.stringify(square),'Fixed challenge drawing preserves docked pose');
       tool('undo').click();assert(ink()===before,'Undo restores fixed challenge givens and removes only drawn ink');
-      follow.click();if(wasSnap)snapBox.click();tool('position-utensils').click();
+      if(wasSnap)snapBox.click();tool('position-utensils').click();
       add('compass');const compassBefore=pose('compass');action('compass-pickup').click();
       tap([340,302],116);assert(labSvg.querySelector('[data-ag-compass-pickup-point]'),'Pickup marks the first existing point');
       tap([340,302],117);assert(labSvg.querySelector('[data-ag-compass-pickup-point]'),'Pickup rejects selecting the same point twice');
@@ -3252,11 +3252,11 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       movement.click();
       tool('measuring-tools').click();doc.querySelector('[data-ag-utensil-add="ruler"]').click();
       const ruler=()=>work.querySelector('[data-ag-utensil-kind="ruler"]'),pose=()=>ruler().getAttribute('transform'),initialPose=pose();
-      tool('segment').click();tap([400,100]);pointer('pointerdown',[500,100],108);
-      const matrix=ruler().transform.baseVal.consolidate().matrix,p=[matrix.e+10,matrix.f],q=new win.DOMPoint(...p).matrixTransform(work.getScreenCTM());
+      const matrix=ruler().transform.baseVal.consolidate().matrix,p=[matrix.e+10,matrix.f],q=new win.DOMPoint(...p).matrixTransform(work.getScreenCTM()),start=[matrix.e+matrix.a*40,matrix.f+matrix.b*40],end=[matrix.e+matrix.a*140,matrix.f+matrix.b*140];
+      tool('physical-pencil').click();pointer('pointerdown',start,108);pointer('pointermove',end,108);
       ruler().dispatchEvent(new win.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',pointerId:109,button:0,clientX:q.x,clientY:q.y}));
       pointer('pointermove',[p[0]+45,p[1]+20],109);pointer('pointerup',[p[0]+45,p[1]+20],109);
-      assert(pose()===initialPose,'Second pointer cannot start utensil movement during endpoint placement');pointer('pointerup',[500,100],108);
+      assert(pose()===initialPose,'Second pointer cannot start utensil movement during endpoint placement');pointer('pointerup',end,108);
       assert(cap().demo.labDrawing.segments.length===2,'Original drawing pointer retains ownership');
       tool('cancel-tool').click();tool('undo').click();tool('undo').click();assert(geometry()===empty,'Fixture returns to empty geometry after conflict test');
       // Hide and remove the temporary ruler so subsequent instrument fixtures start clean.
@@ -3496,7 +3496,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       emptyKind.value='segment';emptyKind.dispatchEvent(new win.Event('change',{bubbles:true}));tool('position-utensils').click();
       const eraser=tool('physical-eraser');assert(doc.querySelector('[data-ag-physical-panel]').contains(eraser),'Geometry set contains its own eraser');eraser.click();assert(eraser.getAttribute('aria-pressed')==='true','Physical eraser selects the shared erase tool');tool('position-utensils').click();
       for(const kind of ['ruler','protractor','square45','square30']){
-        tool('segment').click();previewPointer('pointerdown',[70,120]);previewPointer('pointerup',[70,120]);assert(tool('segment').getAttribute('aria-pressed')==='true','Construction tool can be selected while measuring palette is open');
+        assert(tool('segment').hidden&&tool('compass').hidden&&tool('ray').hidden,'Digital construction tools are hidden in physical mode');tool('segment').click();assert(tool('select').getAttribute('aria-pressed')==='true','Hidden digital tool cannot bypass physical mode');emptyPencil.click();
         add(kind);assert(tool('select').getAttribute('aria-pressed')==='true'&&JSON.stringify(cap().demo.labDrawing)===original,'Adding '+kind+' cancels construction without committing provisional points');
       }
       assert(work.querySelectorAll('[data-ag-utensil]').length===4,'Four independent measuring utensils can coexist');
@@ -3507,7 +3507,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       kitFold.click();assert(kitContent.hidden&&!kit.hidden,'Geometry set collapses without closing or removing instruments');kitFold.click();assert(!kitContent.hidden,'Geometry set expands independently');
       const h=kitHead.getBoundingClientRect();for(const [type,x,y] of [['pointerdown',h.left+10,h.top+8],['pointermove',h.left+55,h.top+18],['pointerup',h.left+55,h.top+18]])kitHead.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:140,button:0,clientX:x,clientY:y}));
       assert(kit.getBoundingClientRect().left>kitRect.left+15,'Geometry set can be dragged by its own header');
-      tool('segment').click();tool('follow-instrument-edge').click();assert(tool('follow-instrument-edge').getAttribute('aria-pressed')==='true','Edge guidance enabled from geometry set');kit.querySelector('[data-ag-close-panel]').click();assert(tool('follow-instrument-edge').getAttribute('aria-pressed')==='false','Closing set disables hidden edge guidance');tool('measuring-tools').click();
+      emptyPencil.click();assert(emptyPencil.getAttribute('aria-pressed')==='true'&&tool('segment').hidden,'Pencil belongs to the physical construction mode');kit.querySelector('[data-ag-close-panel]').click();assert(!tool('segment').hidden&&emptyPencil.getAttribute('aria-pressed')==='false','Closing set restores digital construction tools and cancels physical pencil');tool('measuring-tools').click();assert(tool('segment').hidden&&!tool('select').hidden,'Physical mode retains shared selection without digital construction controls');
       assert([...work.querySelectorAll('[data-ag-utensil]')].map(g=>g.getAttribute('transform')).sort().join('|')===retained&&JSON.stringify(cap().demo.labDrawing)===original,'Panel drag, collapse and edge mode do not alter physical poses or ink');
       // Exercise the host-independent gesture engine with a different world calibration.
       const I=G.instruments,t={kind:'ruler',x:10,y:20,angle:0,size:200,snap:true},spec={min:20,max:600};
@@ -3702,8 +3702,8 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         const before=JSON.stringify(poses()),follow=tool('follow-instrument-edge'),snapBox=doc.querySelector('[data-ag-option="snap"]'),oldSnap=snapBox.checked;if(oldSnap)snapBox.click();
         const tap=(p,id,target=work)=>{event(target,'pointerdown',p,id);event(work,'pointerup',p,id)};
         const onLeg=(distance,offset)=>[origin[0]+v[0]*distance+u[0]*offset,origin[1]+v[1]*distance+u[1]*offset];
-        tool('segment').click();assert(!follow.hidden,'Straight drawing exposes Follow edge when physical tools are retained');follow.click();
-        assert(follow.getAttribute('aria-pressed')==='true'&&!work.querySelector('[data-ag-utensil-handle]'),'Drawing mode leaves physical tools visible but removes manipulation handles');
+        const pencil=tool('physical-pencil');pencil.click();assert(tool('segment').hidden,'Physical pencil replaces digital straight drawing');
+        assert(pencil.getAttribute('aria-pressed')==='true'&&!work.querySelector('[data-ag-utensil-handle]'),'Drawing mode leaves physical tools visible but removes manipulation handles');
         tap(onLeg(60,1),96,utensil('square45').querySelector('[data-geometry-instrument]'));const guide=work.querySelector('[data-ag-construction-edge-guide]');assert(guide,'First pencil tap locks the actual set-square edge');const a=[Number(guide.getAttribute('x1')),Number(guide.getAttribute('y1'))],b=[Number(guide.getAttribute('x2')),Number(guide.getAttribute('y2'))],delta=[b[0]-a[0],b[1]-a[1]],length=Math.hypot(...delta),distance=p=>Math.abs((p[0]-a[0])*delta[1]-(p[1]-a[1])*delta[0])/length;assert(distance(onLeg(60,0))<.01&&distance(onLeg(150,0))<.01,'Locked edge is the docked square perpendicular leg, not another instrument');
         tap(onLeg(150,24),97,utensil('square45').querySelector('[data-geometry-instrument]'));
         const drawn=cap().demo.labDrawing,prior=JSON.parse(original);assert(drawn.segments.length===prior.segments.length+1,'Guided pencil commits a real construction segment');
@@ -3712,10 +3712,10 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         const pub=P.createDocument();pub.addCurrent(id,cap());assert(!P.renderItem(pub.list()[0],false).querySelector('[data-ag-utensil],[data-ag-construction-edge-guide]'),'Publication excludes physical tools and transient guide');
         tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Undo removes guided ink, not instruments');
         tool('position-utensils').click();assert(tool('select').getAttribute('aria-pressed')==='true'&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Position tools restores manipulation with docking retained');
-        const pencil=tool('physical-pencil');pencil.click();assert(pencil.getAttribute('aria-pressed')==='true'&&!doc.querySelector('[data-ag-physical-pencil-kind]').hidden,'Physical pencil opens guided drawing with a mark selector');
+        pencil.click();assert(pencil.getAttribute('aria-pressed')==='true'&&!doc.querySelector('[data-ag-physical-pencil-kind]').hidden,'Physical pencil opens guided drawing with a mark selector');
         event(utensil('square45').querySelector('[data-geometry-instrument]'),'pointerdown',onLeg(60,1),123);event(work,'pointermove',onLeg(150,20),123);assert(work.querySelector('[data-ag-physical-pencil]'),'Pencil tip is visible during the drawing gesture');assert(![...work.querySelectorAll('[data-geometry-instrument="ruler"]')].some(g=>!g.closest('[data-ag-utensil]')),'Physical pencil does not render an extra guided ruler');event(work,'pointerup',onLeg(150,20),123);
         const ink=cap().demo.labDrawing;assert(ink.segments.length===prior.segments.length+1&&ink.segments.at(-1).map(i=>ink.points[i]).every(p=>distance(p)<1e-7),'One pencil drag commits a segment on the physical edge');tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Pencil ink uses normal undo');
-        tool('position-utensils').click();assert(pencil.getAttribute('aria-pressed')==='false'&&!work.querySelector('[data-ag-physical-pencil]'),'Position tools exits pencil mode');if(oldSnap)snapBox.click();tool('segment').click();follow.click();tool('position-utensils').click();
+        tool('position-utensils').click();assert(pencil.getAttribute('aria-pressed')==='false'&&!work.querySelector('[data-ag-physical-pencil]'),'Position tools exits pencil mode');if(oldSnap)snapBox.click();tool('position-utensils').click();
       }
       // Traditional construction: a physical protractor provides a permanent
       // pencil mark at a scale division, then a ruler can join that mark.
@@ -3765,7 +3765,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       {
         const geometry=()=>{const d=cap().demo.labDrawing;return JSON.stringify([d.points,d.segments,d.rays,d.circles,d.regions])},before=geometry();
         const compassSettings=()=>JSON.stringify([tool('compass-arc').getAttribute('aria-pressed'),tool('arc-direction').textContent,tool('compass-opening').getAttribute('aria-pressed'),tool('compass-opening').title,cap().demo.labDrawing.compassOpening]);
-        tool('compass').click();const ordinarySettings=compassSettings();tool('position-utensils').click();
+        tool('measuring-tools').click();tool('compass').click();const ordinarySettings=compassSettings();tool('measuring-tools').click();
         add('compass');const radiusField=doc.querySelector('[data-ag-utensil-radius]'),apply=doc.querySelector('[data-ag-utensil-radius-apply]');
         radiusField.value='-2';apply.click();assert(radiusField.getAttribute('aria-invalid')==='true','Compass rejects a negative radius');
         radiusField.value='3.25';apply.click();assert(Number(utensil('compass').dataset.agUtensilSize)===130,'Positioned compass sets exact 3.25 cm opening');
@@ -3786,11 +3786,11 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         d=cap().demo.labDrawing;c=d.circles.at(-1);assert(c.r===130&&M.isLabArc(c)&&Math.abs(c.sweep-90)<.2&&Math.hypot(d.points[c.i][0]-b[0],d.points[c.i][1]-b[1])<1e-6,'Arc uses the same exact opening at the new centre: '+JSON.stringify({c,centre:b,actual:d.points[c.i]}));
         assert(JSON.stringify(utensil('compass').getAttribute('transform'))===second,'Drawing an arc never moves the compass');
         const positive=JSON.stringify(c);tool('undo').click();action('compass-arc').click();tap([b[0]+180,b[1]],108);tap([b[0],b[1]-180],109);arcAction('clockwise').click();arcAction('commit').click();d=cap().demo.labDrawing;c=d.circles.at(-1);assert(M.isLabArc(c)&&c.r===130&&Math.abs(c.sweep+270)<.2&&Math.abs(c.start-JSON.parse(positive).start)<.2,'Clockwise commits negative 270° sweep through the same endpoints');tool('undo').click();action('compass-arc').click();tap([b[0]+180,b[1]],110);tap([b[0],b[1]-180],111);arcAction('anticlockwise').click();arcAction('commit').click();
-        tool('compass').click();assert(compassSettings()===ordinarySettings,'Completing a physical circle and arc preserves ordinary compass settings');tool('position-utensils').click();
+        tool('measuring-tools').click();tool('compass').click();assert(compassSettings()===ordinarySettings,'Completing a physical circle and arc preserves ordinary compass settings');tool('measuring-tools').click();
         const pub=P.createDocument();pub.addCurrent(id,cap());assert(P.renderItem(pub.list()[0],false).querySelector('[data-ag-compass-arc]')&&!P.renderItem(pub.list()[0],false).querySelector('[data-ag-utensil]'),'Publication keeps actual arc but excludes physical compass');
         tool('undo').click();tool('undo').click();assert(geometry()===before,'Undo removes only committed circle and arc geometry');
         tool('position-utensils').click();action('compass-arc').click();tap([b[0]+130,b[1]],105);tap([b[0],b[1]-130],107);arcAction('cancel').click();assert(geometry()===before,'Cancelling chosen arc leaves no provisional centre or ink');
-        tool('compass').click();assert(compassSettings()===ordinarySettings,'Cancelling a physical arc preserves ordinary compass settings');tool('position-utensils').click();action('remove').click();
+        tool('measuring-tools').click();tool('compass').click();assert(compassSettings()===ordinarySettings,'Cancelling a physical arc preserves ordinary compass settings');tool('measuring-tools').click();action('remove').click();
       }
       action('visibility').click();tool('measuring-tools').click();max.click();await tick(150);
       assert(work.viewBox.baseVal.width===1188&&work.viewBox.baseVal.height===840,'Instrument review restores selected paper');
