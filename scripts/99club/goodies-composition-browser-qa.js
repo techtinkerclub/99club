@@ -1983,6 +1983,24 @@ async function run(){
       assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Question geometry unchanged after auxiliary construction and erase');
       doc.querySelector('[data-ag-aux="undo"]').click();assert(auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Undo restores erased mark');
       doc.querySelector('[data-ag-inspect="clear"]').click();assert(!auxiliary.children.length,'Clear removes auxiliary marks as well as instruments');
+      const tapPosition=p=>{const v=new iw.DOMPoint(...p).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:v.x,clientY:v.y}))};
+      instrumentPicker.querySelector('[data-ag-instrument-choice="ruler"]').click();
+      const origin=handlePosition(inspectSvg,'centre'),tip=handlePosition(inspectSvg,'handle'),length=Math.hypot(tip[0]-origin[0],tip[1]-origin[1]),u=tip.map((v,i)=>(v-origin[i])/length),normal=[-u[1],u[0]],at=(x,y=0)=>origin.map((v,i)=>v+x*u[i]+y*normal[i]);
+      drawMarks.click();const guide=doc.querySelector('[data-ag-aux-guide="edge"]');assert(!guide.hidden&&guide.getAttribute('aria-pressed')==='false','Free drawing remains the default');
+      guide.click();tapPosition(at(30));assert(auxiliary.querySelector('[data-ag-aux-edge-guide]'),'First tap locks a real ruler edge');
+      tapPosition(at(100,25));const guided=auxiliary.querySelector('[data-ag-aux-mark="segment"]');
+      const distanceToEdge=p=>Math.abs((p[0]-origin[0])*normal[0]+(p[1]-origin[1])*normal[1]);
+      assert(guided&&distanceToEdge([+guided.getAttribute('x1'),+guided.getAttribute('y1')])<1e-5&&distanceToEdge([+guided.getAttribute('x2'),+guided.getAttribute('y2')])<1e-5,'Guided endpoints lie exactly on the drawn ruler edge despite an off-edge pointer');
+      assert(!auxiliary.querySelector('[data-ag-aux-edge-guide]'),'Completed mark releases the temporary edge lock');
+      guide.click();assert(guide.getAttribute('aria-pressed')==='false','Edge following can be disabled for independent methods');
+      instrumentPicker.querySelector('[data-ag-instrument-choice="compass"]').click();
+      const compass=overlay.querySelector('[data-geometry-instrument="compass"]');
+      const expectedCircle=['cx','cy','r'].map(k=>+compass.getAttribute(k));drawMarks.click();
+      const trace=doc.querySelector('[data-ag-aux-guide="compass"]');assert(!trace.hidden,'Positioned compass offers a trace action');trace.click();
+      const traced=auxiliary.querySelector('[data-ag-aux-mark="circle"]');assert(traced&&['cx','cy','r'].every((k,i)=>Math.abs(+traced.getAttribute(k)-expectedCircle[i])<1e-6),'Traced circle uses the actual compass centre and aperture');
+      doc.querySelector('[data-ag-aux="undo"]').click();assert(!auxiliary.querySelector('[data-ag-aux-mark="circle"]')&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Undo removes traced circle without affecting guided segment');
+      doc.querySelector('[data-ag-inspect="clear"]').click();
+
 
     }
     doc.querySelector('[data-ag-challenge-mode="diagonal-bisect"]').click();await tick();
