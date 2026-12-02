@@ -793,7 +793,7 @@ function syncHistoryActions(obj){
 // DOM events do not bubble out of widget iframes. Dismiss keyboards in
 // other documents without swallowing the user's original interaction.
 function dismissOtherKeyboards(except=null){
-  G.dismissOnscreenKeyboards?.();
+  if(except)G.dismissOnscreenKeyboards?.();
   for(const {doc} of innerConnections.values()){
     if(doc!==except)doc.defaultView?.TT99Goodies?.dismissOnscreenKeyboards?.();
   }
