@@ -5265,15 +5265,15 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
  // used in the explorer. No computed answer or target angle is displayed.
  function mountAngleMeasurement(box,svg,d,{inspectionPoints=null,snapModel=null,calibrated=false,onChoose=null,isDrawing=()=>false,onPoseChange=null}={}){
   const N='http://www.w3.org/2000/svg',vertex=[400,220],rays=[mod(d.rotation||0),mod((d.rotation||0)+d.angle)],radius=inspectionPoints?155:208;
-  let active=false,centre=null,start=0,aligned=false,full=false,direction=1,drag=null,preview=null,kind='protractor',corner=0,opening=100,keep=false,slide=false;
+  let active=false,centre=null,start=0,aligned=false,full=false,direction=1,drag=null,preview=null,kind='protractor',corner=0,opening=100,keep=false,slide=false,docked=false;
   const parked=new Map();
   const pose=()=>({kind,centre:centre?.slice()||null,start,aligned,full,direction,corner,opening});
-  function loadPose(p){({kind,centre,start,aligned,full,direction,corner,opening}=p);centre=centre?.slice()||null;slide=false;drag=null;preview=null}
+  function loadPose(p){({kind,centre,start,aligned,full,direction,corner,opening}=p);centre=centre?.slice()||null;slide=false;docked=false;drag=null;preview=null}
   const bar=document.createElement('div');bar.className='gd-ag-inspect-tools';
   const message=document.createElement('span');message.className='gd-ag-inspect-message';message.setAttribute('role','status');
   const layer=document.createElementNS(N,'g');layer.setAttribute('data-ag-measure-overlay','1');layer.setAttribute('pointer-events','none');svg.append(layer);
   function button(id,label,fn){const b=instrumentButton(bar,id,label,label,fn,'agMeasure');b.classList.add('gd-ag-inspect-btn');return b}
-  const show=button('show','Protractor',()=>{active=!active;if(!active){centre=null;aligned=false;preview=null;parked.clear();slide=false}paint()});
+  const show=button('show','Protractor',()=>{active=!active;if(!active){centre=null;aligned=false;preview=null;parked.clear();slide=false;docked=false}paint()});
   // Reuse the construction toolbar's labelled instrument icons. Selecting
   // a different utensil retains its current centre and orientation.
   const instrumentChoices=[];
@@ -5282,20 +5282,24 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    const palette=document.createElement('div');palette.dataset.agInstrument='1';palette.setAttribute('role','group');palette.setAttribute('aria-label','Physical instruments');palette.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%';
    bar.append(palette);
    for(const [value,label] of [['protractor','Protractor'],['ruler','Ruler'],['square45','45° set square'],['square30','30°–60° set square'],['compass','Compass']]){
-    const b=instrumentButton(palette,value,label,'Use '+label,()=>{onChoose?.();if(value!==kind||!active){const previous=pose(),saved=parked.get(value);if(keep&&active&&centre&&value!==kind)parked.set(kind,previous);if(saved){parked.delete(value);loadPose(saved)}else if(keep&&active&&centre&&value!==kind){const p=initialCentre();loadPose({kind:value,centre:[p[0]+25*parked.size,p[1]-25*parked.size],start:0,aligned:false,full:false,direction:1,corner:0,opening:100})}else{kind=value;slide=false}}active=true;drag=null;preview=null;if(!centre)centre=initialCentre();paint()},'agMeasure');b.classList.add('gd-ag-inspect-btn');b.dataset.agInstrumentChoice=value;b.setAttribute('aria-label',label);b.style.minHeight='44px';instrumentChoices.push([value,b]);
+    const b=instrumentButton(palette,value,label,'Use '+label,()=>{onChoose?.();if(value!==kind||!active){const previous=pose(),saved=parked.get(value);if(keep&&active&&centre&&value!==kind)parked.set(kind,previous);if(saved){parked.delete(value);loadPose(saved)}else if(keep&&active&&centre&&value!==kind){const p=initialCentre();loadPose({kind:value,centre:[p[0]+25*parked.size,p[1]-25*parked.size],start:0,aligned:false,full:false,direction:1,corner:0,opening:100})}else{kind=value;slide=false;docked=false}}active=true;drag=null;preview=null;if(!centre)centre=initialCentre();paint()},'agMeasure');b.classList.add('gd-ag-inspect-btn');b.dataset.agInstrumentChoice=value;b.setAttribute('aria-label',label);b.style.minHeight='44px';instrumentChoices.push([value,b]);
    }
   }
-  const keepButton=inspectionPoints&&onChoose?button('duplicate','Keep instruments',()=>{keep=!keep;if(!keep){parked.clear();slide=false}paint();onPoseChange?.()}):null;
+  const keepButton=inspectionPoints&&onChoose?button('duplicate','Keep instruments',()=>{keep=!keep;if(!keep){parked.clear();slide=false;docked=false}paint();onPoseChange?.()}):null;
   if(keepButton)keepButton.dataset.agMeasure='keep-instruments';
-  const slideButton=inspectionPoints&&onChoose?button('move','Slide along ruler',()=>{slide=!slide;paint();onPoseChange?.()}):null;
+  const slideButton=inspectionPoints&&onChoose?button('move','Slide along ruler',()=>{slide=!slide;if(!slide)docked=false;paint();onPoseChange?.()}):null;
   if(slideButton)slideButton.dataset.agMeasure='slide-along-ruler';
-  const cornerBtn=button('corner','Corner',()=>{corner=(corner+1)%3;paint();onPoseChange?.()});
+  const alignBase=inspectionPoints&&onChoose?button('snap','Align base to ruler',()=>{const r=parked.get('ruler');if(!r||!centre||!kind.startsWith('square'))return;start=r.start;direction=r.direction;centre=dockedCentre(centre,r);aligned=true;slide=true;docked=true;paint();onPoseChange?.()}):null;
+  if(alignBase)alignBase.dataset.agMeasure='align-base-to-ruler';
+  function dockedCentre(p,r){const u=[Math.cos(r.start*D),-Math.sin(r.start*D)],{v}=squareGeometry([0,0],r.start,kind,corner,r.direction),length=labDist([0,0],v),max=Math.max(0,(calibrated?400:320)-length);return labAt(r.centre,u,Math.max(0,Math.min(max,labDot(labSub(p,r.centre),u))))}
+  function unlockDock(){docked=false;slide=false}
+  const cornerBtn=button('corner','Corner',()=>{unlockDock();corner=(corner+1)%3;paint();onPoseChange?.()});
   const format=button('format','360° protractor',()=>{full=!full;paint();onPoseChange?.()});
-  const flip=button('flip','Flip',()=>{direction*=-1;paint();onPoseChange?.()});
-  const left=button('left','−1°',()=>{start=mod(start-1);aligned=true;paint();onPoseChange?.()});
-  const right=button('right','+1°',()=>{start=mod(start+1);aligned=true;paint();onPoseChange?.()});
-  const reset=button('reset','Reset',()=>{centre=null;aligned=false;start=0;direction=1;preview=null;paint();onPoseChange?.()});
-  const remove=inspectionPoints&&onChoose?button('clear','Remove instrument',()=>{const next=[...parked.values()].at(-1);if(next){parked.delete(next.kind);loadPose(next)}else{active=false;centre=null;aligned=false;drag=null;preview=null;slide=false}paint();onPoseChange?.()}):null;
+  const flip=button('flip','Flip',()=>{unlockDock();direction*=-1;paint();onPoseChange?.()});
+  const left=button('left','−1°',()=>{unlockDock();start=mod(start-1);aligned=true;paint();onPoseChange?.()});
+  const right=button('right','+1°',()=>{unlockDock();start=mod(start+1);aligned=true;paint();onPoseChange?.()});
+  const reset=button('reset','Reset',()=>{unlockDock();centre=null;aligned=false;start=0;direction=1;preview=null;paint();onPoseChange?.()});
+  const remove=inspectionPoints&&onChoose?button('clear','Remove instrument',()=>{const next=[...parked.values()].at(-1);if(next){parked.delete(next.kind);loadPose(next)}else{active=false;centre=null;aligned=false;drag=null;preview=null;slide=false;docked=false}paint();onPoseChange?.()}):null;
   if(remove)remove.dataset.agMeasure='remove-instrument';
   bar.append(message);box.insertBefore(bar,svg);
   function el(tag,attrs){const n=document.createElementNS(N,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));layer.append(n);return n}
@@ -5313,12 +5317,13 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    if(remove)remove.hidden=!active;
    if(keepButton){keepButton.setAttribute('aria-pressed',String(keep));keepButton.classList.toggle('gd-btn--primary',keep)}
    if(slideButton){slideButton.hidden=!active||!kind.startsWith('square')||!parked.has('ruler');slideButton.setAttribute('aria-pressed',String(slide));slideButton.classList.toggle('gd-btn--primary',slide)}
+   if(alignBase){alignBase.hidden=!active||!centre||!kind.startsWith('square')||!parked.has('ruler');alignBase.setAttribute('aria-pressed',String(docked));alignBase.classList.toggle('gd-btn--primary',docked)}
    svg.style.touchAction=active||isDrawing()?'none':'auto';
    message.textContent=!active?(inspectionPoints?'Select an instrument when you are ready to measure.':'Select the protractor when you are ready to measure.'):!centre?'Tap the angle vertex to position the centre.':!aligned?'Tap or slide along an arm to align the zero line.':'Read the correct scale. Drag a graduation to realign, or drag the centre to reposition.';
    if(isDrawing())message.textContent=active?'Instrument stays in place while drawing. Select its icon to move or rotate it again.':'Draw temporary marks. Select an instrument when needed.';
    for(const p of parked.values())drawPose(p,false);
    if(!active)return;
-   if(inspectionPoints&&!isDrawing()){message.textContent=!centre?'Tap to position the instrument.':kind==='compass'?'Drag the centre to move; drag the radius handle to change its opening.':'Drag the centre to move; drag the amber handle to rotate. No answer is calculated.';if(keep)message.textContent+=' Kept instruments stay on the paper; select their icons to move them.';if(slide)message.textContent+=' Slide mode: move the centre parallel to the retained ruler.'}
+   if(inspectionPoints&&!isDrawing()){message.textContent=!centre?'Tap to position the instrument.':kind==='compass'?'Drag the centre to move; drag the radius handle to change its opening.':'Drag the centre to move; drag the amber handle to rotate. No answer is calculated.';if(keep)message.textContent+=' Kept instruments stay on the paper; select their icons to move them.';if(docked)message.textContent+=' Base aligned to the ruler. Slide the centre along the edge; the instruments stay in contact.';else if(slide)message.textContent+=' Slide mode: move the centre parallel to the retained ruler.'}
    if(!centre&&preview){const q=snapCentre(preview);if(labDist(q,preview)<.001&&(inspectionPoints||labDist(q,vertex)<.001))el('circle',{cx:q[0],cy:q[1],r:12,fill:'#c5e3da',stroke:'#287c70','stroke-width':2})}
    if(!centre)return;
    drawPose(pose(),true);
@@ -5329,7 +5334,9 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    let handleRadius=radius;if(kind==='protractor')G.instruments.protractor(layer,{x:centre[0],y:centre[1],radius,start,direction,full});else if(kind==='ruler'){handleRadius=calibrated?400:320;G.instruments.ruler(layer,{x:centre[0],y:centre[1],width:handleRadius,length:handleRadius/40,height:44,tickHeight:23,angle:start,side:direction,labelSize:11,unitLabel:calibrated})}else if(kind.startsWith('square')){handleRadius=140;drawSquare(layer,centre,start,kind,corner,direction)}else{handleRadius=opening;el('circle',{cx:centre[0],cy:centre[1],r:opening,fill:'none',stroke:'#b77b32','stroke-width':1.8,'stroke-dasharray':'5 3','data-geometry-instrument':'compass'})}
    const body=layer.children[before];if(body){body.setAttribute('data-ag-instrument-pose',kind);body.setAttribute('data-ag-instrument-retained',String(!selected))}
    if(!selected)return;
-   const zero=polar(...centre,handleRadius,start);
+   if(docked&&kind.startsWith('square')){const {v}=squareGeometry(centre,start,kind,corner,direction);el('line',{x1:centre[0],y1:centre[1],x2:v[0],y2:v[1],stroke:'#16796e','stroke-width':2.6,'data-ag-docked-square-base':'1'})}
+   // The drawing handle must use the same exact geometry as the instrument edge.
+   const zero=exactPolar(...centre,handleRadius,start);
    el('line',{x1:centre[0],y1:centre[1],x2:zero[0],y2:zero[1],stroke:'#b77b32','stroke-width':2.5});
    el('circle',{cx:centre[0],cy:centre[1],r:7,fill:'#fff',stroke:'#287c70','stroke-width':2,'data-ag-measure-centre':'1'});
    el('circle',{cx:zero[0],cy:zero[1],r:8,fill:'#e4b56a',stroke:'#fff','stroke-width':2,'data-ag-measure-handle':'1'});
@@ -5338,14 +5345,14 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    if(!active||isDrawing()||e.button!==0)return;const p=point(e);if(!p)return;e.preventDefault();
    if(!centre){centre=snapCentre(p);aligned=false;preview=null;paint();return}
    drag={id:e.pointerId,kind:labDist(p,centre)<=tol()?'centre':'rotate',origin:centre.slice()};
-   if(drag.kind==='rotate'&&labDist(p,centre)>10){start=orientation(p);if(kind==='compass')opening=Math.max(5,labDist(p,centre));aligned=true}
+   if(drag.kind==='rotate'&&labDist(p,centre)>10){if(docked)unlockDock();start=orientation(p);if(kind==='compass')opening=Math.max(5,labDist(p,centre));aligned=true}
    try{svg.setPointerCapture(e.pointerId)}catch(_){}paint();
   });
   svg.addEventListener('pointermove',e=>{
    if(!active||isDrawing())return;const p=point(e);if(!p)return;
    if(!centre){preview=p;paint();return}
    if(!drag||drag.id!==e.pointerId)return;e.preventDefault();
-   if(drag.kind==='centre'){if(slide&&parked.has('ruler')){const a=parked.get('ruler').start,u=[Math.cos(a*D),-Math.sin(a*D)];centre=labAt(drag.origin,u,labDot(labSub(p,drag.origin),u))}else centre=snapCentre(p)}else if(labDist(p,centre)>10){start=orientation(p);if(kind==='compass')opening=Math.max(5,labDist(p,centre));aligned=true}paint();
+   if(drag.kind==='centre'){if(slide&&parked.has('ruler')){const r=parked.get('ruler'),u=[Math.cos(r.start*D),-Math.sin(r.start*D)],q=labAt(drag.origin,u,labDot(labSub(p,drag.origin),u));centre=docked?dockedCentre(q,r):q}else centre=snapCentre(p)}else if(labDist(p,centre)>10){if(docked)unlockDock();start=orientation(p);if(kind==='compass')opening=Math.max(5,labDist(p,centre));aligned=true}paint();
   });
   const finish=e=>{if(drag?.id===e.pointerId)drag=null};svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',finish);svg.addEventListener('lostpointercapture',finish);
   function drawingEdges(){return [...(active?edgesFor(pose()):[]),...[...parked.values()].flatMap(edgesFor)]}

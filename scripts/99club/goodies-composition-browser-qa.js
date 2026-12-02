@@ -2046,7 +2046,11 @@ async function run(){
       {
         const rulerButton=instrumentPicker.querySelector('[data-ag-instrument-choice="ruler"]'),squareButton=instrumentPicker.querySelector('[data-ag-instrument-choice="square45"]'),keep=doc.querySelector('[data-ag-measure="keep-instruments"]');
         rulerButton.click();keep.click();
-        const retainedOrigin=handlePosition(inspectSvg,'centre'),retainedTip=handlePosition(inspectSvg,'handle'),direction=retainedTip.map((v,i)=>v-retainedOrigin[i]),magnitude=Math.hypot(...direction),u=direction.map(v=>v/magnitude),n=[-u[1],u[0]];
+        // Exercise a non-axis-aligned ruler, deriving the reference from its
+        // actual rendered measuring edge rather than a rounded visual handle.
+        const o=handlePosition(inspectSvg,'centre');
+        dragInstrument(inspectSvg,handlePosition(inspectSvg,'handle'),[o[0]+200*Math.cos(33*Math.PI/180),o[1]-200*Math.sin(33*Math.PI/180)]);
+        const rulerBody=overlay.querySelector('[data-geometry-instrument="ruler"]'),matrix=rulerBody.transform.baseVal.getItem(0).matrix.multiply(rulerBody.transform.baseVal.getItem(1).matrix),rect=rulerBody.querySelector('rect'),magnitude=+rect.getAttribute('width'),retainedOrigin=[matrix.e,matrix.f],u=[matrix.a,matrix.b],n=[-u[1],u[0]];
         const rulerTransform=()=>overlay.querySelector('[data-geometry-instrument="ruler"]').getAttribute('transform'),initialTransform=rulerTransform();
         squareButton.click();assert(overlay.querySelector('[data-geometry-instrument="square45"]')&&rulerTransform()===initialTransform,'Adding set square retains independent ruler position');
         assert(rulerButton.dataset.agInstrumentRetained==='true'&&squareButton.getAttribute('aria-pressed')==='true','Retained and selected states are distinct');
@@ -2054,10 +2058,24 @@ async function run(){
         const before=handlePosition(inspectSvg,'centre'),beforeHandle=handlePosition(inspectSvg,'handle'),desired=before.map((v,i)=>v+50*u[i]+25*n[i]);
         dragInstrument(inspectSvg,before,desired);
         const after=handlePosition(inspectSvg,'centre'),afterHandle=handlePosition(inspectSvg,'handle'),delta=after.map((v,i)=>v-before[i]);
-        assert(Math.abs(delta[0]*n[0]+delta[1]*n[1])<1e-6&&Math.abs(delta[0]*u[0]+delta[1]*u[1]-50)<1e-6,'Square slides only parallel to retained ruler');
+        assert(Math.abs(delta[0]*n[0]+delta[1]*n[1])<1e-5&&Math.abs(delta[0]*u[0]+delta[1]*u[1]-50)<.05,'Square slides only parallel to retained ruler');
         assert(Math.hypot(...afterHandle.map((v,i)=>v-after[i]-(beforeHandle[i]-before[i])))<1e-6&&rulerTransform()===initialTransform,'Sliding preserves square orientation and fixed ruler');
+        const alignBase=doc.querySelector('[data-ag-measure="align-base-to-ruler"]');
+        assert(!alignBase.hidden,'Retained ruler offers exact base alignment');
+        const along=p=>p.reduce((sum,v,i)=>sum+(v-retainedOrigin[i])*u[i],0),across=p=>p.reduce((sum,v,i)=>sum+(v-retainedOrigin[i])*n[i],0);
+        const checkContact=()=>{const edge=overlay.querySelector('[data-ag-docked-square-base]');assert(edge,'Docked base highlighted');const ends=[[+edge.getAttribute('x1'),+edge.getAttribute('y1')],[+edge.getAttribute('x2'),+edge.getAttribute('y2')]];assert(ends.every(p=>Math.abs(across(p))<.001&&along(p)>=-.001&&along(p)<=magnitude+.001),'Actual square base contacts ruler and fits within finite ruler edge');return ends};
+        alignBase.click();assert(alignBase.getAttribute('aria-pressed')==='true'&&slide.getAttribute('aria-pressed')==='true','Alignment activates contact-preserving sliding');
+        checkContact();
+        for(const shift of [-500,500]){
+          const p=handlePosition(inspectSvg,'centre');dragInstrument(inspectSvg,p,p.map((v,i)=>v+shift*u[i]+70*n[i]));checkContact();
+        }
+        assert(rulerTransform()===initialTransform,'Aligning and sliding never moves the retained ruler');
+        doc.querySelector('[data-ag-measure="right"]').click();assert(alignBase.getAttribute('aria-pressed')==='false'&&slide.getAttribute('aria-pressed')==='false'&&!overlay.querySelector('[data-ag-docked-square-base]'),'Explicit rotation releases the contact constraint');
+        alignBase.click();checkContact();
+        const otherSquare=instrumentPicker.querySelector('[data-ag-instrument-choice="square30"]');otherSquare.click();alignBase.click();checkContact();
+        doc.querySelector('[data-ag-measure="remove-instrument"]').click();assert(overlay.querySelector('[data-geometry-instrument="square45"]')&&overlay.querySelector('[data-geometry-instrument="ruler"]')&&!overlay.querySelector('[data-geometry-instrument="square30"]'),'30–60 square can also dock and be independently removed');
         drawMarks.click();assert(overlay.querySelectorAll('[data-ag-instrument-pose]').length===2,'Drawing preserves both instruments');inspectTap(0);inspectTap(2);assert(auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Drawing remains available with two instruments');
-        rulerButton.click();assert(JSON.stringify(handlePosition(inspectSvg,'centre'))===JSON.stringify(retainedOrigin),'Selecting retained ruler restores its independent pose');
+        rulerButton.click();assert(Math.hypot(...handlePosition(inspectSvg,'centre').map((v,i)=>v-retainedOrigin[i]))<.001,'Selecting retained ruler restores its independent pose');
         doc.querySelector('[data-ag-measure="remove-instrument"]').click();assert(!overlay.querySelector('[data-geometry-instrument="ruler"]')&&overlay.querySelector('[data-geometry-instrument="square45"]')&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Remove only selected instrument, keeping square and drawing');
         doc.querySelector('[data-ag-inspect="clear"]').click();assert(!overlay.children.length&&!auxiliary.children.length,'Clear removes retained tools and marks');keep.click();
       }
