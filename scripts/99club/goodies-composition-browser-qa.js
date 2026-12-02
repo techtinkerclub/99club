@@ -2180,7 +2180,13 @@ async function run(){
       const drawn=cap().lab,ends=drawn.segments.at(-1).map(i=>drawn.points[i]);assert(ends.length===2&&ends.every(p=>Math.abs(p[0]-340)<1e-6)&&ends.some(p=>Math.abs(p[1]-202)<1e-6)&&ends.some(p=>Math.abs(p[1]-302)<1e-6),'Guided ink produces an exact perpendicular at A in the assessed model');
       assert(utensil('square45').hasAttribute('data-ag-utensil-dock')&&JSON.stringify(pose('square45'))===JSON.stringify(square),'Fixed challenge drawing preserves docked pose');
       tool('undo').click();assert(ink()===before,'Undo restores fixed challenge givens and removes only drawn ink');
-      follow.click();if(wasSnap)snapBox.click();tool('position-utensils').click();tray.querySelector('[data-ag-utensil-action="visibility"]').click();tool('measuring-tools').click();tool('segment').click();
+      follow.click();if(wasSnap)snapBox.click();tool('position-utensils').click();
+      add('compass');const compassBefore=pose('compass');action('compass-pickup').click();
+      tap([340,302],116);assert(labSvg.querySelector('[data-ag-compass-pickup-point]'),'Pickup marks the first existing point');
+      tap([340,302],117);assert(labSvg.querySelector('[data-ag-compass-pickup-point]'),'Pickup rejects selecting the same point twice');
+      tap([580,302],118);const picked=pose('compass');assert(picked.size===240&&picked.x===compassBefore.x&&picked.y===compassBefore.y&&ink()===before,'Pickup transfers exact AB length to compass without moving it or creating ink');
+      action('compass-pickup').click();tap([340,302],119);tool('position-utensils').click();assert(!labSvg.querySelector('[data-ag-compass-pickup-point]')&&pose('compass').size===240&&ink()===before,'Cancelling pickup preserves original opening and challenge geometry');
+      action('remove').click();tray.querySelector('[data-ag-utensil-action="visibility"]').click();tool('measuring-tools').click();tool('segment').click();
       assert(readiness().dataset.ready==='false'&&!labSvg.querySelector('[data-ag-utensil]'),'Return to normal construction without revealing an answer');
     }
     tapLab(340,302);tapLab(cx,cy);assert(readiness().textContent.includes('Join B'),'Incomplete triangle gives specific missing connection');tapLab(580,302);tapLab(cx,cy);await tick();
