@@ -1950,9 +1950,28 @@ async function run(){
       assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Physical instruments never calculate the answer');
       assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Physical instrument operations preserve the original question');
       doc.querySelector('[data-ag-inspect="clear"]').click();assert(!overlay.children.length&&!instrumentPicker.closest('.gd-ag-inspect-tools').hidden,'Clear removes instrument while keeping toolbar available');
-      const auxiliary=inspectSvg.querySelector('[data-ag-auxiliary]');
-      doc.querySelector('[data-ag-inspect="auxiliary"]').click();inspectTap(0);inspectTap(2);
-      assert(auxiliary.querySelectorAll('[data-ag-aux-mark="segment"]').length===1,'Auxiliary diagonal can be drawn between existing vertices');
+      const auxiliary=inspectSvg.querySelector('[data-ag-auxiliary]'),drawMarks=doc.querySelector('[data-ag-inspect="auxiliary"]');
+      instrumentPicker.querySelector('[data-ag-instrument-choice="square45"]').click();
+      dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
+      dragInstrument(inspectSvg,handlePosition(inspectSvg,'handle'),inspectPoints[1]);
+      const placedCentre=handlePosition(inspectSvg,'centre'),placedHandle=handlePosition(inspectSvg,'handle');
+      const instrumentUnchanged=()=>overlay.querySelector('[data-geometry-instrument="square45"]')&&JSON.stringify(handlePosition(inspectSvg,'centre'))===JSON.stringify(placedCentre)&&JSON.stringify(handlePosition(inspectSvg,'handle'))===JSON.stringify(placedHandle);
+      drawMarks.click();assert(instrumentUnchanged(),'Draw marks keeps the aligned instrument in place');
+      inspectTap(0);inspectTap(2);
+      assert(auxiliary.querySelectorAll('[data-ag-aux-mark="segment"]').length===1&&instrumentUnchanged(),'Draw segment without moving or removing the set square');
+      for(const kind of ['ray','line']){
+        doc.querySelector('[data-ag-aux="'+kind+'"]').click();inspectTap(0);inspectTap(2);
+        const mark=auxiliary.querySelector('[data-ag-aux-mark="'+kind+'"]'),a=[+mark.getAttribute('x1'),+mark.getAttribute('y1')],b=[+mark.getAttribute('x2'),+mark.getAttribute('y2')],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+        assert(distance(a,b)>distance(inspectPoints[0],inspectPoints[2])&&instrumentUnchanged(),'Extended '+kind+' passes beyond its direction point while the instrument remains fixed');
+        if(kind==='ray')assert(distance(a,inspectPoints[0])<1e-6,'Ray starts exactly at selected vertex');
+        else assert(distance(a,inspectPoints[0])>1,'Infinite line extends behind its first point');
+        doc.querySelector('[data-ag-aux="undo"]').click();assert(!auxiliary.querySelector('[data-ag-aux-mark="'+kind+'"]'),'Undo removes only the extended '+kind);
+      }
+      drawMarks.click();assert(instrumentUnchanged()&&inspectSvg.style.touchAction==='none','Leaving drawing resumes instrument movement without clearing its pose');
+      dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[2]);
+      assert(Math.hypot(...handlePosition(inspectSvg,'centre').map((v,i)=>v-inspectPoints[2][i]))<1e-6,'Instrument can be repositioned after drawing');
+      doc.querySelector('[data-ag-measure="remove-instrument"]').click();assert(!overlay.children.length&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Remove instrument leaves auxiliary marks intact');
+      drawMarks.click();
       doc.querySelector('[data-ag-aux="circle"]').click();inspectTap(0);inspectTap(1);
       assert(auxiliary.querySelector('[data-ag-aux-mark="circle"]'),'Auxiliary compass circle is retained');
       doc.querySelector('[data-ag-aux="undo"]').click();assert(!auxiliary.querySelector('[data-ag-aux-mark="circle"]')&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Undo only removes latest auxiliary mark');
