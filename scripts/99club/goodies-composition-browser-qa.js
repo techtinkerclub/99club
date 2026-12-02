@@ -2035,6 +2035,25 @@ async function run(){
       assert(!arcs().length&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Erase can remove the arc without altering other construction marks');
 
       doc.querySelector('[data-ag-inspect="clear"]').click();
+      {
+        const rulerButton=instrumentPicker.querySelector('[data-ag-instrument-choice="ruler"]'),squareButton=instrumentPicker.querySelector('[data-ag-instrument-choice="square45"]'),keep=doc.querySelector('[data-ag-measure="keep-instruments"]');
+        rulerButton.click();keep.click();
+        const retainedOrigin=handlePosition(inspectSvg,'centre'),retainedTip=handlePosition(inspectSvg,'handle'),direction=retainedTip.map((v,i)=>v-retainedOrigin[i]),magnitude=Math.hypot(...direction),u=direction.map(v=>v/magnitude),n=[-u[1],u[0]];
+        const rulerTransform=()=>overlay.querySelector('[data-geometry-instrument="ruler"]').getAttribute('transform'),initialTransform=rulerTransform();
+        squareButton.click();assert(overlay.querySelector('[data-geometry-instrument="square45"]')&&rulerTransform()===initialTransform,'Adding set square retains independent ruler position');
+        assert(rulerButton.dataset.agInstrumentRetained==='true'&&squareButton.getAttribute('aria-pressed')==='true','Retained and selected states are distinct');
+        const slide=doc.querySelector('[data-ag-measure="slide-along-ruler"]');assert(!slide.hidden,'A retained ruler enables constrained square sliding');slide.click();
+        const before=handlePosition(inspectSvg,'centre'),beforeHandle=handlePosition(inspectSvg,'handle'),desired=before.map((v,i)=>v+50*u[i]+25*n[i]);
+        dragInstrument(inspectSvg,before,desired);
+        const after=handlePosition(inspectSvg,'centre'),afterHandle=handlePosition(inspectSvg,'handle'),delta=after.map((v,i)=>v-before[i]);
+        assert(Math.abs(delta[0]*n[0]+delta[1]*n[1])<1e-6&&Math.abs(delta[0]*u[0]+delta[1]*u[1]-50)<1e-6,'Square slides only parallel to retained ruler');
+        assert(Math.hypot(...afterHandle.map((v,i)=>v-after[i]-(beforeHandle[i]-before[i])))<1e-6&&rulerTransform()===initialTransform,'Sliding preserves square orientation and fixed ruler');
+        drawMarks.click();assert(overlay.querySelectorAll('[data-ag-instrument-pose]').length===2,'Drawing preserves both instruments');inspectTap(0);inspectTap(2);assert(auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Drawing remains available with two instruments');
+        rulerButton.click();assert(JSON.stringify(handlePosition(inspectSvg,'centre'))===JSON.stringify(retainedOrigin),'Selecting retained ruler restores its independent pose');
+        doc.querySelector('[data-ag-measure="remove-instrument"]').click();assert(!overlay.querySelector('[data-geometry-instrument="ruler"]')&&overlay.querySelector('[data-geometry-instrument="square45"]')&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Remove only selected instrument, keeping square and drawing');
+        doc.querySelector('[data-ag-inspect="clear"]').click();assert(!overlay.children.length&&!auxiliary.children.length,'Clear removes retained tools and marks');keep.click();
+      }
+
 
 
     }
