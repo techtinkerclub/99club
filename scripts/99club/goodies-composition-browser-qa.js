@@ -2162,7 +2162,7 @@ async function run(){
     const [cx,cy]=M.polar(340,302,labTask.length*40,labTask.angle);
     const readiness=()=>doc.querySelector('[data-ag-construction-readiness]');assert(readiness()?.textContent.includes('third vertex')&&readiness().dataset.ready==='false','Empty construction explains what is missing');
     {
-      const tool=id=>tray.querySelector('[data-ag-tool="'+id+'"]'),add=kind=>tray.querySelector('[data-ag-utensil-add="'+kind+'"]').click(),utensil=kind=>labSvg.querySelector('[data-ag-utensil-kind="'+kind+'"]'),action=id=>labSvg.querySelector('[data-ag-utensil-action="'+id+'"]');
+      const kit=doc.querySelector('[data-ag-physical-panel]'),tool=id=>tray.querySelector('[data-ag-tool="'+id+'"]')||kit.querySelector('[data-ag-tool="'+id+'"]'),add=kind=>kit.querySelector('[data-ag-utensil-add="'+kind+'"]').click(),utensil=kind=>labSvg.querySelector('[data-ag-utensil-kind="'+kind+'"]'),action=id=>labSvg.querySelector('[data-ag-utensil-action="'+id+'"]');
       const event=(node,type,p,id)=>{const v=new win.DOMPoint(...p).matrixTransform(labSvg.getScreenCTM());node.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',button:0,buttons:type==='pointerup'?0:1,clientX:v.x,clientY:v.y}))};
       const pose=kind=>{const g=utensil(kind),m=g.transform.baseVal.getItem(0).matrix;return {x:m.e,y:m.f,angle:Number(g.dataset.agUtensilAngle),size:Number(g.dataset.agUtensilSize)}};
       const move=(kind,p,q,id)=>{event(utensil(kind).querySelector('[data-geometry-instrument]'),'pointerdown',p,id);event(labSvg,'pointermove',q,id);event(labSvg,'pointerup',q,id)};
@@ -2186,7 +2186,7 @@ async function run(){
       tap([340,302],117);assert(labSvg.querySelector('[data-ag-compass-pickup-point]'),'Pickup rejects selecting the same point twice');
       tap([580,302],118);const picked=pose('compass');assert(picked.size===240&&picked.x===compassBefore.x&&picked.y===compassBefore.y&&ink()===before,'Pickup transfers exact AB length to compass without moving it or creating ink');
       action('compass-pickup').click();tap([340,302],119);tool('position-utensils').click();assert(!labSvg.querySelector('[data-ag-compass-pickup-point]')&&pose('compass').size===240&&ink()===before,'Cancelling pickup preserves original opening and challenge geometry');
-      action('remove').click();tray.querySelector('[data-ag-utensil-action="visibility"]').click();tool('measuring-tools').click();tool('segment').click();
+      action('remove').click();kit.querySelector('[data-ag-utensil-action="visibility"]').click();tool('measuring-tools').click();tool('segment').click();
       assert(readiness().dataset.ready==='false'&&!labSvg.querySelector('[data-ag-utensil]'),'Return to normal construction without revealing an answer');
     }
     tapLab(340,302);tapLab(cx,cy);assert(readiness().textContent.includes('Join B'),'Incomplete triangle gives specific missing connection');tapLab(580,302);tapLab(cx,cy);await tick();
@@ -3491,6 +3491,8 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         add(kind);assert(tool('select').getAttribute('aria-pressed')==='true'&&JSON.stringify(cap().demo.labDrawing)===original,'Adding '+kind+' cancels construction without committing provisional points');
       }
       assert(work.querySelectorAll('[data-ag-utensil]').length===4,'Four independent measuring utensils can coexist');
+      const kit=doc.querySelector('[data-ag-physical-panel]');assert(kit&&!kit.hidden&&kit.querySelector('[data-ag-utensil-add]'),'Geometry set is an independent open palette');
+      const retained=[...work.querySelectorAll('[data-ag-utensil]')].map(g=>g.getAttribute('transform')).sort().join('|');kit.querySelector('[data-ag-close-panel]').click();assert(kit.hidden&&tool('measuring-tools').getAttribute('aria-expanded')==='false','Geometry set has an independent close button');tool('measuring-tools').click();assert(!kit.hidden&&[...work.querySelectorAll('[data-ag-utensil]')].map(g=>g.getAttribute('transform')).sort().join('|')===retained,'Reopening the set preserves all instrument positions');
       // Exercise the host-independent gesture engine with a different world calibration.
       const I=G.instruments,t={kind:'ruler',x:10,y:20,angle:0,size:200,snap:true},spec={min:20,max:600};
       let d=I.beginGesture(t,[30,30],null,81);
@@ -3526,6 +3528,9 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         const rulerPose=pose('ruler'),u=[Math.cos(rulerPose.angle*Math.PI/180),-Math.sin(rulerPose.angle*Math.PI/180)],n=[-u[1],u[0]],close=(a,b)=>Math.abs(a-b)<.01;
         const select=kind=>{const t=pose(kind),at=[t.x,t.y];event(utensil(kind).querySelector('[data-geometry-instrument]'),'pointerdown',at,91);event(work,'pointerup',at,91)};
         const expectDock=(kind,end=null)=>{const t=pose(kind),dx=t.x-rulerPose.x,dy=t.y-rulerPose.y,k=dx*u[0]+dy*u[1];assert(utensil(kind).dataset.agUtensilDock===rulerPose.id&&close(t.angle,rulerPose.angle)&&close(dx*n[0]+dy*n[1],0)&&k>=-.01&&k+t.size<=rulerPose.size+.01,'Set square rests on finite ruler edge: '+kind);if(end!==null)assert(close(k,end),'Docked square stops exactly at ruler endpoint: '+kind);assert(JSON.stringify(pose('ruler'))===JSON.stringify(rulerPose),'Docking never moves ruler');assert(JSON.stringify(cap().demo.labDrawing)===original,'Docking never mutates mathematical drawing')};
+        for(const kind of ['ruler','square45','square30']){
+          select(kind);const initial=pose(kind),body=()=>utensil(kind).querySelector('[data-geometry-instrument]'),extent=()=>body().getBBox();const before=extent();action('flip').click();const after=extent();assert(utensil(kind).dataset.agUtensilHand==='-1'&&JSON.stringify(pose(kind))===JSON.stringify(initial),'Flip preserves the size and pose of '+kind);assert(kind==='ruler'?after.y<before.y:after.y>before.y,'Flip reflects actual instrument body across its base');action('flip').click();assert(utensil(kind).dataset.agUtensilHand==='1','Flip is reversible');
+        }
         for(const kind of ['square45','square30']){
           select(kind);assert(action('square-dock')?.getAttribute('aria-label')==='Align base to ruler','Dock action available with retained ruler');
           action('square-dock').click();expectDock(kind);assert(action('square-dock').getAttribute('aria-pressed')==='true'&&!action('square-slide'),'Docking replaces free slide modes');const base=utensil(kind).querySelector('[data-ag-docked-square-base]');assert(base&&Number(base.getAttribute('x2'))===pose(kind).size&&!utensil(kind).querySelector('[data-ag-square-slide-guide]'),'Docked square highlights only its finite contact edge');
@@ -3537,6 +3542,8 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         }
         for(const kind of ['square45','square30']){
           select(kind);
+          for(const side of [1,-1]){
+          if(Number(utensil(kind).dataset.agUtensilHand)!==side)action('flip').click();
           for(const edge of [1,2,0]){
             action('choose-docking-edge').click();const choice=utensil(kind).querySelector('[data-ag-docking-edge="'+edge+'"]');assert(choice,'All three sides are individually selectable');
             const t=pose(kind);event(choice,'pointerdown',[t.x,t.y],121);event(work,'pointerup',[t.x,t.y],121);
@@ -3549,6 +3556,8 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
             for(const sign of [1,-1]){const p=pose(kind),a=[p.x,p.y],b=a.map((v,i)=>v+1000*sign*u[i]+150*n[i]);event(utensil(kind).querySelector('[data-geometry-instrument]'),'pointerdown',a,122);event(work,'pointermove',b,122);event(work,'pointerup',b,122);verify(sign===1?rulerPose.size:0)}
           }
           action('square-dock').click();
+          }
+          action('flip').click();
         }
         select('square45');action('square-dock').click();select('ruler');action('rotate').click();assert(!utensil('square45').hasAttribute('data-ag-utensil-dock'),'Moving ruler releases dependent square without moving the drawing');
         for(let i=0;i<23;i++)action('rotate').click();assert(close(pose('ruler').angle,rulerPose.angle),'Ruler orientation restored for subsequent checks');
@@ -3688,7 +3697,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Undo removes guided ink, not instruments');
         tool('position-utensils').click();assert(tool('select').getAttribute('aria-pressed')==='true'&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Position tools restores manipulation with docking retained');
         const pencil=tool('physical-pencil');pencil.click();assert(pencil.getAttribute('aria-pressed')==='true'&&!doc.querySelector('[data-ag-physical-pencil-kind]').hidden,'Physical pencil opens guided drawing with a mark selector');
-        event(utensil('square45').querySelector('[data-geometry-instrument]'),'pointerdown',onLeg(60,1),123);event(work,'pointermove',onLeg(150,20),123);assert(work.querySelector('[data-ag-physical-pencil]'),'Pencil tip is visible during the drawing gesture');event(work,'pointerup',onLeg(150,20),123);
+        event(utensil('square45').querySelector('[data-geometry-instrument]'),'pointerdown',onLeg(60,1),123);event(work,'pointermove',onLeg(150,20),123);assert(work.querySelector('[data-ag-physical-pencil]'),'Pencil tip is visible during the drawing gesture');assert(![...work.querySelectorAll('[data-geometry-instrument="ruler"]')].some(g=>!g.closest('[data-ag-utensil]')),'Physical pencil does not render an extra guided ruler');event(work,'pointerup',onLeg(150,20),123);
         const ink=cap().demo.labDrawing;assert(ink.segments.length===prior.segments.length+1&&ink.segments.at(-1).map(i=>ink.points[i]).every(p=>distance(p)<1e-7),'One pencil drag commits a segment on the physical edge');tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Pencil ink uses normal undo');
         tool('position-utensils').click();assert(pencil.getAttribute('aria-pressed')==='false'&&!work.querySelector('[data-ag-physical-pencil]'),'Position tools exits pencil mode');if(oldSnap)snapBox.click();tool('segment').click();follow.click();tool('position-utensils').click();
       }
