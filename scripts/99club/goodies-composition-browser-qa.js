@@ -1887,7 +1887,7 @@ async function run(){
       assert(Math.abs(mm*scale*40-10)<1e-8,'Published full-page worksheet retains exact centimetre scale');
     }
     doc.querySelector('[data-ag-challenge-mode="quad-type"]').click();await tick();
-    const inspectSvg=doc.querySelector('.gd-ag-visual>svg'),inspectList=inspectSvg.querySelector('[data-ag-inspect-polygon]').points,inspectPoints=Array.from({length:inspectList.numberOfItems},(_,i)=>{const p=inspectList.getItem(i);return [p.x,p.y]}),iw=doc.defaultView;
+    const inspectSvg=doc.querySelector('.gd-ag-visual>svg'),inspectPoints=inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points').trim().split(/\s+/).map(v=>v.split(',').map(Number)),iw=doc.defaultView;
     const inspectTap=i=>{const p=new iw.DOMPoint(...inspectPoints[i]).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
     const dragInstrument=(svg,from,to)=>{const w=svg.ownerDocument.defaultView;for(const [type,p] of [['pointerdown',from],['pointermove',to],['pointerup',to]]){const v=new w.DOMPoint(...p).matrixTransform(svg.getScreenCTM());svg.dispatchEvent(new w.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:145,button:0,clientX:v.x,clientY:v.y}))}};
     const handlePosition=(svg,kind)=>{const el=svg.querySelector('[data-ag-measure-'+kind+']');return [+el.getAttribute('cx'),+el.getAttribute('cy')]};
@@ -1898,7 +1898,7 @@ async function run(){
       physicalBtn.click();
       assert(overlay.querySelector('[data-geometry-instrument="protractor"]'),'One click immediately places physical protractor');
       dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
-      assert(Math.hypot(...handlePosition(inspectSvg,'centre').map((v,i)=>v-inspectPoints[0][i]))<1e-6,'Centre drags and snaps to vertex');
+      assert(Math.hypot(...handlePosition(inspectSvg,'centre').map((v,i)=>v-inspectPoints[0][i]))<1e-6,'Centre drags and snaps to vertex: '+JSON.stringify({actual:handlePosition(inspectSvg,'centre'),expected:inspectPoints[0]}));
       const before=handlePosition(inspectSvg,'handle'),centre=handlePosition(inspectSvg,'centre'),dx=before[0]-centre[0],dy=before[1]-centre[1];
       // A random polygon edge may already be aligned with the handle. Request
       // a quarter turn instead so the movement assertion is deterministic.
