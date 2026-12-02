@@ -2193,6 +2193,19 @@ async function run(){
     tapLab(340,302);tapLab(cx,cy);assert(readiness().textContent.includes('Join B'),'Incomplete triangle gives specific missing connection');tapLab(580,302);tapLab(cx,cy);await tick();
     assert(readiness().dataset.ready==='true'&&readiness().textContent==='Drawing ready to check.','Completed drawing indicates readiness without revealing correctness');
     assert(M.labCheck(cap().lab,labTask).correct,'Illustrated ruler remains functional and shares geometric assessment');
+    {
+      const tool=id=>tray.querySelector('[data-ag-tool="'+id+'"]')||doc.querySelector('[data-ag-physical-panel] [data-ag-tool="'+id+'"]'),before=JSON.stringify(cap().lab),change=(el,value)=>{el.value=value;el.dispatchEvent(new win.Event('change',{bubbles:true}))};
+      tool('measuring-tools').click();tool('select').click();
+      const drawing=cap().lab,edge=drawing.segments.at(-1),p=edge.map(i=>drawing.points[i]),mid=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2];
+      tapLab(...mid);const mark=doc.querySelector('[data-ag-selection-menu] [data-ag-notation]'),dim=doc.querySelector('[data-ag-selection-menu] [data-ag-dimension-mode]');
+      assert(!mark.hidden&&!dim.hidden,'Fixed challenge exposes shared segment annotation menu in physical mode');
+      change(mark,'equal1');change(dim,'measured');assert(labSvg.querySelector('[data-ag-notation="equal1"]')&&Object.values(cap().lab.dimensionLabels||{}).some(d=>d.mode==='measured'),'Fixed challenge supports manual markings and measured dimensions');
+      assert(M.labCheck(cap().lab,labTask).correct,'Annotation does not change assessment result');
+      tool('undo').click();tool('undo').click();assert(JSON.stringify(cap().lab)===before,'Annotation undo preserves assessed drawing');
+      tool('select').click();tapLab(...drawing.points[0]);assert(doc.querySelector('[data-ag-selection-menu] [data-ag-point-label-edit]').hidden,'Given point name is protected in shared editor');
+      tool('measuring-tools').click();assert(M.labCheck(cap().lab,labTask).correct,'Mode switch preserves assessed construction');
+    }
+
     assert(!doc.querySelector('[data-gd-pupil-check]').disabled,'Completed triangle enables Check');
     tray.querySelector('[data-ag-tool="undo"]').click();await tick();
     assert(!M.labCheck(cap().lab,labTask).ready,'Illustrated Undo removes the last segment');assert(readiness().dataset.ready==='false'&&readiness().textContent.includes('Join B'),'Undo updates readiness feedback');
