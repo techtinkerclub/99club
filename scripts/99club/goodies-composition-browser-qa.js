@@ -1887,7 +1887,7 @@ async function run(){
       assert(Math.abs(mm*scale*40-10)<1e-8,'Published full-page worksheet retains exact centimetre scale');
     }
     doc.querySelector('[data-ag-challenge-mode="quad-type"]').click();await tick();
-    const inspectSvg=doc.querySelector('.gd-ag-visual>svg'),inspectPoints=inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points').trim().split(/\s+/).map(v=>v.split(',').map(Number)),iw=doc.defaultView;
+    const inspectSvg=doc.querySelector('.gd-ag-visual>svg'),inspectPoints=inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points').trim().split(' ').filter(Boolean).map(v=>v.split(',').map(Number)),iw=doc.defaultView;
     const inspectTap=i=>{const p=new iw.DOMPoint(...inspectPoints[i]).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:p.x,clientY:p.y}))};
     const dragInstrument=(svg,from,to)=>{const w=svg.ownerDocument.defaultView;for(const [type,p] of [['pointerdown',from],['pointermove',to],['pointerup',to]]){const v=new w.DOMPoint(...p).matrixTransform(svg.getScreenCTM());svg.dispatchEvent(new w.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:145,button:0,clientX:v.x,clientY:v.y}))}};
     const handlePosition=(svg,kind)=>{const el=svg.querySelector('[data-ag-measure-'+kind+']');return [+el.getAttribute('cx'),+el.getAttribute('cy')]};
