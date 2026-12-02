@@ -2042,7 +2042,7 @@ async function run(){
         // actual rendered measuring edge rather than a rounded visual handle.
         const o=handlePosition(inspectSvg,'centre');
         dragInstrument(inspectSvg,handlePosition(inspectSvg,'handle'),[o[0]+200*Math.cos(33*Math.PI/180),o[1]-200*Math.sin(33*Math.PI/180)]);
-        const rulerBody=overlay.querySelector('[data-geometry-instrument="ruler"]'),matrix=rulerBody.transform.baseVal.consolidate().matrix,rect=rulerBody.querySelector('rect'),magnitude=+rect.getAttribute('width'),retainedOrigin=[matrix.e,matrix.f],u=[matrix.a,matrix.b],n=[-u[1],u[0]];
+        const rulerBody=overlay.querySelector('[data-geometry-instrument="ruler"]'),matrix=rulerBody.transform.baseVal.getItem(0).matrix.multiply(rulerBody.transform.baseVal.getItem(1).matrix),rect=rulerBody.querySelector('rect'),magnitude=+rect.getAttribute('width'),retainedOrigin=[matrix.e,matrix.f],u=[matrix.a,matrix.b],n=[-u[1],u[0]];
         const rulerTransform=()=>overlay.querySelector('[data-geometry-instrument="ruler"]').getAttribute('transform'),initialTransform=rulerTransform();
         squareButton.click();assert(overlay.querySelector('[data-geometry-instrument="square45"]')&&rulerTransform()===initialTransform,'Adding set square retains independent ruler position');
         assert(rulerButton.dataset.agInstrumentRetained==='true'&&squareButton.getAttribute('aria-pressed')==='true','Retained and selected states are distinct');
