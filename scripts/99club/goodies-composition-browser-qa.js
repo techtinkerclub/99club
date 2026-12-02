@@ -5608,8 +5608,25 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     assert(JSON.stringify(geoState.capture('geoboard').model.challenge.referencePts)===JSON.stringify(later.challenge.referencePts)&&!geoState.capture('geoboard').model.diagram.pts.length,'Next restores later question after saving');
     nav('previous').click();await tick();
     nav('previous').click();await tick();
-    assert(geoState.capture('geoboard').model.challenge.type==='find-area'&&JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===given&&nav('previous').disabled,'Oldest question retains its fixed givens');
-    nav('next').click();await tick();
+    const fixed=geoState.capture('geoboard').model;
+    assert(fixed.challenge.type==='find-area'&&JSON.stringify(fixed.diagram.pts)===given,'Previous calculation question retains its fixed givens');
+    // The earlier launcher tests created three questions before find-area.
+    // Walk to the actual start of the recorded history, not a presumed start.
+    const fixedIndex=prior.challengeHistory.index-1,entries=prior.challengeHistory.entries;
+    assert(fixed.challengeHistory.index===fixedIndex&&fixedIndex>=0,'Calculation question restored at its original history index');
+    for(let index=fixedIndex-1;index>=0;index--){
+      assert(!nav('previous').disabled,'Earlier question remains reachable: '+index);
+      nav('previous').click();await tick();
+      const item=geoState.capture('geoboard').model;
+      assert(item.challengeHistory.index===index&&item.challenge.type===entries[index].challenge.type&&item.challenge.prompt===entries[index].challenge.prompt&&JSON.stringify(item.diagram)===JSON.stringify(entries[index].diagram),'Earlier question restores its original givens and board: '+index);
+    }
+    assert(nav('previous').disabled,'Previous is disabled only at the actual oldest question');
+    for(let index=1;index<=prior.challengeHistory.index;index++){
+      assert(!nav('next').disabled,'Later question remains reachable: '+index);
+      nav('next').click();await tick();
+      const item=geoState.capture('geoboard').model;
+      assert(item.challengeHistory.index===index&&item.challenge.type===entries[index].challenge.type&&item.challenge.prompt===entries[index].challenge.prompt&&JSON.stringify(item.diagram)===JSON.stringify(entries[index].diagram),'Forward history restores original question and board: '+index);
+    }
     assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Forward navigation restores correct construction');
   }
   for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-concave-rectangles','cut-concave-halves','cut-triangle-quadrilateral','cut-four-four-squares-rectangle','cut-four-two-triangles','cut-four-three-squares','cut-three-four-squares','cut-three-square-quarters','cut-three-triangle-quarters','cut-junction-thirds','cut-junction-squares','cut-junction-mixed','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half']){
