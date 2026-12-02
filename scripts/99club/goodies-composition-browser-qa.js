@@ -5384,11 +5384,17 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     for(const [type,category,count] of [['coordinate-midpoint','reason',2],['inverse-translation','transform',1]]){
       doc.querySelector('[data-co-challenge-cat="'+category+'"]').click();
       doc.querySelector('[data-co-challenge-type="'+type+'"]').click();doc.getElementById('co-generate').click();await tick();
-      const original=JSON.parse(JSON.stringify(cap())),field=doc.querySelector('[data-gd-pupil-field]'),check=doc.querySelector('[data-gd-pupil-check]');
+      const original=JSON.parse(JSON.stringify(cap())),fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],check=doc.querySelector('[data-gd-pupil-check]');
       assert(original.challenge.type===type&&original.diagram.points.length===count&&!doc.querySelector('[data-co-reasoning-answer]'),'Fresh reasoning task hides solution and shows exact givens');
-      const put=value=>{field.value=value;field.dispatchEvent(new w.Event('input',{bubbles:true}))};
-      put('not a coordinate');check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-wrong'),'Invalid coordinate rejected');
-      put(original.challenge.answer);check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct coordinate accepted');
+      assert(fields.length===2&&check.disabled,'Coordinate response requires separate x and y values');
+      const expected=[original.challenge.solutionPoint.x,original.challenge.solutionPoint.y];
+      const put=(i,value)=>{fields[i].value=String(value);fields[i].dispatchEvent(new w.Event('input',{bubbles:true}))};
+      for(let i=0;i<2;i++){
+        expected.forEach((v,j)=>put(j,i===j?'':v));assert(check.disabled,'Incomplete coordinate cannot be checked');
+        expected.forEach((v,j)=>put(j,i===j?'not a number':v));check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-wrong'),'Invalid coordinate component rejected');
+        expected.forEach((v,j)=>put(j,i===j?v+1:v));check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-wrong'),'Incorrect coordinate component rejected');
+      }
+      expected.forEach((v,i)=>put(i,v));check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct coordinate accepted');
       const marked=state.capture('coordinates');
       doc.querySelector('[data-board-action="reveal"]').click();await tick();
       assert(doc.querySelector('[data-co-reasoning-answer]')&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reveal overlays solution without changing givens');
