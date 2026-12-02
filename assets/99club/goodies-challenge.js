@@ -482,8 +482,8 @@ function bannerHtml(challenge,opts={}){
   const extraActions=Array.isArray(opts.actions)?opts.actions:[];
   const actionButtons=extraActions
     .filter(a=>a&&a.action&&a.label)
-    .slice(0,3)
-    .map(a=>({action:a.action,html:`<button class="gd-challenge-action" type="button" data-challenge-action="${esc(String(a.action).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40))}">${esc(a.action==='another'?'Another':a.action==='end'?'Exit challenge':String(a.label).slice(0,60))}</button>`}));
+    .slice(0,4)
+    .map(a=>({action:a.action,html:`<button class="gd-challenge-action" type="button" data-challenge-action="${esc(String(a.action).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40))}"${a.disabled?' disabled':''}>${esc(a.action==='another'?'Another':a.action==='end'?'Exit challenge':String(a.label).slice(0,60))}</button>`}));
   const regularActions=actionButtons.filter(a=>a.action!=='end').map(a=>a.html).join('');
   const exitActions=actionButtons.filter(a=>a.action==='end').map(a=>a.html).join('');
   return `<div class="nl-challenge-banner gd-challenge-banner" data-challenge-mode="${ch.mode}">
