@@ -3535,6 +3535,21 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
           action('square-dock').click();assert(!utensil(kind).hasAttribute('data-ag-utensil-dock')&&action('square-slide'),'Explicit release restores free slide controls');
           action('square-dock').click();action('rotate').click();assert(!utensil(kind).hasAttribute('data-ag-utensil-dock'),'Manual rotation releases the ruler constraint');
         }
+        for(const kind of ['square45','square30']){
+          select(kind);
+          for(const edge of [1,2,0]){
+            action('choose-docking-edge').click();const choice=utensil(kind).querySelector('[data-ag-docking-edge="'+edge+'"]');assert(choice,'All three sides are individually selectable');
+            const t=pose(kind);event(choice,'pointerdown',[t.x,t.y],121);event(work,'pointerup',[t.x,t.y],121);
+            const verify=end=>{const q=pose(kind),g=utensil(kind),line=g.querySelector('[data-ag-docked-square-base]'),a=q.angle*Math.PI/180,project=(x,y)=>[q.x+x*Math.cos(a)+y*Math.sin(a),q.y-x*Math.sin(a)+y*Math.cos(a)],ends=[1,2].map(i=>project(+line.getAttribute('x'+i),+line.getAttribute('y'+i))),along=p=>(p[0]-rulerPose.x)*u[0]+(p[1]-rulerPose.y)*u[1],across=p=>(p[0]-rulerPose.x)*n[0]+(p[1]-rulerPose.y)*n[1],k=ends.map(along),len=Math.hypot(ends[1][0]-ends[0][0],ends[1][1]-ends[0][1]);
+              assert(g.dataset.agUtensilDock===rulerPose.id&&ends.every(p=>Math.abs(across(p))<.01)&&Math.min(...k)>=-.01&&Math.max(...k)<=rulerPose.size+.01,'Selected side makes exact finite ruler contact: '+kind+'/'+edge);
+              if(end!==undefined)assert(Math.abs((end===0?Math.min(...k):Math.max(...k))-end)<.01,'Any docked edge stops at ruler ends');
+              assert(Math.abs(len-q.size*(edge===0?1:edge===1?(kind==='square30'?Math.sqrt(3):1):(kind==='square30'?2:Math.sqrt(2))))<.01,'Actual selected side has correct length');
+              assert(JSON.stringify(pose('ruler'))===JSON.stringify(rulerPose)&&JSON.stringify(cap().demo.labDrawing)===original,'Docking does not change ruler or ink')};
+            verify();
+            for(const sign of [1,-1]){const p=pose(kind),a=[p.x,p.y],b=a.map((v,i)=>v+1000*sign*u[i]+150*n[i]);event(utensil(kind).querySelector('[data-geometry-instrument]'),'pointerdown',a,122);event(work,'pointermove',b,122);event(work,'pointerup',b,122);verify(sign===1?rulerPose.size:0)}
+          }
+          action('square-dock').click();
+        }
         select('square45');action('square-dock').click();select('ruler');action('rotate').click();assert(!utensil('square45').hasAttribute('data-ag-utensil-dock'),'Moving ruler releases dependent square without moving the drawing');
         for(let i=0;i<23;i++)action('rotate').click();assert(close(pose('ruler').angle,rulerPose.angle),'Ruler orientation restored for subsequent checks');
       }
@@ -3672,7 +3687,10 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         const pub=P.createDocument();pub.addCurrent(id,cap());assert(!P.renderItem(pub.list()[0],false).querySelector('[data-ag-utensil],[data-ag-construction-edge-guide]'),'Publication excludes physical tools and transient guide');
         tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Undo removes guided ink, not instruments');
         tool('position-utensils').click();assert(tool('select').getAttribute('aria-pressed')==='true'&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Position tools restores manipulation with docking retained');
-        if(oldSnap)snapBox.click();tool('segment').click();follow.click();tool('position-utensils').click();
+        const pencil=tool('physical-pencil');pencil.click();assert(pencil.getAttribute('aria-pressed')==='true'&&!doc.querySelector('[data-ag-physical-pencil-kind]').hidden,'Physical pencil opens guided drawing with a mark selector');
+        event(utensil('square45').querySelector('[data-geometry-instrument]'),'pointerdown',onLeg(60,1),123);event(work,'pointermove',onLeg(150,20),123);assert(work.querySelector('[data-ag-physical-pencil]'),'Pencil tip is visible during the drawing gesture');event(work,'pointerup',onLeg(150,20),123);
+        const ink=cap().demo.labDrawing;assert(ink.segments.length===prior.segments.length+1&&ink.segments.at(-1).map(i=>ink.points[i]).every(p=>distance(p)<1e-7),'One pencil drag commits a segment on the physical edge');tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Pencil ink uses normal undo');
+        tool('position-utensils').click();assert(pencil.getAttribute('aria-pressed')==='false'&&!work.querySelector('[data-ag-physical-pencil]'),'Position tools exits pencil mode');if(oldSnap)snapBox.click();tool('segment').click();follow.click();tool('position-utensils').click();
       }
       // A positioned compass uses its real opening for permanent circles/arcs.
       {
