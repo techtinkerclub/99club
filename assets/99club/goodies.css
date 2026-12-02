@@ -1664,6 +1664,7 @@ html.gd-embed-page,body.gd-embed-page{margin:0!important;width:100%!important;he
 .gd-touch-symbols{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .gd-touch-symbols button{flex:1 0 auto;min-width:38px;min-height:38px}
 .gd-touch-actions{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:5px;margin-top:8px}
+.gd-touch-actions:not(:has([data-gd-touch-check])){grid-template-columns:1fr 1fr}
 .gd-touch-actions [data-gd-touch-check]{background:#e4f4ef;color:#126f68;border-color:#78b6ad}
 .gd-challenge-random-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .gd-challenge-random-row button{flex:1 1 auto;min-height:38px}
