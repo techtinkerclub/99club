@@ -5309,7 +5309,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const auxBar=document.createElement('div');auxBar.className='gd-ag-inspect-tools';auxBar.hidden=true;const auxStatus=document.createElement('span');auxStatus.className='gd-ag-inspect-message';auxStatus.setAttribute('role','status');
   function resetAuxDraft(){auxStart=null;auxPreview=null;lockedEdge=null;arcStart=null;arcEnd=null;arcEndChosen=false;annotationPick=[]}
   function stopAux(){auxMode='';resetAuxDraft();auxBar.hidden=true;auxToggle.setAttribute('aria-pressed','false');svg.style.touchAction=physicalMode.isActive()?'none':'auto';paintAux();physicalMode.refresh()}
-  function auxSnapshot(){auxHistory.push(clone(auxMarks));if(auxHistory.length>60)auxHistory.shift()}
+  function auxSnapshot(){auxHistory.push(JSON.parse(JSON.stringify(auxMarks)));if(auxHistory.length>60)auxHistory.shift()}
   function auxModel(){const ps=points.map(p=>p.slice()),edges=segments.map(e=>e.slice()),circles=[],rays=[];const index=p=>{let i=ps.findIndex(q=>labDist(p,q)<.001);if(i<0){i=ps.length;ps.push(p.slice())}return i};for(const m of auxMarks){if(m.kind==='annotation')continue;const i=index(m.a);if(m.kind==='segment')edges.push([i,index(m.b)]);else if(m.kind==='circle'||m.kind==='arc')circles.push({i,r:m.r,...(m.kind==='arc'?{start:m.start,sweep:m.sweep}:{})});else if(m.kind==='ray'||m.kind==='line')rays.push({i,angle:labAngle(m.a,m.b),infinite:m.kind==='line'})}return {given:false,points:ps,segments:edges,circles,rays}}
   const straightMode=()=>['segment','ray','line'].includes(auxMode);
   function edgeProjection(edge,p,finite=false){const v=labSub(edge.b,edge.a),t=labDot(labSub(p,edge.a),v)/(labDot(v,v)||1);return labAt(edge.a,v,finite?Math.max(0,Math.min(1,t)):t)}
