@@ -1973,6 +1973,17 @@ async function run(){
       assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Physical instruments never calculate the answer');
       assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Physical instrument operations preserve the original question');
       doc.querySelector('[data-ag-inspect="clear"]').click();assert(!overlay.children.length&&!instrumentPicker.closest('.gd-ag-inspect-tools').hidden,'Clear removes instrument while keeping toolbar available');
+      {
+        const layer=inspectSvg.querySelector('[data-ag-auxiliary]'),annotate=doc.querySelector('[data-ag-inspect="annotate"]'),kind=doc.querySelector('[data-ag-aux-annotation-kind]'),value=doc.querySelector('[data-ag-aux-annotation-text]'),select=k=>{kind.value=k;kind.dispatchEvent(new iw.Event('change',{bubbles:true}))},tap=p=>{const v=new iw.DOMPoint(...p).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:v.x,clientY:v.y}))},mid=inspectPoints[0].map((v,i)=>(v+inspectPoints[1][i])/2);
+        annotate.click();select('equal2');tap(mid);assert(layer.querySelectorAll('[data-ag-aux-annotation="equal2"]').length===2,'Pupil can add equality ticks to the original diagram');
+        select('parallel1');tap(mid);assert(layer.querySelector('[data-ag-aux-annotation="parallel1"]'),'Parallel arrows are rendered independently');
+        select('angle1');for(const i of [0,1,2])inspectTap(i);assert(layer.querySelector('[data-ag-aux-annotation="angle1"]'),'Three point selection adds angle notation');
+        select('length');value.value='x';inspectTap(0);inspectTap(1);assert([...layer.querySelectorAll('[data-ag-aux-annotation-value]')].some(e=>e.textContent==='x'),'Custom unknown dimension is rendered without calculating an answer');
+        assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Pupil annotations leave given geometry unchanged');
+        doc.querySelector('[data-ag-aux="undo"]').click();assert(!layer.querySelector('[data-ag-aux-annotation="length"]')&&layer.querySelector('[data-ag-aux-annotation="angle1"]'),'Undo removes only latest annotation');
+        doc.querySelector('[data-ag-inspect="clear"]').click();assert(!layer.children.length,'Clear removes pupil annotations, not question diagram');
+      }
+
       const auxiliary=inspectSvg.querySelector('[data-ag-auxiliary]'),drawMarks=doc.querySelector('[data-ag-inspect="auxiliary"]');
       instrumentPicker.querySelector('[data-ag-instrument-choice="square45"]').click();
       dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
