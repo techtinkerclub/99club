@@ -3668,6 +3668,29 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         tool('position-utensils').click();assert(tool('select').getAttribute('aria-pressed')==='true'&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Position tools restores manipulation with docking retained');
         if(oldSnap)snapBox.click();tool('segment').click();follow.click();tool('position-utensils').click();
       }
+      // A positioned compass uses its real opening for permanent circles/arcs.
+      {
+        const geometry=()=>{const d=cap().demo.labDrawing;return JSON.stringify([d.points,d.segments,d.rays,d.circles,d.regions])},before=geometry();
+        add('compass');const radiusField=doc.querySelector('[data-ag-utensil-radius]'),apply=doc.querySelector('[data-ag-utensil-radius-apply]');
+        radiusField.value='-2';apply.click();assert(radiusField.getAttribute('aria-invalid')==='true','Compass rejects a negative radius');
+        radiusField.value='3.25';apply.click();assert(Number(utensil('compass').dataset.agUtensilSize)===130,'Positioned compass sets exact 3.25 cm opening');
+        const centre=()=>{const m=utensil('compass').transform.baseVal.getItem(0).matrix;return [m.e,m.f]};
+        const moveCentre=(to,id)=>{event(utensil('compass').querySelector('[data-ag-compass-centre]'),'pointerdown',centre(),id);event(work,'pointermove',to,id);event(work,'pointerup',to,id)};
+        moveCentre([400,320],101);const a=centre();
+        action('compass-circle').click();let d=cap().demo.labDrawing,c=d.circles.at(-1);
+        assert(c.r===130&&Math.hypot(d.points[c.i][0]-a[0],d.points[c.i][1]-a[1])<1e-6&&!M.isLabArc(c),'Circle uses exact positioned centre and opening');
+        moveCentre([760,320],102);const b=centre(),second=JSON.stringify(utensil('compass').getAttribute('transform'));
+        assert(Number(utensil('compass').dataset.agUtensilSize)===130,'Moving compass preserves exact opening');
+        action('compass-arc').click();assert(!work.querySelector('[data-ag-utensil-handle]'),'Arc drawing leaves tools stationary');
+        const tap=(p,id)=>{event(work,'pointerdown',p,id);event(work,'pointerup',p,id)};
+        tap([b[0]+130,b[1]],103);tap([b[0],b[1]-130],104);
+        d=cap().demo.labDrawing;c=d.circles.at(-1);assert(c.r===130&&M.isLabArc(c)&&Math.abs(c.sweep-90)<.2&&Math.hypot(d.points[c.i][0]-b[0],d.points[c.i][1]-b[1])<1e-6,'Arc uses the same exact opening at the new centre');
+        assert(JSON.stringify(utensil('compass').getAttribute('transform'))===second,'Drawing an arc never moves the compass');
+        const pub=P.createDocument();pub.addCurrent(id,cap());assert(P.renderItem(pub.list()[0],false).querySelector('[data-ag-compass-arc]')&&!P.renderItem(pub.list()[0],false).querySelector('[data-ag-utensil]'),'Publication keeps actual arc but excludes physical compass');
+        tool('undo').click();tool('undo').click();assert(geometry()===before,'Undo removes only committed circle and arc geometry');
+        tool('position-utensils').click();action('compass-arc').click();tap([b[0]+130,b[1]],105);tool('position-utensils').click();assert(geometry()===before,'Cancelling partial arc leaves no provisional centre or ink');
+        tool('position-utensils').click();action('remove').click();
+      }
       action('visibility').click();tool('measuring-tools').click();max.click();await tick(150);
       assert(work.viewBox.baseVal.width===1188&&work.viewBox.baseVal.height===840,'Instrument review restores selected paper');
     }
