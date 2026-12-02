@@ -4813,7 +4813,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const rayControls=document.createElement('div');rayControls.style.cssText='display:none;flex-wrap:wrap;align-items:center;gap:5px;width:100%';
   const rayModeInput=document.createElement('select');rayModeInput.className='gd-select';rayModeInput.dataset.agRayDefinition='1';rayModeInput.setAttribute('aria-label','Ray definition');
   for(const [v,l] of [['through','Through two points'],['absolute','Absolute direction (from +x)']]){const o=document.createElement('option');o.value=v;o.textContent=l;rayModeInput.append(o)}
-  rayModeInput.onchange=()=>{cancelActive();cancelDraft();rayMode=rayModeInput.value;hover=null;paint()};
+  rayModeInput.onchange=()=>{if(lockedInstrumentEdge){cancelActive();cancelDraft()}rayMode=rayModeInput.value;hover=null;paint()};
   const rayAngleInput=document.createElement('input');rayAngleInput.dataset.gdKeypad='angle-entry';rayAngleInput.autocomplete='off';rayAngleInput.type='text';rayAngleInput.className='gd-input';rayAngleInput.inputMode='none';rayAngleInput.step='any';rayAngleInput.value='0';rayAngleInput.style.cssText='width:85px;min-width:0';rayAngleInput.dataset.agRayAngle='1';rayAngleInput.setAttribute('aria-label','Absolute angle in degrees, anticlockwise from positive x');
   const rayAngleValue=()=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(rayAngleInput.value.trim())?Number(rayAngleInput.value):NaN;
   const rayCommit=document.createElement('button');rayCommit.type='button';rayCommit.className='gd-btn gd-btn--primary';rayCommit.dataset.agRayCommit='1';rayCommit.textContent='Draw ray';
