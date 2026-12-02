@@ -3004,6 +3004,9 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag
   text-align:left!important;white-space:normal;overflow-wrap:anywhere;
 }
 #tt99-goodies-root .gd-ag-inspect-tools>.gd-ag-inspect-message{flex:1 1 280px}
+/* Dynamic controls and teaching explorers reserve a complete instruction row. */
+#tt99-goodies-root .gd-ag-inspect-tools.gd-ag-dynamic-controls>.gd-ag-inspect-message,
+#tt99-goodies-root [data-ag-shape-explore-controls] .gd-ag-inspect-tools>.gd-ag-inspect-message{flex:1 0 100%;width:100%;max-width:100%}
 #tt99-goodies-root .gd-ag-inspect-message:empty,
 #tt99-goodies-root [data-ag-paper-construction]:empty{display:none}
 #tt99-goodies-root .gd-ag-full-board>[data-ag-paper-construction]{max-width:calc(100% - 24px)}
