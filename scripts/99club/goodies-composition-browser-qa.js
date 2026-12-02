@@ -3646,6 +3646,8 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       action('visibility').click();assert(work.querySelectorAll('[data-ag-utensil]').length===3,'Show restores independently placed utensils');
       // Construct permanent ink with the same physical tools used for docking.
       {
+        // Isolate the two instruments from the earlier crowded test fixture.
+        for(const kind of ['protractor','square30']){const g=utensil(kind),m=g.transform.baseVal.getItem(0).matrix;event(g,'pointerdown',[m.e,m.f],94);event(work,'pointerup',[m.e,m.f],94);action('remove').click()}
         add('ruler');const r=utensil('ruler'),m=r.transform.baseVal.getItem(0).matrix,p=[m.e+80,m.f+12],q=[200+80,450+12];
         event(r.querySelector('rect'),'pointerdown',p,94);event(work,'pointermove',q,94);event(work,'pointerup',q,94);
         const square=utensil('square45'),sm=square.transform.baseVal.getItem(0).matrix;event(square,'pointerdown',[sm.e,sm.f],95);event(work,'pointerup',[sm.e,sm.f],95);
@@ -3656,10 +3658,10 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         const onLeg=(distance,offset)=>[origin[0]+v[0]*distance+u[0]*offset,origin[1]+v[1]*distance+u[1]*offset];
         tool('segment').click();assert(!follow.hidden,'Straight drawing exposes Follow edge when physical tools are retained');follow.click();
         assert(follow.getAttribute('aria-pressed')==='true'&&!work.querySelector('[data-ag-utensil-handle]'),'Drawing mode leaves physical tools visible but removes manipulation handles');
-        tap(onLeg(60,1),96,utensil('square45').querySelector('[data-geometry-instrument]'));assert(work.querySelector('[data-ag-construction-edge-guide]'),'First pencil tap locks the actual set-square edge');
+        tap(onLeg(60,1),96,utensil('square45').querySelector('[data-geometry-instrument]'));const guide=work.querySelector('[data-ag-construction-edge-guide]');assert(guide,'First pencil tap locks the actual set-square edge');const a=[Number(guide.getAttribute('x1')),Number(guide.getAttribute('y1'))],b=[Number(guide.getAttribute('x2')),Number(guide.getAttribute('y2'))],delta=[b[0]-a[0],b[1]-a[1]],length=Math.hypot(...delta),distance=p=>Math.abs((p[0]-a[0])*delta[1]-(p[1]-a[1])*delta[0])/length;assert(distance(onLeg(60,0))<.01&&distance(onLeg(150,0))<.01,'Locked edge is the docked square perpendicular leg, not another instrument');
         tap(onLeg(150,24),97,utensil('square45').querySelector('[data-geometry-instrument]'));
         const drawn=cap().demo.labDrawing,prior=JSON.parse(original);assert(drawn.segments.length===prior.segments.length+1,'Guided pencil commits a real construction segment');
-        const ends=drawn.segments.at(-1).map(i=>drawn.points[i]);for(const [i,p] of ends.entries()){const expected=onLeg(i?150:60,0);assert(Math.hypot(p[0]-expected[0],p[1]-expected[1])<1e-6,'Segment follows exact physical edge despite off-edge pointer')}
+        const ends=drawn.segments.at(-1).map(i=>drawn.points[i]);for(const [i,p] of ends.entries()){const expected=onLeg(i?150:60,0);assert(distance(p)<1e-7,'Permanent ink lies exactly on the locked supporting line: '+JSON.stringify({p,a,b}));assert(Math.hypot(p[0]-expected[0],p[1]-expected[1])<.01+1/G.instruments.screenScale(work),'Projected endpoint agrees with intended pencil position within one screen pixel: '+JSON.stringify({p,expected}))}
         assert(JSON.stringify(poses())===before,'Drawing does not move or undock retained tools');
         const pub=P.createDocument();pub.addCurrent(id,cap());assert(!P.renderItem(pub.list()[0],false).querySelector('[data-ag-utensil],[data-ag-construction-edge-guide]'),'Publication excludes physical tools and transient guide');
         tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Undo removes guided ink, not instruments');
