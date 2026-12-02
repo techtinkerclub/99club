@@ -4988,7 +4988,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    const diff=(x,y)=>Math.min(mod(x-y),mod(y-x));return mod(base+hand*choices.reduce((x,y)=>diff(y,relative)<diff(x,relative)?y:x));
   }
   const helpSteps={
-   select:['Select an existing point, line, ray or circle.','To mark an angle, select its vertex, choose Mark angle and tap a faint arc.','Choose Measured angle or a custom value in the editor and Apply. To use a physical measuring instrument instead, open Physical tools.'],
+   select:['Select an existing point, line, ray or circle.','To mark an angle, select its vertex, choose Mark angle and tap a faint arc.','Choose Measured angle or a custom value in the editor and Apply. To use real-paper-style instruments, open Geometry set.'],
    move:['Select Move.','Drag a vertex; connected marks follow it, but equal sides or right angles may be lost.','Compare the altered shape with the original. Use Undo to restore it.'],
    trace:['Select Trace.','Tap an existing point to switch its trace on or off.','Select Move and drag that point to record its path. Clear traces removes paths without altering geometry.'],
    point:['Select Point.','Touch near an endpoint or crossing. The magnetic highlight shows the exact snap position.','Place the point. You can now join other lines to it.'],
@@ -4996,7 +4996,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    segment:['Select Ruler.','Tap the starting point.','Touch the ending point, slide to refine the length, and release. A straight segment joins the two points.'],
    ray:['Select Ray.','Tap the origin.','Choose a second point to define the ray, or enter an absolute direction measured anticlockwise from +x.'],
    line:['Select Line.','Tap the first defining point.','Choose a second point or an exact direction. The line extends indefinitely in both directions.'],
-   protractor:['Select Draw angle to construct a new ray. To measure existing geometry instead, open Measure and add a protractor.','Tap the vertex, then tap along the reference line to align the zero edge.','Read the graduations from that edge. Touch the required direction and release to draw the ray.'],
+   protractor:['Select Draw angle to construct a new ray. To measure existing geometry instead, open Measure and add a protractor.','Tap the vertex, then tap along the reference line to align the zero edge.','Read the graduations from that edge. Touch the required direction and release to draw the ray. For the traditional method, open Geometry set, position its protractor, choose Pencil → Point / pencil mark, mark a graduation, then align a ruler through the vertex and mark and draw a ray.'],
    square45:['Select the 45° set square.','Choose a corner, tap a vertex and align the reference edge. Use Mirror if the instrument faces the wrong way.','Draw along the other edge of the triangle. The tool has two 45° corners and one 90° corner.'],
    square30:['Select the 30°–60° set square.','Choose the appropriate corner, tap a vertex and align the reference edge. Use Mirror if needed.','Draw along the other edge. This instrument has 30°, 60° and 90° corners.'],
    compass:['Select Compass. Tap the centre.','Slide to set the radius using its readout, or snap to an existing point. Release to draw a circle.','Choose Pick up opening to copy a distance from the paper or enter a radius in centimetres. Tap a new centre to transfer the retained radius. Mark intersections with Point.'],
