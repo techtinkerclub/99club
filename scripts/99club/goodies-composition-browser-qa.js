@@ -5357,6 +5357,18 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
         }
       }
     }
+    // Exterior placement is a preference with a real geometric test, not
+    // merely a hardcoded above/below direction. Cover small and large variants.
+    for(const [type,minimum] of [['linked-rectangle-square-difference',3],['linked-equal-perimeter-shapes',2],['linked-equal-area-triangle',3],['linked-equal-area-parallelogram',3],['linked-similar-rectangles',4],['linked-tiled-rectangle',2],['linked-mixed-tile-dimensions',2],['linked-frame-area',2],['linked-joined-squares',1],['linked-rectangle-perimeter',2],['linked-trapezium-area',4],['linked-l-area',5]]){
+      for(const seed of [.17,.49,.83]){
+        const task=M.generate({type,enrichment:true},()=>seed),item=P.record(id,'challenge',task);
+        for(const graphic of [P.renderItem(item,false),P.answerGraphic(item)]){
+          const labels=[...graphic.querySelectorAll('[data-ag-dimension-position]')];
+          assert(labels.length>=minimum,'Exterior placement applied to each boundary measurement: '+type);
+          assert(labels.every(n=>n.dataset.agDimensionPosition==='outside'),'All boundary measurements fit outside the shape: '+type+' at '+seed);
+        }
+      }
+    }
     for(const type of ['linked-mixed-tile-dimensions','linked-tiled-rectangle']){
       const pack=P.createDocument();pack.generate(id,P.defaultSettings(id),1,type);const item=pack.list()[0],pupil=P.renderItem(item,false),key=P.answerGraphic(item);
       for(const svg of [pupil,key]){
