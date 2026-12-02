@@ -3490,6 +3490,24 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         if(kind.startsWith('square')){const tt=[...next.querySelectorAll('[data-me-square-edge="0"]')];assert(Math.abs(Number(tt[1].getAttribute('x1'))-Number(tt[0].getAttribute('x1'))-4)<1e-6,'Resized set square retains exact millimetre spacing')}
         else{assert(next.querySelectorAll('[data-geometry-instrument="protractor"] line').length===182,'Resized protractor retains every degree and baseline');const handle=next.querySelector('[data-ag-utensil-handle="measure"]'),rad=Number(next.dataset.agUtensilSize)*.68,atAngle=a=>[at[0]+rad*Math.cos(a*Math.PI/180),at[1]-rad*Math.sin(a*Math.PI/180)];event(handle,'pointerdown',atAngle(45),77);event(work,'pointermove',atAngle(72.34),77);event(work,'pointerup',atAngle(72.34),77);assert(utensil(kind).querySelector('[data-ag-protractor-reading]').textContent==='72.3°','Touch measuring arm shows tenth-degree angle');action('flip').click();assert(utensil(kind).querySelector('[data-instrument-direction]').getAttribute('data-instrument-direction')==='-1','Local flip reverses measuring side without moving centre');action('flip').click()}
       }
+      // A physical square can rest on a ruler without moving it or the drawing.
+      {
+        const pose=kind=>{const g=utensil(kind),m=g.transform.baseVal.getItem(0).matrix;return {x:m.e,y:m.f,angle:Number(g.dataset.agUtensilAngle),size:Number(g.dataset.agUtensilSize),id:g.dataset.agUtensil}};
+        const rulerPose=pose('ruler'),u=[Math.cos(rulerPose.angle*Math.PI/180),-Math.sin(rulerPose.angle*Math.PI/180)],n=[-u[1],u[0]],close=(a,b)=>Math.abs(a-b)<.01;
+        const select=kind=>{const t=pose(kind),at=[t.x,t.y];event(utensil(kind).querySelector('[data-geometry-instrument]'),'pointerdown',at,91);event(work,'pointerup',at,91)};
+        const expectDock=(kind,end=null)=>{const t=pose(kind),dx=t.x-rulerPose.x,dy=t.y-rulerPose.y,k=dx*u[0]+dy*u[1];assert(utensil(kind).dataset.agUtensilDock===rulerPose.id&&close(t.angle,rulerPose.angle)&&close(dx*n[0]+dy*n[1],0)&&k>=-.01&&k+t.size<=rulerPose.size+.01,'Set square rests on finite ruler edge: '+kind);if(end!==null)assert(close(k,end),'Docked square stops exactly at ruler endpoint: '+kind);assert(JSON.stringify(pose('ruler'))===JSON.stringify(rulerPose),'Docking never moves ruler');assert(JSON.stringify(cap().demo.labDrawing)===original,'Docking never mutates mathematical drawing')};
+        for(const kind of ['square45','square30']){
+          select(kind);assert(action('square-dock')?.getAttribute('aria-label')==='Align base to ruler','Dock action available with retained ruler');
+          action('square-dock').click();expectDock(kind);assert(action('square-dock').getAttribute('aria-pressed')==='true'&&!action('square-slide'),'Docking replaces free slide modes');
+          for(const sign of [1,-1]){
+            const t=pose(kind),p=[t.x,t.y],q=[p[0]+sign*u[0]*1000+n[0]*160,p[1]+sign*u[1]*1000+n[1]*160];event(utensil(kind).querySelector('[data-geometry-instrument]'),'pointerdown',p,92);event(work,'pointermove',q,92);event(work,'pointerup',q,92);expectDock(kind,sign===1?rulerPose.size-t.size:0);
+          }
+          action('square-dock').click();assert(!utensil(kind).hasAttribute('data-ag-utensil-dock')&&action('square-slide'),'Explicit release restores free slide controls');
+          action('square-dock').click();action('rotate').click();assert(!utensil(kind).hasAttribute('data-ag-utensil-dock'),'Manual rotation releases the ruler constraint');
+        }
+        select('square45');action('square-dock').click();select('ruler');action('rotate').click();assert(!utensil('square45').hasAttribute('data-ag-utensil-dock'),'Moving ruler releases dependent square without moving the drawing');
+        for(let i=0;i<23;i++)action('rotate').click();assert(close(pose('ruler').angle,rulerPose.angle),'Ruler orientation restored for subsequent checks');
+      }
       // Display settings are not mathematical inputs to free instrument gestures.
       {
         const reading=72.3456789123,at=a=>[100+200*Math.cos(a*Math.PI/180),200-200*Math.sin(a*Math.PI/180)];
