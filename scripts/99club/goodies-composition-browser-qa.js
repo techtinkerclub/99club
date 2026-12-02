@@ -3967,7 +3967,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       tool('undo').click();tool('undo').click();tool('undo').click();
       assert(JSON.stringify(model())===original,'Shared undo restores annotation state in physical mode');
       tapWork(model().points[0]);doc.querySelector('[data-ag-point-label-edit]').click();doc.querySelector('[data-ag-point-label-text]').value='P';doc.querySelector('[data-ag-point-label-action="apply"]').click();
-      assert(M.labPointText(model(),0)==='P','Point can be renamed in physical mode');tool('undo').click();
+      assert(win.TT99Goodies.angles.labPointText(model(),0)==='P','Point can be renamed in physical mode');tool('undo').click();
       assert(JSON.stringify(model())===original&&JSON.stringify(poses())===initial,'Renaming and annotation leave physical instrument poses unchanged');
       tool('physical-eraser').click();tapWork([225,250]);assert(model().segments.length===JSON.parse(original).segments.length-1,'Physical eraser removes the selected segment');
       tool('undo').click();assert(JSON.stringify(model())===original&&JSON.stringify(poses())===initial,'Physical eraser undo restores geometry without moving instruments');
