@@ -3622,6 +3622,28 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       {const square=utensil('square45'),m=square.transform.baseVal.getItem(0).matrix;event(square,'pointerdown',[m.e,m.f],93);event(work,'pointerup',[m.e,m.f],93);assert(!action('square-dock')&&doc.querySelector('.gd-ag-utensils .gd-ag-inspect-message').textContent.includes('Add a ruler, position it'),'Set square explains docking prerequisites when no ruler is present')}
       action('visibility').click();assert(!work.querySelector('[data-ag-utensil]'),'Hide removes all utensil graphics without deleting them');
       action('visibility').click();assert(work.querySelectorAll('[data-ag-utensil]').length===3,'Show restores independently placed utensils');
+      // Construct permanent ink with the same physical tools used for docking.
+      {
+        add('ruler');const r=utensil('ruler'),m=r.transform.baseVal.getItem(0).matrix,p=[m.e+80,m.f+12],q=[200+80,450+12];
+        event(r.querySelector('rect'),'pointerdown',p,94);event(work,'pointermove',q,94);event(work,'pointerup',q,94);
+        const square=utensil('square45'),sm=square.transform.baseVal.getItem(0).matrix;event(square,'pointerdown',[sm.e,sm.f],95);event(work,'pointerup',[sm.e,sm.f],95);
+        action('square-dock').click();const docked=utensil('square45'),dm=docked.transform.baseVal.getItem(0).matrix,origin=[dm.e,dm.f],angle=Number(docked.dataset.agUtensilAngle)*Math.PI/180,u=[Math.cos(angle),-Math.sin(angle)],v=[-Math.sin(angle),-Math.cos(angle)];
+        const poses=()=>[...work.querySelectorAll('[data-ag-utensil]')].map(g=>[g.dataset.agUtensil,g.getAttribute('transform'),g.dataset.agUtensilDock||'']).sort((a,b)=>a[0].localeCompare(b[0]));
+        const before=JSON.stringify(poses()),follow=tool('follow-instrument-edge'),snapBox=doc.querySelector('[data-ag-option="snap"]'),oldSnap=snapBox.checked;if(oldSnap)snapBox.click();
+        const tap=(p,id,target=work)=>{event(target,'pointerdown',p,id);event(work,'pointerup',p,id)};
+        const onLeg=(distance,offset)=>[origin[0]+v[0]*distance+u[0]*offset,origin[1]+v[1]*distance+u[1]*offset];
+        tool('segment').click();assert(!follow.hidden,'Straight drawing exposes Follow edge when physical tools are retained');follow.click();
+        assert(follow.getAttribute('aria-pressed')==='true'&&!work.querySelector('[data-ag-utensil-handle]'),'Drawing mode leaves physical tools visible but removes manipulation handles');
+        tap(onLeg(60,1),96,utensil('square45').querySelector('[data-geometry-instrument]'));assert(work.querySelector('[data-ag-construction-edge-guide]'),'First pencil tap locks the actual set-square edge');
+        tap(onLeg(150,24),97,utensil('square45').querySelector('[data-geometry-instrument]'));
+        const drawn=cap().demo.labDrawing,prior=JSON.parse(original);assert(drawn.segments.length===prior.segments.length+1,'Guided pencil commits a real construction segment');
+        const ends=drawn.segments.at(-1).map(i=>drawn.points[i]);for(const [i,p] of ends.entries()){const expected=onLeg(i?150:60,0);assert(Math.hypot(p[0]-expected[0],p[1]-expected[1])<1e-6,'Segment follows exact physical edge despite off-edge pointer')}
+        assert(JSON.stringify(poses())===before,'Drawing does not move or undock retained tools');
+        const pub=P.createDocument();pub.addCurrent(id,cap());assert(!P.renderItem(pub.list()[0],false).querySelector('[data-ag-utensil],[data-ag-construction-edge-guide]'),'Publication excludes physical tools and transient guide');
+        tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Undo removes guided ink, not instruments');
+        tool('position-utensils').click();assert(tool('select').getAttribute('aria-pressed')==='true'&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Position tools restores manipulation with docking retained');
+        if(oldSnap)snapBox.click();tool('segment').click();follow.click();tool('position-utensils').click();
+      }
       action('visibility').click();tool('measuring-tools').click();max.click();await tick(150);
       assert(work.viewBox.baseVal.width===1188&&work.viewBox.baseVal.height===840,'Instrument review restores selected paper');
     }
