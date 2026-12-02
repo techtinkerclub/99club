@@ -463,7 +463,8 @@ function coGenerate(type,settings={},rng=Math.random){
    const hideX=rng()<.5,shown=hideX?'(?, '+point.y+')':'('+point.x+', ?)';
    challenge=task('What number is missing from the coordinate shown?',hideX?point.x:point.y,{hiddenPointLabels:[0],pointLabelOverrides:{0:shown}});
  }else if(type==='coordinate-midpoint'){
-   const m={x:rand(min+2,max-2),y:rand(min+2,max-2)},dx=rand(1,Math.min(4,m.x-min,max-m.x)),dy=rand(1,Math.min(4,m.y-min,max-m.y))*(rng()<.5?-1:1);
+   const m={x:rand(min+2,max-2),y:rand(min+2,max-2)},orientation=rand(0,3);
+   const dx=orientation===0?0:rand(1,Math.min(4,m.x-min,max-m.x)),dy=orientation===1?0:rand(1,Math.min(4,m.y-min,max-m.y))*(rng()<.5?-1:1);
    points=[{x:m.x-dx,y:m.y-dy},{x:m.x+dx,y:m.y+dy}];target=m;
    challenge=task('A and B are joined by a straight line. What are the coordinates of its midpoint M?',coord(m),{solutionPoint:m,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'B'}});
  }else if(type==='identify-quadrant'){
@@ -474,10 +475,10 @@ function coGenerate(type,settings={},rng=Math.random){
    target=axis==='x'?{x:point.x,y:-point.y}:{x:-point.x,y:point.y};
    challenge=task('Point A is at '+coord(point)+'. Reflect it in the '+axis+'-axis. What are the new coordinates?',coord(target),{solutionPoint:target,reflectionAxis:axis});
  }else{
-   const offsets=[-3,-2,-1,1,2,3],moves=[];
-   for(const dx of offsets)for(const dy of offsets)if(point.x+dx>=min&&point.x+dx<=max&&point.y+dy>=min&&point.y+dy<=max)moves.push([dx,dy]);
+   const offsets=type==='inverse-translation'?[-3,-2,-1,0,1,2,3]:[-3,-2,-1,1,2,3],moves=[];
+   for(const dx of offsets)for(const dy of offsets)if((dx||dy)&&point.x+dx>=min&&point.x+dx<=max&&point.y+dy>=min&&point.y+dy<=max)moves.push([dx,dy]);
    const [dx,dy]=moves[rand(0,moves.length-1)];target={x:point.x+dx,y:point.y+dy};
-   const move=Math.abs(dx)+(dx>0?' right':' left')+' and '+Math.abs(dy)+(dy>0?' up':' down');
+   const move=[dx?Math.abs(dx)+(dx>0?' right':' left'):'',dy?Math.abs(dy)+(dy>0?' up':' down'):''].filter(Boolean).join(' and ');
    if(type==='inverse-translation'){
      points=[target];challenge=task('Point A was translated '+move+' to A′ at '+coord(target)+'. What were the original coordinates of A?',coord(point),{solutionPoint:point,translation:{dx,dy},hiddenPointLabels:[0],pointLabelOverrides:{0:'A′ '+coord(target)}});
    }else challenge=task('Point A is at '+coord(point)+'. Translate it '+move+'. What are the new coordinates?',coord(target),{solutionPoint:target,translation:{dx,dy}});
@@ -626,7 +627,7 @@ function coordinateTool(){
   }
   function pointLabel(index,p){
     if(challenge?.mode==='standard'&&challenge.type==='plot-coordinate')return pointName(index);
-    if(challenge?.type==='coordinate-midpoint')return pointName(index)+(challenge.revealed?' '+rawCoordinate(p):'');
+    if(challenge?.type==='coordinate-midpoint')return pointName(index);
     if(challenge?.type==='inverse-translation')return 'A′ '+rawCoordinate(p);
     if(!hiddenPoint(index))return rawCoordinate(p);
     const overrides=challenge&&challenge.pointLabelOverrides&&typeof challenge.pointLabelOverrides==='object'?challenge.pointLabelOverrides:{};
@@ -1114,7 +1115,14 @@ function coordinateTool(){
     }).join('');
     let reasoningOverlay='';
     if(challenge?.type==='coordinate-midpoint'&&points.length===2){const a=pointPx(points[0]),b=pointPx(points[1]);reasoningOverlay='<line data-co-midpoint-segment="1" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#52676b" stroke-width="2.6" pointer-events="none"/>'}
-    if(challenge?.revealed&&['coordinate-midpoint','inverse-translation'].includes(challenge.type)&&challenge.solutionPoint){const v=pointPx(challenge.solutionPoint),l=pointLabelLayout(v.x,v.y,pad,pad,W-pad);reasoningOverlay+='<g data-co-reasoning-answer="1" pointer-events="none"><circle cx="'+v.x+'" cy="'+v.y+'" r="7" fill="#b76926" stroke="white" stroke-width="2"/><text class="gd-co-point-label" x="'+l.x+'" y="'+l.y+'" text-anchor="'+l.anchor+'">'+esc((challenge.type==='coordinate-midpoint'?'M ':'A ')+rawCoordinate(challenge.solutionPoint))+'</text></g>'}
+    if(challenge?.revealed&&['coordinate-midpoint','inverse-translation'].includes(challenge.type)&&challenge.solutionPoint){
+      const v=pointPx(challenge.solutionPoint),isMidpoint=challenge.type==='coordinate-midpoint',l=pointLabelLayout(v.x,v.y,pad,pad,W-pad);
+      // Keep the live answer label short: the full coordinates are in the
+      // revealed answer banner. Given points retain their original names.
+      if(!isMidpoint&&points.length===1){const a=pointPx(points[0]);reasoningOverlay+='<path data-co-inverse-path="1" d="M'+a.x+' '+a.y+' H'+v.x+' V'+v.y+'" stroke="#637d83" stroke-width="2" stroke-dasharray="6 5" fill="none" pointer-events="none"/>'}
+      if(isMidpoint&&points.length===2&&points[0].x===points[1].x){l.x=v.x-12;l.anchor='end'}
+      reasoningOverlay+='<g data-co-reasoning-answer="1" pointer-events="none"><circle cx="'+v.x+'" cy="'+v.y+'" r="7" fill="#b76926" stroke="white" stroke-width="2"/><text class="gd-co-point-label" x="'+l.x+'" y="'+l.y+'" text-anchor="'+l.anchor+'">'+(isMidpoint?'M':'A')+'</text></g>'
+    }
     const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-coord gd-coordinate-direct">'+
       '<svg id="co-svg" data-co-min="'+view.min+'" data-co-max="'+view.max+'" viewBox="0 0 '+W+' '+W+'" aria-label="Interactive coordinate grid">'+
