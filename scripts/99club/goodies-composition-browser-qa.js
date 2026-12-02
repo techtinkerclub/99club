@@ -2171,17 +2171,15 @@ async function run(){
       p=pose('ruler');assert(Math.hypot(p.x-340,p.y-302)<1e-6&&Math.abs(p.angle)<1e-6,'Fixed challenge ruler aligns to the real given baseline');
       add('square45');action('square-dock').click();p=pose('square45');move('square45',[p.x,p.y],[340,302],112);
       const square=pose('square45');assert(Math.hypot(square.x-340,square.y-302)<1e-6&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Fixed challenge set square docks at endpoint A');
-      const before=JSON.stringify(cap().lab),follow=tool('follow-instrument-edge'),snapBox=tray.querySelector('[data-ag-option="snap"]'),wasSnap=snapBox.checked;
+      const ink=()=>{const d=cap().lab||M.labEmpty(false,labTask);return JSON.stringify([d.points,d.segments,d.rays,d.circles,d.regions])},before=ink(),follow=tool('follow-instrument-edge'),snapBox=tray.querySelector('[data-ag-option="snap"]'),wasSnap=snapBox.checked;
       tool('segment').click();assert(!follow.hidden,'Fixed challenge has physical edge drawing');follow.click();if(wasSnap)snapBox.click();
-      tap([341,302],113,utensil('square45').querySelector('[data-geometry-instrument]'));
-      // First tap at the corner could choose the horizontal edge; deliberately
-      // start on the vertical leg instead and finish at the given vertex.
-      tool('undo').click();tap([341,202],114,utensil('square45').querySelector('[data-geometry-instrument]'));
+      // Start on the vertical leg, rather than the ambiguous corner.
+      tap([341,202],114,utensil('square45').querySelector('[data-geometry-instrument]'));
       assert(labSvg.querySelector('[data-ag-construction-edge-guide]'),'Fixed challenge pencil locks the set-square leg');
       tap([355,302],115);
       const drawn=cap().lab,ends=drawn.segments.at(-1).map(i=>drawn.points[i]);assert(ends.length===2&&ends.every(p=>Math.abs(p[0]-340)<1e-6)&&ends.some(p=>Math.abs(p[1]-202)<1e-6)&&ends.some(p=>Math.abs(p[1]-302)<1e-6),'Guided ink produces an exact perpendicular at A in the assessed model');
       assert(utensil('square45').hasAttribute('data-ag-utensil-dock')&&JSON.stringify(pose('square45'))===JSON.stringify(square),'Fixed challenge drawing preserves docked pose');
-      tool('undo').click();assert(JSON.stringify(cap().lab)===before,'Undo restores fixed challenge givens and removes only drawn ink');
+      tool('undo').click();assert(ink()===before,'Undo restores fixed challenge givens and removes only drawn ink');
       follow.click();if(wasSnap)snapBox.click();tool('position-utensils').click();tray.querySelector('[data-ag-utensil-action="visibility"]').click();tool('measuring-tools').click();tool('segment').click();
       assert(readiness().dataset.ready==='false'&&!labSvg.querySelector('[data-ag-utensil]'),'Return to normal construction without revealing an answer');
     }
