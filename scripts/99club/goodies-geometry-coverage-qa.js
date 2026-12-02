@@ -234,6 +234,25 @@ for(const [id,label,mode,year] of M.FAMILIES){
    }
    assert(ans.length===3&&ans.every((v,i)=>near(v,expected[i])),'Linked geometry agrees with independent geometry: '+id);
   }
+  if(['linked-equal-area-triangle','linked-equal-area-parallelogram','linked-l-area'].includes(id)){
+   const m=M.linkedGeometry(t),p=m.points,answers=t.parts.map(q=>q.answer),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+   // Independent shoelace area and Euclidean perimeter, from the actual
+   // figure rather than the generator's expected-answer expression.
+   const area=q=>Math.abs(q.reduce((s,a,i)=>{const b=q[(i+1)%q.length];return s+a[0]*b[1]-a[1]*b[0]},0))/2;
+   let expected;
+   if(id==='linked-l-area'){
+    assert(p.length===6&&p.every((a,i)=>{const b=p[(i+1)%6],c=p[(i+2)%6];return dist(a,b)>0&&near((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]),0)}),'L-shape has six positive perpendicular edges');
+    assert(near(dist(p[0],p[1]),t.width)&&near(dist(p[5],p[0]),t.height)&&near(dist(p[2],p[3]),t.notchWidth)&&near(dist(p[3],p[4]),t.notchHeight),'All L-shape givens agree with diagram');
+    expected=[dist(p[4],p[5]),area(p),p.reduce((s,a,i)=>s+dist(a,p[(i+1)%6]),0)];
+   }else{
+    const triangle=id==='linked-equal-area-triangle',r=p.slice(0,4),shape=p.slice(4,triangle?7:8),base=shape[1].map((v,i)=>v-shape[0][i]),height=dist(m.foot,m.top),vertical=m.top.map((v,i)=>v-m.foot[i]);
+    assert(near(dist(r[0],r[1]),t.width)&&near(dist(r[1],r[2]),t.height)&&near(dist(shape[0],shape[1]),t.base),'Equal-area figure shows the intended dimensions');
+    assert(height>0&&near(base[0]*vertical[0]+base[1]*vertical[1],0)&&near(m.foot[1],shape[0][1])&&near(m.top[1],shape[2][1]),'Height is perpendicular and connects the base and opposite vertex/edge');
+    assert(near(area(r),area(shape)),'Rectangle and comparison shape have equal shoelace areas');
+    expected=[area(r),height];
+   }
+   assert(answers.length===expected.length&&answers.every((v,i)=>near(v,expected[i])),'Independent equal-area or L-shape geometry answers: '+id);
+  }
   if(['linked-joined-squares','linked-rhombus-diagonals','linked-square-circle'].includes(id)){
    const m=M.linkedGeometry(t),p=m.points,ans=t.parts.map(q=>q.answer),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-7,perimeter=p.reduce((sum,a,i)=>sum+dist(a,p[(i+1)%p.length]),0);
    let expected;
