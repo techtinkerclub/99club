@@ -2162,7 +2162,7 @@ async function run(){
     const [cx,cy]=M.polar(340,302,labTask.length*40,labTask.angle);
     const readiness=()=>doc.querySelector('[data-ag-construction-readiness]');assert(readiness()?.textContent.includes('third vertex')&&readiness().dataset.ready==='false','Empty construction explains what is missing');
     {
-      const tool=id=>tray.querySelector('[data-ag-tool="'+id+'"]'),add=kind=>tray.querySelector('[data-ag-utensil-add="'+kind+'"]').click(),utensil=kind=>labSvg.querySelector('[data-ag-utensil-kind="'+kind+'"]'),action=id=>labSvg.querySelector('[data-ag-utensil-action="'+id+'"]');
+      const kit=doc.querySelector('[data-ag-physical-panel]'),tool=id=>tray.querySelector('[data-ag-tool="'+id+'"]')||kit.querySelector('[data-ag-tool="'+id+'"]'),add=kind=>kit.querySelector('[data-ag-utensil-add="'+kind+'"]').click(),utensil=kind=>labSvg.querySelector('[data-ag-utensil-kind="'+kind+'"]'),action=id=>labSvg.querySelector('[data-ag-utensil-action="'+id+'"]');
       const event=(node,type,p,id)=>{const v=new win.DOMPoint(...p).matrixTransform(labSvg.getScreenCTM());node.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',button:0,buttons:type==='pointerup'?0:1,clientX:v.x,clientY:v.y}))};
       const pose=kind=>{const g=utensil(kind),m=g.transform.baseVal.getItem(0).matrix;return {x:m.e,y:m.f,angle:Number(g.dataset.agUtensilAngle),size:Number(g.dataset.agUtensilSize)}};
       const move=(kind,p,q,id)=>{event(utensil(kind).querySelector('[data-geometry-instrument]'),'pointerdown',p,id);event(labSvg,'pointermove',q,id);event(labSvg,'pointerup',q,id)};
@@ -2186,7 +2186,7 @@ async function run(){
       tap([340,302],117);assert(labSvg.querySelector('[data-ag-compass-pickup-point]'),'Pickup rejects selecting the same point twice');
       tap([580,302],118);const picked=pose('compass');assert(picked.size===240&&picked.x===compassBefore.x&&picked.y===compassBefore.y&&ink()===before,'Pickup transfers exact AB length to compass without moving it or creating ink');
       action('compass-pickup').click();tap([340,302],119);tool('position-utensils').click();assert(!labSvg.querySelector('[data-ag-compass-pickup-point]')&&pose('compass').size===240&&ink()===before,'Cancelling pickup preserves original opening and challenge geometry');
-      action('remove').click();tray.querySelector('[data-ag-utensil-action="visibility"]').click();tool('measuring-tools').click();tool('segment').click();
+      action('remove').click();kit.querySelector('[data-ag-utensil-action="visibility"]').click();tool('measuring-tools').click();tool('segment').click();
       assert(readiness().dataset.ready==='false'&&!labSvg.querySelector('[data-ag-utensil]'),'Return to normal construction without revealing an answer');
     }
     tapLab(340,302);tapLab(cx,cy);assert(readiness().textContent.includes('Join B'),'Incomplete triangle gives specific missing connection');tapLab(580,302);tapLab(cx,cy);await tick();
@@ -3542,6 +3542,8 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         }
         for(const kind of ['square45','square30']){
           select(kind);
+          for(const side of [1,-1]){
+          if(Number(utensil(kind).dataset.agUtensilHand)!==side)action('flip').click();
           for(const edge of [1,2,0]){
             action('choose-docking-edge').click();const choice=utensil(kind).querySelector('[data-ag-docking-edge="'+edge+'"]');assert(choice,'All three sides are individually selectable');
             const t=pose(kind);event(choice,'pointerdown',[t.x,t.y],121);event(work,'pointerup',[t.x,t.y],121);
@@ -3554,6 +3556,8 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
             for(const sign of [1,-1]){const p=pose(kind),a=[p.x,p.y],b=a.map((v,i)=>v+1000*sign*u[i]+150*n[i]);event(utensil(kind).querySelector('[data-geometry-instrument]'),'pointerdown',a,122);event(work,'pointermove',b,122);event(work,'pointerup',b,122);verify(sign===1?rulerPose.size:0)}
           }
           action('square-dock').click();
+          }
+          action('flip').click();
         }
         select('square45');action('square-dock').click();select('ruler');action('rotate').click();assert(!utensil('square45').hasAttribute('data-ag-utensil-dock'),'Moving ruler releases dependent square without moving the drawing');
         for(let i=0;i<23;i++)action('rotate').click();assert(close(pose('ruler').angle,rulerPose.angle),'Ruler orientation restored for subsequent checks');
