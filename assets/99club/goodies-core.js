@@ -157,6 +157,7 @@ function instrumentFinish(d,commit){
 // Shared movable utensil controller. All geometry and snapping rules are host supplied.
 const D=Math.PI/180,mod=instrumentMod,labAngle=instrumentAngle,labDist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),labSub=(a,b)=>[a[0]-b[0],a[1]-b[1]],labDot=(a,b)=>a[0]*b[0]+a[1]*b[1],labAt=(a,v,t)=>[a[0]+v[0]*t,a[1]+v[1]*t],polar=(x,y,r,a)=>[x+r*Math.cos(a*D),y-r*Math.sin(a*D)];
 const INSTRUMENT_ICONS={
+    'geometry-set':'<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M2 7h20M5 10v8h8ZM16 10l-2 8m2-8 3 8m-4-4h3"/>',
     name:'<path d="M3 19 9 5l6 14M5.5 13h7"/><circle cx="19" cy="16" r="2.5"/>',
     duplicate:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
     select:'<path d="M4 3l15 10-7 1-3 7Z"/>',
