@@ -833,6 +833,8 @@ async function run(){
     assert(G.openCheck(stripCuts,strip,7)&&G.openCheck(stripCuts.slice().reverse(),strip,7),'Three separate cuts produce four equal squares');
     const fanFour={type:'cut-three-triangle-quarters',referencePts:[{x:0,y:0},{x:4,y:0},{x:0,y:4}]},fanFourCuts=[...cut(0,4,1,0),...cut(0,4,2,0),...cut(0,4,3,0)];
     assert(G.openCheck(fanFourCuts,fanFour,7)&&G.openCheck(fanFourCuts.slice().reverse(),fanFour,7),'Three cuts sharing a vertex produce four equal triangles');
+    const medial=[...cut(2,0,0,2),...cut(2,0,2,2),...cut(0,2,2,2)];
+    assert(G.openCheck(medial,fanFour,7)&&G.openCheck(medial.slice().reverse(),fanFour,7),'Four equal triangles can also be produced by joining the three midpoints; no fixed fan solution required');
     const junction={type:'cut-junction-thirds',referencePts:rect(0,0,6,4)},jA=[...cut(2,0,2,4),...cut(2,2,6,2)],jB=[...cut(4,0,4,4),...cut(0,2,4,2)];
     assert(G.openCheck(jA,junction,7)&&G.openCheck(jB,junction,7)&&G.openCheck(jA.slice().reverse(),junction,7)&&G.openCheck([...jA.slice(2),...jA.slice(0,2)],junction,7),'Both equal-area junction orientations and either cut/endpoint order accepted');
     for(const invalid of [[...cut(2,0,2,4),...cut(3,2,6,2)],[...cut(2,0,2,4),...cut(2,1,6,1)],[...cut(2,0,2,4),...cut(0,2,6,2)],[...cut(2,0,2,4),...cut(4,0,4,4)],[...cut(2,0,2,4),...cut(2,1,2,3)]])assert(!G.openCheck(invalid,junction,7),'Disconnected, unequal, crossing, separate or overlapping junction cut rejected');
