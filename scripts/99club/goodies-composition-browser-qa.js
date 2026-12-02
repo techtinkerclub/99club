@@ -1892,6 +1892,14 @@ async function run(){
         assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="'+kind+'"]'),'Line relationship offers '+kind);
       }
       assert(!svg.querySelector('[data-ag-line-pair-answer],[data-ag-angle-mark]')&&!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Instrument does not disclose the answer');
+      const given=[...svg.querySelectorAll('[data-ag-line-pair]')].map(n=>n.outerHTML),draw=doc.querySelector('[data-ag-inspect="auxiliary"]');
+      assert(draw,'Line relationship has the same investigation drawing palette');
+      const overlay=svg.querySelector('[data-ag-measure-overlay]'),pose=overlay.innerHTML;
+      draw.click();doc.querySelector('[data-ag-aux="line"]').click();tap(m.points[0]);tap(m.points[2]);
+      assert(svg.querySelector('[data-ag-aux-mark="line"]')&&overlay.innerHTML===pose,'Draw a transversal without moving the set square');
+      assert(JSON.stringify([...svg.querySelectorAll('[data-ag-line-pair]')].map(n=>n.outerHTML))===JSON.stringify(given),'Given lines remain unchanged');
+      draw.click();doc.querySelector('[data-ag-inspect="clear"]').click();
+      assert(!svg.querySelector('[data-ag-aux-mark]'),'Clear removes only investigation overlays');
     }
     for(const type of ['measure-side-angle','measure-longest-largest','measure-quad-features']){
       doc.querySelector('[data-ag-challenge-mode="'+type+'"]').click();await tick();
@@ -1907,6 +1915,13 @@ async function run(){
       picker.querySelector('[data-ag-instrument-choice="protractor"]').click();
       assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="protractor"]'),'Pupil can switch from ruler to protractor');
       assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'No automatic measurement result');
+      const draw=doc.querySelector('[data-ag-inspect="auxiliary"]');assert(draw,'Combined measurement supports auxiliary construction');
+      draw.click();tap(m.points[0]);tap(m.points[2]);
+      assert(svg.querySelector('[data-ag-aux-mark="segment"]')&&svg.querySelector('[data-geometry-instrument="protractor"]'),'Draw an auxiliary segment while the protractor remains positioned');
+      draw.click();picker.querySelector('[data-ag-instrument-choice="ruler"]').click();
+      const rulerTicks=svg.querySelector('[data-geometry-instrument="ruler"]').querySelectorAll('[data-me-division]');
+      assert(rulerTicks.length===101&&Math.abs(+rulerTicks[1].getAttribute('x1')-4)<1e-8,'Switching between modes preserves calibrated ruler scale');
+      assert(svg.querySelector('[data-ag-aux-mark="segment"]'),'Changing instruments preserves the mark');
       assert(doc.querySelectorAll('[data-gd-pupil-field]').length===t.parts.length,'Every measurement has an independent online input');
       const fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],mainCheck=doc.querySelector('[data-gd-pupil-check]');
       for(const [i,field] of fields.entries()){
@@ -2034,6 +2049,16 @@ async function run(){
     doc.querySelector('[data-ag-instrument-choice="protractor"]').click();
     dragInstrument(ds,handlePosition(ds,'centre'),o);
     assert(ds.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="protractor"]')&&Math.hypot(...handlePosition(ds,'centre').map((v,i)=>v-o[i]))<1e-6,'Protractor centre snaps to diagonal intersection');
+    {
+    const diagonal=ds.querySelector('[data-ag-inspect-segment="AC"]');assert(diagonal,'Rendered diagonal explicitly participates in geometric snapping');
+    const end=[+diagonal.getAttribute('x2'),+diagonal.getAttribute('y2')],start=[+diagonal.getAttribute('x1'),+diagonal.getAttribute('y1')],vec=end.map((v,i)=>v-start[i]),len=Math.hypot(...vec);
+    const options=[.2,.8].map(t=>start.map((v,i)=>v+t*vec[i])),target=options.sort((a,b)=>Math.hypot(b[0]-o[0],b[1]-o[1])-Math.hypot(a[0]-o[0],a[1]-o[1]))[0];
+    doc.querySelector('[data-ag-inspect="auxiliary"]').click();doc.querySelector('[data-ag-aux="point"]').click();
+    const offset=[target[0]+vec[1]/len*3,target[1]-vec[0]/len*3],screen=new iw.DOMPoint(...offset).matrixTransform(ds.getScreenCTM());
+    ds.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:screen.x,clientY:screen.y}));
+    const mark=ds.querySelector('[data-ag-aux-mark="point"]');assert(mark,'Auxiliary point added near a given diagonal');
+    const pos=[+mark.getAttribute('cx'),+mark.getAttribute('cy')];assert(Math.abs((pos[0]-start[0])*vec[1]-(pos[1]-start[1])*vec[0])/len<1e-5,'Auxiliary point snaps to the given diagonal, not an unrelated invisible guide');
+    }
     const investigationPaper=TT99Goodies.publishing.createDocument();investigationPaper.addCurrent(id,cap());assert(!TT99Goodies.publishing.renderItem(investigationPaper.list()[0],false).querySelector('[data-ag-measure-overlay],[data-ag-inspection]'),'Inspection overlays do not leak into pupil publication');
     doc.querySelector('[data-ag-challenge-mode="draw"]').click();await tick();
     assert(!doc.querySelector('.gd-ag-inspect-tools'),'Calculation and construction tasks do not get inspection shortcuts');
