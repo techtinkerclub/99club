@@ -1124,7 +1124,7 @@ function coordinateTool(){
     if(Object.prototype.hasOwnProperty.call(saved,'challengeType'))challengeType=saved.challengeType;
     if(Object.prototype.hasOwnProperty.call(saved,'exportMode'))exportMode=saved.exportMode;
     if(Object.prototype.hasOwnProperty.call(saved,'responseLines'))responseLines=saved.responseLines;
-    CK?.restorePupil?.(challenge,saved.pupil);restoreHistory(saved.challengeHistory);renderControls();draw();
+    CK?.restorePupil?.(challenge,saved.pupil);renderControls();draw();
   });
 
 }
@@ -6400,7 +6400,7 @@ function geoboard(){
     if(Object.prototype.hasOwnProperty.call(saved,'challengeType'))challengeType=saved.challengeType;
     if(Object.prototype.hasOwnProperty.call(saved,'exportMode'))exportMode=saved.exportMode;
     if(Object.prototype.hasOwnProperty.call(saved,'responseLines'))responseLines=saved.responseLines;
-    CK?.restorePupil?.(challenge,saved.pupil);renderControls();draw();
+    CK?.restorePupil?.(challenge,saved.pupil);restoreHistory(saved.challengeHistory);renderControls();draw();
   });
 
 }
