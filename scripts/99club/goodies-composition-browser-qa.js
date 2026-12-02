@@ -2689,11 +2689,19 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       sample.setAttribute('viewBox','-500 -500 1000 1000');sample.style.cssText='position:absolute;left:0;top:0;width:600px;height:600px;visibility:hidden;pointer-events:none';doc.body.append(sample);
       const centreOf=n=>new win.DOMPoint(Number(n.getAttribute('x')),Number(n.getAttribute('y')));
       for(const side of [-1,1]){const ruler=G.instruments.ruler(sample,{width:400,length:10,height:44,side,labelSize:11});for(const label of ruler.querySelectorAll('[data-me-ruler-label]')){const b=label.getBBox();assert(b.x>=-.1&&b.x+b.width<=400.1&&b.y>=Math.min(0,side*44)-.1&&b.y+b.height<=Math.max(0,side*44)+.1,'Ruler numerals fit inside physical body at both ends and on either side')}ruler.remove()}
-      for(const radius of [120,170,350])for(const direction of [-1,1]){
-        const g=G.instruments.protractor(sample,{radius,start:37,direction}),body=g.querySelector('path'),labels=[...g.querySelectorAll('[data-me-protractor-label]')];
+      for(const radius of [120,170,350])for(const direction of [-1,1])for(const start of [0,37,120,270]){
+        const g=G.instruments.protractor(sample,{radius,start,direction}),body=g.querySelector('path'),labels=[...g.querySelectorAll('[data-me-protractor-label]')];
         assert(labels.length===38&&body.getAttribute('d').includes(' A '),'Protractor has a true circular outline and two complete scales');
         for(const label of labels){const p=centreOf(label);assert(body.isPointInFill(p),'Protractor numeral centres lie within the semicircle on either side')}
         for(const label of labels){const ring=label.getAttribute('data-me-protractor-label'),p=centreOf(label),font=Number(label.getAttribute('font-size'));assert(font/radius<=14/247+1e-8,'Protractor numerals remain compact at every radius');assert(Math.abs(Math.hypot(p.x,p.y)/radius-(ring==='outer'?.85:.66))<1e-8,'Protractor rings remain clearly separated');const degree=Number(label.getAttribute('data-me-protractor-label-degree'));assert(Number(label.textContent)===(ring==='outer'?degree:180-degree),'Complementary scale values remain exact')}
+        // Test actual rendered text bounds, transformed into the same SVG space.
+        // The separating-axis test works for rotated labels without false
+        // positives from axis-aligned bounding rectangles.
+        const corners=n=>{const b=n.getBBox(),m=n.transform.baseVal.consolidate()?.matrix;return [[b.x,b.y],[b.x+b.width,b.y],[b.x+b.width,b.y+b.height],[b.x,b.y+b.height]].map(([x,y])=>{const p=new win.DOMPoint(x,y);return m?p.matrixTransform(m):p})};
+        const separated=(a,b)=>[a,b].some(poly=>poly.some((p,i)=>{const q=poly[(i+1)%4],nx=q.y-p.y,ny=p.x-q.x,proj=points=>points.map(v=>nx*v.x+ny*v.y),u=proj(a),v=proj(b);return Math.max(...u)<=Math.min(...v)+1e-7||Math.max(...v)<=Math.min(...u)+1e-7}));
+        for(const n of labels.filter(n=>['0','180'].includes(n.getAttribute('data-me-protractor-label-degree')))){
+          for(const other of labels.filter(o=>o!==n))assert(separated(corners(n),corners(other)),'Endpoint label must not overlap any other numeral: '+[radius,start,direction,n.textContent,other.textContent].join('/'));
+        }
         assert(g.querySelectorAll('[data-me-protractor-degree]').length===181,'Smaller numerals preserve every degree graduation');
         g.remove();
       }
