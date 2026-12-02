@@ -2990,3 +2990,25 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag
   }
   html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner + .gd-ag-visual .gd-ag-lab-toolbar{margin-bottom:2px;padding:4px;gap:3px}
 }
+
+/* Contextual teaching instructions are actionable, not fine print.
+   Use a distinct blue instruction treatment while retaining neutral tool chrome. */
+#tt99-goodies-root .gd-ag-inspect-message,
+#tt99-goodies-root .gd-ag-full-panel[data-ag-dynamic-panel] .gd-ag-inspect-message,
+#tt99-goodies-root [data-ag-shape-explore-controls] .gd-ag-inspect-tools .gd-ag-inspect-message,
+#tt99-goodies-root [data-ag-paper-construction],
+#tt99-goodies-root .gd-ag-full-board>[data-ag-paper-construction]{
+  box-sizing:border-box;min-width:0;max-width:100%;padding:5px 9px;
+  font:600 15px/1.4 Arial,sans-serif!important;color:#174b80!important;
+  background:#edf5ff;border-inline-start:3px solid #3779b8;border-radius:5px;
+  text-align:left!important;white-space:normal;overflow-wrap:anywhere;
+}
+#tt99-goodies-root .gd-ag-inspect-tools>.gd-ag-inspect-message{flex:1 1 280px}
+#tt99-goodies-root .gd-ag-inspect-message:empty,
+#tt99-goodies-root [data-ag-paper-construction]:empty{display:none}
+#tt99-goodies-root .gd-ag-full-board>[data-ag-paper-construction]{max-width:calc(100% - 24px)}
+@media(max-width:520px){
+ #tt99-goodies-root .gd-ag-inspect-tools>.gd-ag-inspect-message{flex-basis:100%}
+ #tt99-goodies-root .gd-ag-inspect-message,
+ #tt99-goodies-root [data-ag-paper-construction]{font-size:14px!important}
+}
