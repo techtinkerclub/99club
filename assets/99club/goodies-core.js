@@ -259,9 +259,10 @@ const INSTRUMENT_ICONS={
        }
      }
      if(drag?.candidate){const c=drag.candidate,t=drag.t,q=[c.x??t.x,c.y??t.y],u=1/(Math.hypot(svg.getScreenCTM()?.a||1,svg.getScreenCTM()?.b||0));node(layer,'circle',{cx:q[0],cy:q[1],r:8*u,fill:'none',stroke:'#16796e','stroke-width':2*u,'pointer-events':'none','data-ag-utensil-snap-preview':c.kind});if(c.angle!==undefined||c.reading!==undefined){const end=polar(...q,t.size,c.angle??t.angle+t.hand*c.reading);node(layer,'line',{x1:q[0],y1:q[1],x2:end[0],y2:end[1],stroke:'#16796e','stroke-width':2*u,'stroke-dasharray':(4*u)+' '+(3*u),'pointer-events':'none'})}}
-     if(chosen&&!drag&&canStart()){const scale=instruments.screenScale(svg),candidates=annotation?.candidates?.(chosen,scale)||[],key=t=>t.names.slice().sort().join(':'),picked=candidates.find(t=>key(t)===chosen.measurementPair),target=picked||annotation?.target(chosen,scale)||null;
+     if(chosen&&!drag&&canStart()){const scale=instruments.screenScale(svg),candidates=annotation?.candidates?.(chosen,scale)||[],key=t=>t.names.slice().sort().join(':'),picked=candidates.find(t=>key(t)===chosen.measurementPair),target=chosen.kind==='protractor'&&chosen.hideArm?null:picked||annotation?.target(chosen,scale)||null;
        if(annotation&&['ruler','protractor'].includes(chosen.kind)){label.textContent=target?'Aligned: '+target.names.join('')+'. Select Add to drawing beside the instrument to keep the measurement.':chosen.kind==='protractor'?'Drag the centre to a vertex, rotate the orange handle to align zero, then drag the green measuring arm onto the other line. Add to drawing appears when both arms match.':candidates.length>1?'Several points align with the ruler. Use Choose distance to select the endpoints.':'Align the measuring edge with two named points. Add to drawing appears when the pair is identified.'}
        const comparison=chosen.kind.startsWith('square')?annotation?.squareComparison?.(chosen,scale):null,reference=!!chosen.squareReference,comparisonLabel=comparison?.missing?'Reference unavailable':comparison?.relation?comparison.relation+' · '+comparison.angle.toFixed(precision())+'°':reference?'Compare with another segment':null;
+       if(chosen.kind==='protractor'&&chosen.hideArm)label.textContent='Read the protractor scale directly, or show the measuring arm for a digital reading.';
        if(chosen.kind==='compass')label.textContent='Drag the centre to position the compass. Drag the green opening handle, enter a radius or pick up a distance; then choose Draw circle or Draw arc.';
        if(chosen.dockRuler)label.textContent='Set square docked to the ruler edge. Drag along the ruler, or release to move freely.';
        else if(annotation&&chosen.kind.startsWith('square'))label.textContent=reference?(comparison?.missing?'Clear the reference and align again.':comparison?.relation?comparison.reference.names.join('')+' and '+comparison.candidate.names.join('')+': '+comparisonLabel+' (angular tolerance 0.01°).'+(comparison.marking?' Add matching parallel arrows.':comparison.markingReason?' '+comparison.markingReason+'.':''):'Reference '+comparison?.reference?.names.join('')+' saved. Move or rotate the base onto another segment.'):(target?'Verified '+Math.round(target.squareAngle)+'° corner. Add the mark to the drawing.':'Align a corner to verify an angle, or align the base with a segment to set a reference.');
@@ -289,12 +290,12 @@ const INSTRUMENT_ICONS={
        const o=[t.x,t.y];
        if(t.kind==='protractor'){
          const a=mod((labAngle(o,p)-t.angle)*(t.hand||1));
-         if(a<=180||a>=359||a<=181){
-           const degree=a>=359?0:clamp(Math.round(a),0,180);
+         {
+           const degree=a>270?0:clamp(Math.round(a),0,180);
            offer(t,polar(...o,t.size,t.angle+(t.hand||1)*degree),'Protractor graduation');
          }
        }else if(t.kind==='ruler'||t.kind.startsWith('square')){
-         const edges=t.kind==='ruler'?[[o,polar(...o,t.size,t.angle)]]:squareEdges(t).slice(0,2).map(edge=>edge.map(q=>labAt(o,rotateLocal(q,t.angle),1)));
+         const edges=t.kind==='ruler'?[[o,polar(...o,t.size,t.angle)]]:squareEdges(t).slice(0,2).map((edge,i)=>(i===1?edge.slice().reverse():edge).map(q=>labAt(o,rotateLocal(q,t.angle),1)));
          for(const [a,b] of edges){
            const v=labSub(b,a),len=labDist(a,b),u=v.map(x=>x/len),step=unitsPerCm/10,along=labDot(labSub(p,a),u),tick=clamp(Math.round(along/step),0,Math.floor((len+1e-7)/step));
            offer(t,labAt(a,u,tick*step),'Length graduation');
