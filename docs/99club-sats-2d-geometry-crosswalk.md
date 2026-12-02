@@ -295,3 +295,11 @@ All dimension calls within the linked-geometry renderer now request an explicit 
 - `geoboard:cut-triangle-quadrilateral`: split a triangle into one triangle and one quadrilateral; accepts any valid lattice cut between the appropriate boundary points.
 
 The shared partition engine now rejects proper boundary crossings, grazing a third boundary vertex, boundary-overlapping chords and exterior chords before computing actual polygon areas and side counts. Existing single/two-cut tasks reuse the stricter predicate. Browser checks cover alternative solutions, invalid chords, reflection, reversed endpoints, generation at all supported grid sizes, live interaction, save/restore and printable answer examples. Total Geoboard families: 66. This batch still requires boundary lattice pegs and one straight cut; general multi-cut junctions, non-lattice endpoints and source/mark-scheme verification remain outstanding. CI pending.
+
+## Crossing and shared-boundary partition batch
+
+- `geoboard:cut-square-quarters`: two crossing straight cuts create four equal-area pieces; diagonal, perpendicular and appropriately oblique solutions accepted.
+- `geoboard:cut-rectangle-four-triangles`: two crossing cuts create four equal-area triangles, not merely four equal-area pieces.
+- `geoboard:cut-triangle-thirds`: two chords share a boundary endpoint and create three equal-area triangles. The live pupil may tap an existing endpoint again while adding the second cut; keyboard activation is also supported.
+
+The convex reference polygon is clipped by the two complete interior chords, preserving non-lattice intersection coordinates without snapping. The checker verifies chord validity, endpoint uniqueness or sharing as required, piece count, area conservation, equal areas and the requested polygon type. Existing separate non-crossing tasks retain their original rules. Browser tests exercise multiple alternative solutions, invalid cuts, all supported grid sizes, reflected and reversed solutions, live repeated-endpoint drawing, save/restore and printable teacher diagrams. Geoboard inventory: 69 families. Arbitrary internal T-junctions and non-lattice cut endpoints remain outside this batch. CI, source fidelity and classroom verification pending.

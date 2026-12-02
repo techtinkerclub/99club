@@ -4459,6 +4459,9 @@ const GE_TEMPLATES=[
     {id:'cut-concave-rectangles',category:'construct',title:'Split an L-shape into rectangles',desc:'Draw one cut so both resulting shapes are rectangles.'},
     {id:'cut-concave-halves',category:'construct',title:'Divide an L-shape into equal areas',desc:'Draw one straight interior cut to make two equal-area parts.'},
     {id:'cut-triangle-quadrilateral',category:'construct',title:'Split a triangle into a triangle and quadrilateral',desc:'Draw one straight cut to make one triangle and one quadrilateral.'},
+    {id:'cut-square-quarters',category:'construct',title:'Divide a square into four equal areas',desc:'Draw two crossing straight cuts to make four equal-area parts.'},
+    {id:'cut-rectangle-four-triangles',category:'construct',title:'Split a rectangle into four equal triangles',desc:'Draw two crossing cuts making four triangles of equal area.'},
+    {id:'cut-triangle-thirds',category:'construct',title:'Split a triangle into three equal triangles',desc:'Draw two cuts sharing one boundary peg to make three equal-area triangles.'},
     {id:'cut-square-thirds',category:'construct',title:'Divide a square into three equal areas',desc:'Draw two separate straight cuts to make three equal-area parts.'},
     {id:'cut-rectangle-three-squares',category:'construct',title:'Split a rectangle into three squares',desc:'Draw two separate straight cuts to make three squares.'},
     {id:'cut-rectangle-three-rectangles',category:'construct',title:'Split a rectangle into three equal rectangles',desc:'Draw two separate straight cuts to make three equal-area rectangles.'},
@@ -4519,7 +4522,9 @@ function gePerimeter(pts){return pts.length<3?0:pts.reduce((sum,a,i)=>{const b=p
 function geLength(pts){return pts.length===2?Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y):0}
 function geMetric(v){return String(Number(v.toFixed(2)))}
 const geGivenBuild=type=>['complete-kite','complete-area-parallelogram'].includes(type);
-const geMultiCut=type=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(type);
+const geCrossCut=type=>['cut-square-quarters','cut-rectangle-four-triangles'].includes(type);
+const geSharedCut=type=>type==='cut-triangle-thirds';
+const geMultiCut=type=>geCrossCut(type)||geSharedCut(type)||['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles'].includes(type);
 const geCutBuild=type=>geMultiCut(type)||['cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-concave-rectangles','cut-concave-halves','cut-triangle-quadrilateral'].includes(type);
 const geCutCount=type=>geMultiCut(type)?4:2;
 const geCutSegments=pts=>Array.from({length:Math.floor(pts.length/2)},(_,i)=>pts.slice(2*i,2*i+2));
@@ -4701,8 +4706,33 @@ function geCutParts(pts,ref,N){
 }
 // Each chord has distinct endpoints on the original boundary. The second
 // chord must split exactly one of the two convex pieces; crossing cuts fail.
+// Split a convex polygon by two complete interior chords. Half-plane
+// clipping permits non-lattice intersections without rounding the geometry.
+function geIntersectingPartitions(pts,c,N){
+ const ref=c.referencePts,segments=geCutSegments(pts),shared=geSharedCut(c.type),eps=1e-8;
+ if(new Set(pts.map(p=>p.x+','+p.y)).size!==(shared?3:4)||segments.some(p=>!geCutParts(p,ref,N)))return null;
+ const cross=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+ const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<eps;
+ const convex=ref.map((p,i)=>cross(ref[(i+ref.length-1)%ref.length],p,ref[(i+1)%ref.length])).filter(v=>Math.abs(v)>eps);
+ if(!convex.length||convex.some(v=>Math.sign(v)!==Math.sign(convex[0])))return null;
+ function clip(poly,a,b,sign){
+   const out=[],push=p=>{if(!out.length||!near(p,out.at(-1)))out.push(p)};
+   for(let i=0;i<poly.length;i++){
+     const p=poly[i],q=poly[(i+1)%poly.length],u=sign*cross(a,b,p),v=sign*cross(a,b,q);
+     if(u>=-eps)push(p);
+     if(u*v<0&&Math.abs(u)>eps&&Math.abs(v)>eps){const t=u/(u-v);push({x:p.x+t*(q.x-p.x),y:p.y+t*(q.y-p.y)})}
+   }
+   if(out.length>1&&near(out[0],out.at(-1)))out.pop();
+   return out.filter((p,i)=>Math.abs(cross(out[(i+out.length-1)%out.length],p,out[(i+1)%out.length]))>eps);
+ }
+ let parts=[ref];
+ for(const [a,b] of segments)parts=parts.flatMap(p=>[clip(p,a,b,1),clip(p,a,b,-1)].filter(q=>q.length>=3&&geArea(q)>eps));
+ if(parts.length!==(shared?3:4)||Math.abs(parts.reduce((sum,p)=>sum+geArea(p),0)-geArea(ref))>eps)return null;
+ return parts;
+}
 function gePartitionParts(pts,c,N){
  if(!Array.isArray(pts)||pts.length!==geCutCount(c.type))return null;
+ if(geCrossCut(c.type)||geSharedCut(c.type))return geIntersectingPartitions(pts,c,N);
  const first=geCutParts(pts.slice(0,2),c.referencePts,N);if(!first||!geMultiCut(c.type))return first;
  if(new Set(pts.map(p=>p.x+','+p.y)).size!==4||!geCutParts(pts.slice(2),c.referencePts,N))return null;
  for(let i=0;i<2;i++){
@@ -4718,6 +4748,7 @@ function geRightQuad(p,square=false){
 }
 function geCutCheck(pts,c,N){
  const parts=gePartitionParts(pts,c,N);if(!parts)return false;
+ if(geCrossCut(c.type)||geSharedCut(c.type))return parts.every(p=>Math.abs(geArea(p)-geArea(parts[0]))<1e-8&&(c.type==='cut-square-quarters'||p.length===3));
  if(geMultiCut(c.type)){
    const equal=parts.every(p=>geArea(p)===geArea(parts[0]));
    return equal&&(c.type==='cut-square-thirds'||parts.every(p=>geRightQuad(p,c.type==='cut-rectangle-three-squares')));
@@ -4833,7 +4864,7 @@ function geOpenFeedback(pts,c,N){
    return 'Each drawn line is valid, but there are still lines of symmetry missing.';
  }
  if(geSymmetryBuild(c.type))return geSymmetryCheck(pts,c,N)?'Correct — the matching parts reflect exactly.':geAxisBuild(c.type)?'Not quite — check that the line goes across the whole shape and both sides match when folded.':'Not quite — check each corner is the same perpendicular distance from the mirror line, and join the corners in order.';
- if(geCutBuild(c.type))return geCutCheck(pts,c,N)?'Correct — your drawing makes the requested parts.':!gePartitionParts(pts,c,N)?(geMultiCut(c.type)?'Draw two separate cuts joining four different boundary pegs. The cuts must not cross.':'Choose two boundary pegs so the line passes through the inside of the shape.'):'Not quite — recheck the shapes or areas of all the pieces.';
+ if(geCutBuild(c.type))return geCutCheck(pts,c,N)?'Correct — your drawing makes the requested parts.':!gePartitionParts(pts,c,N)?(geCrossCut(c.type)?'Draw two straight cuts crossing inside the shape, using four distinct boundary pegs.':geSharedCut(c.type)?'Draw two straight cuts sharing one boundary peg.':geMultiCut(c.type)?'Draw two separate cuts joining four different boundary pegs. The cuts must not cross.':'Choose two boundary pegs so the line passes through the inside of the shape.'):'Not quite — recheck the shapes or areas of all the pieces.';
  if(!G.challengeKit.simplePolygon(pts)||geArea(pts)<=0)return 'Use distinct pegs in boundary order to make a non-crossing polygon.';
  if(c.type==='build-area-perimeter'){
    const a=Math.abs(geArea(pts)-c.targetArea)<1e-8,p=Math.abs(gePerimeter(pts)-c.targetPerimeter)<1e-8;
@@ -5210,7 +5241,20 @@ function geGenerate(type,settings={},rng=Math.random){
    extra={referencePts,mirrorPts,solutionPts,hiddenMetrics:['length','area','perimeter']};
  }else if(geCutBuild(type)){
    let referencePts,solutionPts;
-   if(geMultiCut(type)){
+   if(geCrossCut(type)){
+     const w=2*r(1,Math.floor(max/2)),h=type==='cut-square-quarters'?w:r(2,max);
+     referencePts=rectangle(w,h);
+     const [a,b,c,d]=referencePts;
+     solutionPts=[a,c,b,d];
+     prompt=type==='cut-square-quarters'?'Draw two straight cuts crossing inside the square to divide it into four parts of equal area. Use four different boundary pegs.':'Draw two straight cuts crossing inside the rectangle to make four triangles of equal area. Use four different boundary pegs.';
+     answer='Accept any two crossing cuts making '+(type==='cut-square-quarters'?'four equal-area parts':'four equal-area triangles')+'. Each part has area '+geArea(referencePts)/4+' square units.';
+   }else if(geSharedCut(type)){
+     const w=3*r(1,Math.floor(max/3)),h=r(2,max),x=r(0,max-w),y=r(0,max-h),a={x,y},b={x:x+w,y},c={x:x+r(0,w),y:y+h};
+     referencePts=[a,b,c];
+     solutionPts=[c,{x:x+w/3,y},c,{x:x+2*w/3,y}];
+     prompt='Draw two straight cuts sharing one boundary peg to divide the triangle into three triangles of equal area. You may use the same peg for both cuts.';
+     answer='Accept any two interior cuts producing three equal-area triangles. Each has area '+geArea(referencePts)/3+' square units.';
+   }else if(geMultiCut(type)){
      const unit=r(1,Math.floor(max/3)),long=3*unit,other=type==='cut-square-thirds'?long:type==='cut-rectangle-three-squares'?unit:r(1,max),vertical=rng()<.5;
      referencePts=rectangle(vertical?other:long,vertical?long:other);
      const a=referencePts[0],b=referencePts[1],d=referencePts[3];
@@ -5752,6 +5796,7 @@ function geoboard(){
     if(CK?.simplePolygon&&!CK.simplePolygon(pts))return 'Vertices: '+vertexText+' · Make a non-crossing polygon to measure area and perimeter.';
     return'Vertices: '+vertexText+' · Perimeter ≈ '+(metricHidden('perimeter')?'?':perimeter().toFixed(2)+' units')+' · Area = '+(metricHidden('area')?'?':area().toFixed(2)+' square units');
   }
+  function nearPeg(a,b){return a.x===b.x&&a.y===b.y;}
   function occupied(x,y,except=-1){
     return pts.findIndex((p,i)=>i!==except&&p.x===x&&p.y===y);
   }
@@ -5841,7 +5886,7 @@ function geoboard(){
     qa('[data-gp]',q('#gd-stage')).forEach(peg=>peg.onclick=()=>{
       const [x,y]=peg.dataset.gp.split(',').map(Number);
       const existing=occupied(x,y);
-      if(existing>=0){selected=existing;draw();return;}
+      if(existing>=0){if(geSharedCut(challenge?.type)&&pts.length>=2&&pts.length<4&&(pts.length===2||!nearPeg(pts[2],{x,y}))){remember();pts.push({x,y});selected=pts.length-1;draw();return;}selected=existing;draw();return;}
       if(geFindCentre(challenge?.type)&&pts.length){remember();pts=[{x,y}];selected=0;draw();return;}
       if((geCutBuild(challenge?.type)&&pts.length===geCutCount(challenge.type))||(geAxisBuild(challenge?.type)&&!geAllAxes(challenge?.type)&&pts.length===2)){remember();pts[pts.length-1]={x,y};selected=pts.length-1;draw();return;}
       remember();
@@ -5875,13 +5920,18 @@ function geoboard(){
         if(!drag||drag.pointerId!==e.pointerId||drag.index!==+vertex.dataset.geVertex)return;
         const moved=drag.moved;
         drag=null;
-        if(moved)draw();else{selected=+vertex.dataset.geVertex;draw();}
+        if(moved)draw();else{
+          const index=+vertex.dataset.geVertex,p=pts[index];
+          if(e.type==='pointerup'&&geSharedCut(challenge?.type)&&pts.length>=2&&pts.length<4&&(pts.length===2||!nearPeg(pts[2],p))){remember();pts.push({...p});selected=pts.length-1;}else selected=index;
+          draw();
+        }
       };
       vertex.onpointerup=finish;
       vertex.onpointercancel=finish;
       vertex.onkeydown=e=>{
         const index=+vertex.dataset.geVertex,p=pts[index];if(!p)return;
         if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteVertex(index);return;}
+        if((e.key==='Enter'||e.key===' ')&&geSharedCut(challenge?.type)&&pts.length>=2&&pts.length<4&&(pts.length===2||!nearPeg(pts[2],p))){e.preventDefault();remember();pts.push({...p});selected=pts.length-1;draw();return;}
         let x=p.x,y=p.y;
         if(e.key==='ArrowLeft')x--;else if(e.key==='ArrowRight')x++;
         else if(e.key==='ArrowUp')y++;else if(e.key==='ArrowDown')y--;else return;
@@ -5921,9 +5971,9 @@ function geoboard(){
     const vertices=shade?'':pts.map((p,i)=>{
       const v=pointPx(p),label=String.fromCharCode(65+i);
       return '<circle class="gd-point gd-ge-vertex'+(i===selected?' is-selected':'')+'" data-ge-vertex="'+i+'" data-ge-pos="'+p.x+','+p.y+'" tabindex="'+(shapeFrozen()?'-1':'0')+'" role="'+(shapeFrozen()?'img':'button')+'" aria-label="Vertex '+label+' at '+p.x+', '+p.y+(shapeFrozen()?'. Fixed for this challenge.':'. Drag to move.')+'" cx="'+v.x+'" cy="'+v.y+'" r="10"></circle>'+
-        (geSymmetryBuild(challenge?.type)||geTransform(challenge?.type)?'':'<text class="gd-ge-label" pointer-events="none" data-ge-label="'+i+'" x="'+(v.x+11)+'" y="'+(v.y-11)+'">'+label+'</text>');
+        (geSymmetryBuild(challenge?.type)||geTransform(challenge?.type)||geCutBuild(challenge?.type)?'':'<text class="gd-ge-label" pointer-events="none" data-ge-label="'+i+'" x="'+(v.x+11)+'" y="'+(v.y-11)+'">'+label+'</text>');
     }).join('');
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geFindCentre(challenge.type)?'Tap one peg to mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Tap a different peg to move it.':geTransformBuild(challenge.type)?'Tap the transformed corners in boundary order.':geSelectDiagrams(challenge.type)?'Tap each correct diagram to tick it. Tap again to deselect.':geShadeBuild(challenge.type)?'Tap an empty square to shade it. Tap it again to remove shading.':geAllAxes(challenge.type)?'Tap two pegs for each line. Check when you have found them all.':geAxisBuild(challenge.type)?'Tap two pegs on a line of symmetry.':geReflectionBuild(challenge.type)?'Tap the reflected corners in boundary order.':geMultiCut(challenge.type)?'Tap two boundary pegs for the first cut, then two different pegs for the second.':geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geFindCentre(challenge.type)?pts.length===1:geSelectDiagrams(challenge.type)||geShadeBuild(challenge.type)?pts.length>0:geAllAxes(challenge.type)?pts.length>=2&&pts.length%2===0:geAxisBuild(challenge.type)?pts.length===2:geReflectionBuild(challenge.type)||geTransformBuild(challenge.type)?pts.length>=3:geCutBuild(challenge.type)?pts.length===geCutCount(challenge.type):challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):geTransformDescribe(challenge.type)?CK.pupilSpec('choice',{choices:challenge.choices,expected:challenge.expectedChoice}):geAxisJudge(challenge.type)?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.expectedChoice}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Geoboard challenge',pupil:(geOpenBuild(challenge.type)?CK.pupilSpec('model',{hint:geFindCentre(challenge.type)?'Tap one peg to mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Tap a different peg to move it.':geTransformBuild(challenge.type)?'Tap the transformed corners in boundary order.':geSelectDiagrams(challenge.type)?'Tap each correct diagram to tick it. Tap again to deselect.':geShadeBuild(challenge.type)?'Tap an empty square to shade it. Tap it again to remove shading.':geAllAxes(challenge.type)?'Tap two pegs for each line. Check when you have found them all.':geAxisBuild(challenge.type)?'Tap two pegs on a line of symmetry.':geReflectionBuild(challenge.type)?'Tap the reflected corners in boundary order.':geSharedCut(challenge.type)?'Tap two boundary pegs for each cut. Tap a previous endpoint again to share it.':geMultiCut(challenge.type)?'Tap two boundary pegs for the first cut, then two different pegs for the second.':geCutBuild(challenge.type)?'Tap two boundary pegs to draw one cut, then check.':'Tap pegs in boundary order, then check your drawing.',ready:()=>geFindCentre(challenge.type)?pts.length===1:geSelectDiagrams(challenge.type)||geShadeBuild(challenge.type)?pts.length>0:geAllAxes(challenge.type)?pts.length>=2&&pts.length%2===0:geAxisBuild(challenge.type)?pts.length===2:geReflectionBuild(challenge.type)||geTransformBuild(challenge.type)?pts.length>=3:geCutBuild(challenge.type)?pts.length===geCutCount(challenge.type):challenge.type==='build-area-perimeter'?pts.length>=3:pts.length===(challenge.type==='build-triangle-property'?3:4),check:()=>geOpenCheck(pts,challenge,N),feedback:()=>geOpenFeedback(pts,challenge,N)}):geTransformDescribe(challenge.type)?CK.pupilSpec('choice',{choices:challenge.choices,expected:challenge.expectedChoice}):geAxisJudge(challenge.type)?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.expectedChoice}):challenge.type==='equal-area-rectangle'?CK.pupilSpec('model',{hint:'Tap four grid points in order to draw your rectangle, then check.',ready:()=>pts.length===4,check:()=>geEqualRectangle(pts,challenge,N)}):challenge.type==='build-area'?CK.pupilSpec('model',{check:()=>CK.simplePolygon(pts)&&Math.abs(area()-challenge.targetArea)<1e-8}):challenge.type==='area-perimeter-units'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:'No',explain:true}):(challenge.type==='perimeter-area'||challenge.answerSource==='perimeter-area')?CK.pupilSpec('metrics'):CK.pupilSpec('unit',{unit:challenge.type==='find-area'?'square units':'units'})),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-geo gd-geoboard-direct">'+
       (geSelectDiagrams(challenge?.type)?(()=>{const svg=geSelectionGraphic(challenge,pts,{interactive:!shapeFrozen(),teacher:!!challenge.revealed});svg.id='ge-svg';return svg.outerHTML})():'<svg id="ge-svg" viewBox="0 0 '+W+' '+W+'" role="img" aria-label="Interactive geoboard '+N+' by '+N+' pins">'+grid+poly+hitGrid+vertices+centreMark+'</svg>')+
       (shapeFrozen()?'':'<div class="gd-ge-context"><span id="ge-context-text">'+(geFindCentre(challenge?.type)?'Mark the centre of '+(geScaleCentre(challenge.type)?'enlargement':'rotation')+'. Drag or tap another peg to adjust.':geTransformBuild(challenge?.type)?'Join the transformed corners in order. Drag a corner to adjust.':geSelectDiagrams(challenge?.type)?'Select all correct diagrams, then check.':shade?'Tap squares to add or remove shading. Given squares stay fixed.':geReflectionBuild(challenge?.type)?'Join the reflected corners in order. Drag a corner to adjust.':geAxisBuild(challenge?.type)||geCutBuild(challenge?.type)?cutContext():selected>=0&&pts[selected]?'Selected '+String.fromCharCode(65+selected)+' · ('+pts[selected].x+', '+pts[selected].y+')':(shapeFrozen()?'The given shape is fixed for this challenge.':'Tap a peg to add a vertex. Drag an existing vertex to reshape the polygon.'))+'</span><div class="gd-context-actions">'+
