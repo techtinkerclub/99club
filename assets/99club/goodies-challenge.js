@@ -384,11 +384,15 @@ function openKeypad(field){
   panel.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const button=e.target.closest('button');if(!button)return;if(button.hasAttribute('data-gd-touch-close')){const field=keypadField,commit=button.hasAttribute('data-gd-touch-done')&&field?.hasAttribute('data-gd-keypad-commit');closeKeypad();if(commit&&field.isConnected)field.dispatchEvent(new Event('change',{bubbles:true}))}else if(button.hasAttribute('data-gd-touch-check'))keypadCheck();else if(button.dataset.gdTouchKey==='Shift'){upper=!upper;for(const b of panel.querySelectorAll('[data-gd-touch-key]'))if(/^[a-z]$/i.test(b.dataset.gdTouchKey)){const k=upper?b.dataset.gdTouchKey.toUpperCase():b.dataset.gdTouchKey.toLowerCase();b.dataset.gdTouchKey=k;b.textContent=k;b.setAttribute('aria-label',k)}}else if(button.hasAttribute('data-gd-touch-key'))keypadWrite(button.dataset.gdTouchKey)});
 }
 if(typeof document!=='undefined'){
-  document.addEventListener('pointerdown',e=>{
-    const field=e.target?.closest?.(keypadFields);if(field){field.setAttribute('inputmode','none');return}
-    if(keypad&&!e.target.closest('.gd-touch-keypad'))closeKeypad();
-  },true);
-  document.addEventListener('click',e=>{const field=e.target?.closest?.(keypadFields);if(field&&!field.disabled)openKeypad(field)},true);
+  function dismissOutside(e){
+    const field=e.target?.closest?.(keypadFields);
+    if(field)field.setAttribute('inputmode','none');
+    if(keypad&&field!==keypadField&&!keypad.contains(e.target))closeKeypad();
+  }
+  document.addEventListener('pointerdown',dismissOutside,true);
+  document.addEventListener('click',e=>{dismissOutside(e);const field=e.target?.closest?.(keypadFields);if(field&&!field.disabled&&!field.readOnly)openKeypad(field)},true);
+  // Parent whiteboards call this across same-origin widget boundaries.
+  G.dismissOnscreenKeyboards=()=>{closeKeypad();G.dismissMobileEditor?.();G.dismissMobileAnswerPad?.()};
   document.addEventListener('input',e=>{if(e.target===keypadField)keypadUpdateDisplay()},true);
   document.addEventListener('keydown',e=>{if(keypad&&e.key==='Escape'){e.preventDefault();e.stopPropagation();closeKeypad()}},true);
   window.addEventListener('resize',positionKeypad);
