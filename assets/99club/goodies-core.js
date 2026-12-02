@@ -226,7 +226,7 @@ const INSTRUMENT_ICONS={
    function rotateSelected(){const t=items.find(t=>t.id===selected);if(t){releaseDock(t);t.angle=mod(t.angle+15);onPaint()}}
    const label=document.createElement('span');label.className='gd-ag-inspect-message';bar.append(label);
    function paint(svg){
-     bar.hidden=!opened;hide.hidden=!items.length;hide.querySelector('span').textContent=visible?'Hide utensils':'Show utensils';hide.setAttribute('aria-pressed',String(!visible));const chosen=items.find(t=>t.id===selected);label.textContent='Add a utensil. Select it on the board for its controls.';
+     bar.hidden=!opened;hide.hidden=!items.length;hide.querySelector('span').textContent=visible?'Hide utensils':'Show utensils';hide.setAttribute('aria-pressed',String(!visible));const chosen=items.find(t=>t.id===selected);label.textContent=canStart()?'Add a utensil. Select it on the board for its controls.':'Instruments stay in place while drawing. Choose Position tools to move them again.';
      if(!visible)return;
      const layer=node(svg,'g',{'data-ag-utensil-layer':'1'});
      for(const t of [...items.filter(t=>t.id!==selected),...items.filter(t=>t.id===selected)]){
@@ -234,7 +234,7 @@ const INSTRUMENT_ICONS={
        if(t.kind==='ruler')instruments.ruler(g,{width:t.size,length:t.size/unitsPerCm,height:44,tickHeight:23,labelSize:11,nonScaling:false});
        else if(t.kind==='protractor')instruments.protractor(g,{radius:t.size,direction:t.hand});
        else instruments.setSquare(g,{points:[[0,0],[t.size,0],[0,-(t.kind==='square45'?t.size:t.size*Math.sqrt(3))]],angles:t.kind==='square45'?[90,45,45]:[90,60,30],kind:t.kind,unitsPerCm:unitsPerCm});
-       if(t.id===selected){
+       if(t.id===selected&&canStart()){
          if(t.dockRuler)node(g,'line',{x1:0,y1:0,x2:t.size,y2:0,stroke:'#16796e','stroke-width':2.6,'vector-effect':'non-scaling-stroke','pointer-events':'none','data-ag-docked-square-base':'1'});
          if(!t.dockRuler&&t.kind.startsWith('square')&&['along','across'].includes(t.slideMode)){const u=t.slideMode==='along'?[1,0]:[0,-1],scale=instruments.screenScale(svg),extent=Math.hypot(svg.viewBox.baseVal.width,svg.viewBox.baseVal.height)*2;node(g,'line',{x1:-extent*u[0],y1:-extent*u[1],x2:extent*u[0],y2:extent*u[1],stroke:'#16796e','stroke-width':1.5/scale,'stroke-dasharray':(6/scale)+' '+(5/scale),'pointer-events':'none','data-ag-square-slide-guide':t.slideMode})}
          const scale=Math.hypot(svg.getScreenCTM()?.a||1,svg.getScreenCTM()?.b||0),r=18/Math.max(.001,scale),arm=t.size+3*r,resize=t.kind==='protractor'?[0,-t.size*t.hand]:[t.size,0];
@@ -248,7 +248,7 @@ const INSTRUMENT_ICONS={
        }
      }
      if(drag?.candidate){const c=drag.candidate,t=drag.t,q=[c.x??t.x,c.y??t.y],u=1/(Math.hypot(svg.getScreenCTM()?.a||1,svg.getScreenCTM()?.b||0));node(layer,'circle',{cx:q[0],cy:q[1],r:8*u,fill:'none',stroke:'#16796e','stroke-width':2*u,'pointer-events':'none','data-ag-utensil-snap-preview':c.kind});if(c.angle!==undefined||c.reading!==undefined){const end=polar(...q,t.size,c.angle??t.angle+t.hand*c.reading);node(layer,'line',{x1:q[0],y1:q[1],x2:end[0],y2:end[1],stroke:'#16796e','stroke-width':2*u,'stroke-dasharray':(4*u)+' '+(3*u),'pointer-events':'none'})}}
-     if(chosen&&!drag){const scale=instruments.screenScale(svg),candidates=annotation?.candidates?.(chosen,scale)||[],key=t=>t.names.slice().sort().join(':'),picked=candidates.find(t=>key(t)===chosen.measurementPair),target=picked||annotation?.target(chosen,scale)||null;
+     if(chosen&&!drag&&canStart()){const scale=instruments.screenScale(svg),candidates=annotation?.candidates?.(chosen,scale)||[],key=t=>t.names.slice().sort().join(':'),picked=candidates.find(t=>key(t)===chosen.measurementPair),target=picked||annotation?.target(chosen,scale)||null;
        if(annotation&&['ruler','protractor'].includes(chosen.kind)){label.textContent=target?'Aligned: '+target.names.join('')+'. Select Add to drawing beside the instrument to keep the measurement.':chosen.kind==='protractor'?'Drag the centre to a vertex, rotate the orange handle to align zero, then drag the green measuring arm onto the other line. Add to drawing appears when both arms match.':candidates.length>1?'Several points align with the ruler. Use Choose distance to select the endpoints.':'Align the measuring edge with two named points. Add to drawing appears when the pair is identified.'}
        const comparison=chosen.kind.startsWith('square')?annotation?.squareComparison?.(chosen,scale):null,reference=!!chosen.squareReference,comparisonLabel=comparison?.missing?'Reference unavailable':comparison?.relation?comparison.relation+' · '+comparison.angle.toFixed(precision())+'°':reference?'Compare with another segment':null;
        if(chosen.dockRuler)label.textContent='Set square docked to the ruler edge. Drag along the ruler, or release to move freely.';
@@ -266,20 +266,20 @@ const INSTRUMENT_ICONS={
    function move(e){if(drag&&drag.id!==e.pointerId){e.stopImmediatePropagation();return}if(drag?.id!==e.pointerId)return;const p=locate(e);if(!p)return;e.preventDefault();e.stopImmediatePropagation();const changed=instruments.moveGesture(drag,p,instruments.screenScale(getSvg()),{spec:specs[drag.t.kind],step:unitsPerCm/10,align,read,precision:precision()});if(changed)onPaint()}
    function finish(e){if(drag&&drag.id!==e.pointerId){e.stopImmediatePropagation();return}if(drag?.id!==e.pointerId)return;if(e.type==='pointerup'){const p=locate(e);if(p)instruments.moveGesture(drag,p,instruments.screenScale(getSvg()),{spec:specs[drag.t.kind],step:unitsPerCm/10,align,read,precision:precision()})}instruments.finishGesture(drag,e.type==='pointerup');if(e.type==='pointerup'&&drag.moved&&(drag.t.kind==='ruler'||drag.handle==='rotate'||drag.handle==='resize'))releaseDock(drag.t);drag=null;e.stopImmediatePropagation();onPaint()}
    const svg=getSvg();svg.addEventListener('pointerdown',down,true);svg.addEventListener('pointermove',move,true);for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(type,finish,true);
-   function nearMeasuringEdge(p){
+   function nearMeasuringEdge(p,threshold=null){
      if(!visible)return null;
-     const m=getSvg().getScreenCTM(),tol=Math.min(8,4/Math.max(.001,Math.hypot(m?.a||1,m?.b||0))),matches=[];
+     const m=getSvg().getScreenCTM(),tol=threshold??Math.min(8,4/Math.max(.001,Math.hypot(m?.a||1,m?.b||0))),matches=[];
      for(const t of items){
        const a=[t.x,t.y],b=polar(...a,t.size,t.angle);
-       const near=(u,v)=>{const d=labSub(v,u),k=Math.max(0,Math.min(1,labDot(labSub(p,u),d)/(labDot(d,d)||1))),distance=labDist(p,labAt(u,d,k));if(distance<=tol)matches.push({angle:labAngle(u,v),distance,selected:t.id===selected})};
+       const near=(u,v)=>{const d=labSub(v,u),k=Math.max(0,Math.min(1,labDot(labSub(p,u),d)/(labDot(d,d)||1))),distance=labDist(p,labAt(u,d,k));if(distance<=tol)matches.push({a:u.slice(),b:v.slice(),angle:labAngle(u,v),distance,selected:t.id===selected})};
        if(t.kind==='protractor')near(polar(...a,t.size,t.angle+180),b);
        else if(t.kind.startsWith('square')){const c=polar(...a,t.size*(t.kind==='square30'?Math.sqrt(3):1),t.angle+90);near(a,b);near(a,c);near(b,c)}
        else near(a,b);
      }
-     matches.sort((a,b)=>Number(b.selected)-Number(a.selected)||a.distance-b.distance);
+     matches.sort((a,b)=>threshold===null?Number(b.selected)-Number(a.selected)||a.distance-b.distance:a.distance-b.distance||Number(b.selected)-Number(a.selected));
      return matches[0]||null;
    }
-   return {bar,paint,nearMeasuringEdge,add,cancelGesture,clear:()=>{cancelGesture();items=[];selected=null;onPaint()},toggle:()=>{cancelGesture();opened=!opened;if(!opened)selected=null;onPaint()},isOpen:()=>opened};
+   return {bar,paint,nearMeasuringEdge,hasDrawingEdges:()=>visible&&items.length>0,add,cancelGesture,clear:()=>{cancelGesture();items=[];selected=null;onPaint()},toggle:()=>{cancelGesture();opened=!opened;if(!opened)selected=null;onPaint()},isOpen:()=>opened};
  }
 
 // Shared magnetic alignment accepts only visible points and straight edges.

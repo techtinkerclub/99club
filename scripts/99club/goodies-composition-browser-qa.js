@@ -2145,7 +2145,7 @@ async function run(){
     fixture.frame.querySelector('[data-board-export]').click();await tick();
     assert(!fixture.frame.querySelector('[data-pub-key-group]').hidden,'Angle teacher keys available in whiteboard');
     doc.querySelector('[data-ag-challenge-mode="shape-build"]').click();await tick();
-    const labTask=cap().task,tray=doc.querySelector('.gd-ag-lab-toolbar'),tools=[...tray.querySelectorAll('.gd-ag-lab-tools button')];
+    const labTask=cap().task,tray=doc.querySelector('.gd-ag-lab-toolbar'),tools=[...tray.querySelectorAll('.gd-ag-lab-tools button')].filter(b=>!b.hidden);
     assert(labTask.type==='shape-build'&&tools.length===9&&tray.querySelector('[data-ag-tool="name"]')&&!tray.querySelector('[data-ag-tool="move"]'),'Construction opens with paper-equivalent tools and point naming, but no vertex move');
     assert(tools.every(b=>b.querySelector('svg path,svg rect,svg circle')&&b.getAttribute('aria-label')&&b.getBoundingClientRect().height>=44),'Instrument icons have accessible names and touch targets');
     assert(tray.querySelector('[data-ag-tool="segment"]').getAttribute('aria-pressed')==='true','Ruler selected initially');
@@ -2161,6 +2161,28 @@ async function run(){
     }
     const [cx,cy]=M.polar(340,302,labTask.length*40,labTask.angle);
     const readiness=()=>doc.querySelector('[data-ag-construction-readiness]');assert(readiness()?.textContent.includes('third vertex')&&readiness().dataset.ready==='false','Empty construction explains what is missing');
+    {
+      const tool=id=>tray.querySelector('[data-ag-tool="'+id+'"]'),add=kind=>tray.querySelector('[data-ag-utensil-add="'+kind+'"]').click(),utensil=kind=>labSvg.querySelector('[data-ag-utensil-kind="'+kind+'"]'),action=id=>labSvg.querySelector('[data-ag-utensil-action="'+id+'"]');
+      const event=(node,type,p,id)=>{const v=new win.DOMPoint(...p).matrixTransform(labSvg.getScreenCTM());node.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',button:0,buttons:type==='pointerup'?0:1,clientX:v.x,clientY:v.y}))};
+      const pose=kind=>{const g=utensil(kind),m=g.transform.baseVal.getItem(0).matrix;return {x:m.e,y:m.f,angle:Number(g.dataset.agUtensilAngle),size:Number(g.dataset.agUtensilSize)}};
+      const move=(kind,p,q,id)=>{event(utensil(kind).querySelector('[data-geometry-instrument]'),'pointerdown',p,id);event(labSvg,'pointermove',q,id);event(labSvg,'pointerup',q,id)};
+      const tap=(p,id,node=labSvg)=>{event(node,'pointerdown',p,id);event(labSvg,'pointerup',p,id)};
+      tool('measuring-tools').click();add('ruler');let p=pose('ruler');move('ruler',[p.x+80,p.y+12],[420,314],111);
+      p=pose('ruler');assert(Math.hypot(p.x-340,p.y-302)<1e-6&&Math.abs(p.angle)<1e-6,'Fixed challenge ruler aligns to the real given baseline');
+      add('square45');action('square-dock').click();p=pose('square45');move('square45',[p.x,p.y],[340,302],112);
+      const square=pose('square45');assert(Math.hypot(square.x-340,square.y-302)<1e-6&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Fixed challenge set square docks at endpoint A');
+      const ink=()=>{const d=cap().lab||M.labEmpty(false,labTask);return JSON.stringify([d.points,d.segments,d.rays,d.circles,d.regions])},before=ink(),follow=tool('follow-instrument-edge'),snapBox=tray.querySelector('[data-ag-option="snap"]'),wasSnap=snapBox.checked;
+      tool('segment').click();assert(!follow.hidden,'Fixed challenge has physical edge drawing');follow.click();if(wasSnap)snapBox.click();
+      // Start on the vertical leg, rather than the ambiguous corner.
+      tap([341,202],114,utensil('square45').querySelector('[data-geometry-instrument]'));
+      assert(labSvg.querySelector('[data-ag-construction-edge-guide]'),'Fixed challenge pencil locks the set-square leg');
+      tap([355,302],115);
+      const drawn=cap().lab,ends=drawn.segments.at(-1).map(i=>drawn.points[i]);assert(ends.length===2&&ends.every(p=>Math.abs(p[0]-340)<1e-6)&&ends.some(p=>Math.abs(p[1]-202)<1e-6)&&ends.some(p=>Math.abs(p[1]-302)<1e-6),'Guided ink produces an exact perpendicular at A in the assessed model');
+      assert(utensil('square45').hasAttribute('data-ag-utensil-dock')&&JSON.stringify(pose('square45'))===JSON.stringify(square),'Fixed challenge drawing preserves docked pose');
+      tool('undo').click();assert(ink()===before,'Undo restores fixed challenge givens and removes only drawn ink');
+      follow.click();if(wasSnap)snapBox.click();tool('position-utensils').click();tray.querySelector('[data-ag-utensil-action="visibility"]').click();tool('measuring-tools').click();tool('segment').click();
+      assert(readiness().dataset.ready==='false'&&!labSvg.querySelector('[data-ag-utensil]'),'Return to normal construction without revealing an answer');
+    }
     tapLab(340,302);tapLab(cx,cy);assert(readiness().textContent.includes('Join B'),'Incomplete triangle gives specific missing connection');tapLab(580,302);tapLab(cx,cy);await tick();
     assert(readiness().dataset.ready==='true'&&readiness().textContent==='Drawing ready to check.','Completed drawing indicates readiness without revealing correctness');
     assert(M.labCheck(cap().lab,labTask).correct,'Illustrated ruler remains functional and shares geometric assessment');
@@ -3622,6 +3644,30 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       {const square=utensil('square45'),m=square.transform.baseVal.getItem(0).matrix;event(square,'pointerdown',[m.e,m.f],93);event(work,'pointerup',[m.e,m.f],93);assert(!action('square-dock')&&doc.querySelector('.gd-ag-utensils .gd-ag-inspect-message').textContent.includes('Add a ruler, position it'),'Set square explains docking prerequisites when no ruler is present')}
       action('visibility').click();assert(!work.querySelector('[data-ag-utensil]'),'Hide removes all utensil graphics without deleting them');
       action('visibility').click();assert(work.querySelectorAll('[data-ag-utensil]').length===3,'Show restores independently placed utensils');
+      // Construct permanent ink with the same physical tools used for docking.
+      {
+        // Isolate the two instruments from the earlier crowded test fixture.
+        for(const kind of ['protractor','square30']){const g=utensil(kind),m=g.transform.baseVal.getItem(0).matrix;event(g,'pointerdown',[m.e,m.f],94);event(work,'pointerup',[m.e,m.f],94);action('remove').click()}
+        add('ruler');const r=utensil('ruler'),m=r.transform.baseVal.getItem(0).matrix,p=[m.e+80,m.f+12],q=[200+80,450+12];
+        event(r.querySelector('rect'),'pointerdown',p,94);event(work,'pointermove',q,94);event(work,'pointerup',q,94);
+        const square=utensil('square45'),sm=square.transform.baseVal.getItem(0).matrix;event(square,'pointerdown',[sm.e,sm.f],95);event(work,'pointerup',[sm.e,sm.f],95);
+        action('square-dock').click();const docked=utensil('square45'),dm=docked.transform.baseVal.getItem(0).matrix,origin=[dm.e,dm.f],angle=Number(docked.dataset.agUtensilAngle)*Math.PI/180,u=[Math.cos(angle),-Math.sin(angle)],v=[-Math.sin(angle),-Math.cos(angle)];
+        const poses=()=>[...work.querySelectorAll('[data-ag-utensil]')].map(g=>[g.dataset.agUtensil,g.getAttribute('transform'),g.dataset.agUtensilDock||'']).sort((a,b)=>a[0].localeCompare(b[0]));
+        const before=JSON.stringify(poses()),follow=tool('follow-instrument-edge'),snapBox=doc.querySelector('[data-ag-option="snap"]'),oldSnap=snapBox.checked;if(oldSnap)snapBox.click();
+        const tap=(p,id,target=work)=>{event(target,'pointerdown',p,id);event(work,'pointerup',p,id)};
+        const onLeg=(distance,offset)=>[origin[0]+v[0]*distance+u[0]*offset,origin[1]+v[1]*distance+u[1]*offset];
+        tool('segment').click();assert(!follow.hidden,'Straight drawing exposes Follow edge when physical tools are retained');follow.click();
+        assert(follow.getAttribute('aria-pressed')==='true'&&!work.querySelector('[data-ag-utensil-handle]'),'Drawing mode leaves physical tools visible but removes manipulation handles');
+        tap(onLeg(60,1),96,utensil('square45').querySelector('[data-geometry-instrument]'));const guide=work.querySelector('[data-ag-construction-edge-guide]');assert(guide,'First pencil tap locks the actual set-square edge');const a=[Number(guide.getAttribute('x1')),Number(guide.getAttribute('y1'))],b=[Number(guide.getAttribute('x2')),Number(guide.getAttribute('y2'))],delta=[b[0]-a[0],b[1]-a[1]],length=Math.hypot(...delta),distance=p=>Math.abs((p[0]-a[0])*delta[1]-(p[1]-a[1])*delta[0])/length;assert(distance(onLeg(60,0))<.01&&distance(onLeg(150,0))<.01,'Locked edge is the docked square perpendicular leg, not another instrument');
+        tap(onLeg(150,24),97,utensil('square45').querySelector('[data-geometry-instrument]'));
+        const drawn=cap().demo.labDrawing,prior=JSON.parse(original);assert(drawn.segments.length===prior.segments.length+1,'Guided pencil commits a real construction segment');
+        const ends=drawn.segments.at(-1).map(i=>drawn.points[i]);for(const [i,p] of ends.entries()){const expected=onLeg(i?150:60,0);assert(distance(p)<1e-7,'Permanent ink lies exactly on the locked supporting line: '+JSON.stringify({p,a,b}));assert(Math.hypot(p[0]-expected[0],p[1]-expected[1])<.01+1/G.instruments.screenScale(work),'Projected endpoint agrees with intended pencil position within one screen pixel: '+JSON.stringify({p,expected}))}
+        assert(JSON.stringify(poses())===before,'Drawing does not move or undock retained tools');
+        const pub=P.createDocument();pub.addCurrent(id,cap());assert(!P.renderItem(pub.list()[0],false).querySelector('[data-ag-utensil],[data-ag-construction-edge-guide]'),'Publication excludes physical tools and transient guide');
+        tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Undo removes guided ink, not instruments');
+        tool('position-utensils').click();assert(tool('select').getAttribute('aria-pressed')==='true'&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Position tools restores manipulation with docking retained');
+        if(oldSnap)snapBox.click();tool('segment').click();follow.click();tool('position-utensils').click();
+      }
       action('visibility').click();tool('measuring-tools').click();max.click();await tick(150);
       assert(work.viewBox.baseVal.width===1188&&work.viewBox.baseVal.height===840,'Instrument review restores selected paper');
     }
