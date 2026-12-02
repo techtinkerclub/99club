@@ -5185,11 +5185,9 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const points=outline.getAttribute('points').trim().split(/\s+/).map(v=>v.split(',').map(Number));
   if(points.length<3)return;
   for(const p of svg.querySelectorAll('[data-ag-inspect-point]')){const pos=[Number(p.getAttribute('cx')),Number(p.getAttribute('cy'))];if(pos.every(Number.isFinite)&&!points.some(q=>labDist(q,pos)<.001))points.push(pos)}
-  const N='http://www.w3.org/2000/svg',bar=document.createElement('div');bar.className='gd-ag-inspect-tools';
-  const message=document.createElement('span');message.className='gd-ag-inspect-message';message.setAttribute('role','status');
-  const layer=document.createElementNS(N,'g');layer.setAttribute('data-ag-inspection','1');layer.setAttribute('pointer-events','none');svg.append(layer);
-  let tool='',selected=[],hover=-1,auxMode='',auxStart=null,auxPreview=null,auxMarks=[],auxHistory=[];const boundaryCount=outline.getAttribute('points').trim().split(/\s+/).length;
-  const auxLayer=document.createElementNS(N,'g');auxLayer.setAttribute('data-ag-auxiliary','1');auxLayer.setAttribute('pointer-events','none');svg.insertBefore(auxLayer,layer);
+  const N='http://www.w3.org/2000/svg';
+  let auxMode='',auxStart=null,auxPreview=null,auxMarks=[],auxHistory=[];const boundaryCount=outline.getAttribute('points').trim().split(/\s+/).length;
+  const auxLayer=document.createElementNS(N,'g');auxLayer.setAttribute('data-ag-auxiliary','1');auxLayer.setAttribute('pointer-events','none');svg.append(auxLayer);
   const auxBar=document.createElement('div');auxBar.className='gd-ag-inspect-tools';auxBar.hidden=true;const auxStatus=document.createElement('span');auxStatus.className='gd-ag-inspect-message';auxStatus.setAttribute('role','status');
   function stopAux(){auxMode='';auxStart=null;auxPreview=null;auxBar.hidden=true;auxToggle.setAttribute('aria-pressed','false');paintAux()}
   function auxSnapshot(){auxHistory.push(auxMarks.map(m=>({...m,a:m.a.slice(),...(m.b?{b:m.b.slice()}: {})})));if(auxHistory.length>60)auxHistory.shift()}
@@ -5200,36 +5198,19 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   function chooseAux(mode){auxMode=mode;auxStart=null;auxPreview=null;paintAux()}
   for(const [id,label] of [['segment','Line'],['point','Point'],['circle','Circle'],['erase','Erase']]){const b=instrumentButton(auxBar,id==='circle'?'compass':id,label,label+' auxiliary mark',()=>chooseAux(id),'agAux');b.dataset.agAux=id;b.classList.add('gd-ag-inspect-btn')}
   const auxUndo=instrumentButton(auxBar,'undo','Undo','Undo auxiliary mark',()=>{if(auxHistory.length)auxMarks=auxHistory.pop();auxStart=null;auxPreview=null;paintAux()},'agAux');auxUndo.classList.add('gd-ag-inspect-btn');const auxClear=instrumentButton(auxBar,'clear','Clear marks','Remove all auxiliary marks',()=>{if(auxMarks.length){auxSnapshot();auxMarks=[]}auxStart=null;auxPreview=null;paintAux()},'agAux');auxClear.classList.add('gd-ag-inspect-btn');auxBar.append(auxStatus);
-  function button(id,label){const b=instrumentButton(bar,id,label,label,()=>{stopAux();physicalMode.deactivate();physicalMode.bar.hidden=true;physical.setAttribute('aria-pressed','false');if(id==='clear'&&auxMarks.length){auxSnapshot();auxMarks=[];paintAux()}tool=id==='clear'||tool===id?'':id;selected=[];hover=-1;paint()},'agInspect');b.classList.add('gd-ag-inspect-btn');b.setAttribute('aria-pressed','false');return b}
-  const rb=button('ruler','Ruler'),ab=button('angle','Protractor');button('clear','Clear');const physical=instrumentButton(bar,'protractor','Instruments','Place and manipulate physical geometry instruments',()=>{stopAux();tool='';selected=[];paint();if(physicalMode.isActive()){physicalMode.deactivate();physicalMode.bar.hidden=true;physical.setAttribute('aria-pressed','false')}else{physicalMode.bar.hidden=false;physicalMode.activate();physical.setAttribute('aria-pressed','true')}},'agInspect');physical.classList.add('gd-ag-inspect-btn');const auxToggle=instrumentButton(bar,'segment','Draw marks','Add temporary construction marks',()=>{if(auxMode){stopAux();paint();return}physicalMode.deactivate();physicalMode.bar.hidden=true;physical.setAttribute('aria-pressed','false');tool='';selected=[];paint();auxBar.hidden=false;auxToggle.setAttribute('aria-pressed','true');svg.style.touchAction='none';chooseAux('segment')},'agInspect');auxToggle.dataset.agInspect='auxiliary';auxToggle.classList.add('gd-ag-inspect-btn');auxToggle.setAttribute('aria-pressed','false');bar.append(message);box.insertBefore(bar,svg);box.insertBefore(auxBar,svg);const physicalMode=mountAngleMeasurement(box,svg,{}, {inspectionPoints:points,snapModel:auxModel});physicalMode.bar.hidden=true;
-  function el(tag,attrs,content){const e=document.createElementNS(N,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(content!=null)e.textContent=content;layer.append(e);return e}
-  function line(a,b,stroke='#14796b',w=2,extra={}){return el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke,'stroke-width':w,...extra})}
-  function mark(p,r,fill){el('circle',{cx:p[0],cy:p[1],r,fill,stroke:'#177d6f','stroke-width':2})}
-  function paint(){
-   layer.replaceChildren();for(const [id,b] of [['ruler',rb],['angle',ab]]){b.classList.toggle('gd-btn--primary',tool===id);b.setAttribute('aria-pressed',String(tool===id))}
-   svg.style.touchAction=tool?'none':'auto';message.textContent=tool==='ruler'?'Tap two labelled points to compare lengths (diagram units).':tool==='angle'?'Tap the vertex or intersection, then one point on each arm.':'Optional: investigate the shape before answering.';
-   if(!tool)return;
-   points.forEach((p,i)=>mark(p,i===hover?10:5,selected.includes(i)?'#e3af53':i===hover?'#d0eee4':'white'));
-   if(tool==='ruler'&&selected.length===2){
-    const [a,b]=selected.map(i=>points[i]),len=labDist(a,b),v=labSub(b,a).map(x=>x/len),normal=[-v[1],v[0]],center=points.reduce((r,p)=>[r[0]+p[0]/points.length,r[1]+p[1]/points.length],[0,0]);if(labDot(labSub(center,a),normal)<0){normal[0]*=-1;normal[1]*=-1}
-    const angle=labAngle(a,b),side=labDot(normal,[-v[1],v[0]])>=0?1:-1,cm=20;G.instruments.ruler(layer,{x:a[0],y:a[1],width:cm*40,length:cm,height:44,tickHeight:23,angle,side,labelSize:11,unitLabel:false});
-    line(a,b,'#177d6f',3);message.textContent='Length: '+(len/40).toFixed(2)+' diagram units. Tap two more points to compare.';
-   }else if(tool==='angle'&&selected.length>=2){
-    const o=points[selected[0]],a=points[selected[1]],base=labAngle(o,a),b=selected.length===3?points[selected[2]]:null,delta=b?mod(labAngle(o,b)-base):0,sign=b&&delta>180?-1:1,deg=Math.min(delta,360-delta),radius=155;
-    G.instruments.protractor(layer,{x:o[0],y:o[1],radius,start:base,direction:sign});
-    line(o,polar(...o,radius,base),'#397b70',2);if(b){line(o,polar(...o,radius,base+sign*deg),'#b77b32',3);message.textContent='Measured angle: '+Math.round(deg)+'°. Tap a new corner to measure another.'}else message.textContent='Tap a point on the second arm.';
-   }else if(selected.length===1)message.textContent=tool==='ruler'?'Tap the other endpoint.':'Tap a point on the first arm.';
-  }
-  function hit(e){const m=svg.getScreenCTM();if(!m)return -1;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),tol=Math.min(65,28/Math.hypot(m.a,m.b));let best=-1,dist=tol;points.forEach((q,i)=>{const d=labDist(q,[p.x,p.y]);if(d<dist){best=i;dist=d}});return best}
-  svg.addEventListener('pointermove',e=>{if(auxMode){const q=auxPosition(e);if(q&&auxStart){auxPreview=q.p;paintAux()}return}if(!tool)return;const i=hit(e);if(i!==hover){hover=i;paint()}});
-  svg.addEventListener('pointerdown',e=>{if(auxMode&&e.button===0){const q=auxPosition(e);if(!q)return;e.preventDefault();if(auxMode==='erase'){const hits=auxMarks.map((m,i)=>({i,d:auxDistance(m,q.raw)})).filter(m=>m.d<=q.tol).sort((a,b)=>a.d-b.d);if(hits.length){auxSnapshot();auxMarks.splice(hits[0].i,1)}}else if(auxMode==='point'){if(!auxMarks.some(m=>m.kind==='point'&&labDist(m.a,q.p)<.001)){auxSnapshot();auxMarks.push({kind:'point',a:q.p})}}else if(!auxStart){auxStart=q.p;auxPreview=q.p}else if(labDist(auxStart,q.p)>1){auxSnapshot();auxMarks.push(auxMode==='segment'?{kind:'segment',a:auxStart,b:q.p}:{kind:'circle',a:auxStart,r:labDist(auxStart,q.p)});auxStart=null;auxPreview=null}paintAux();return}if(!tool||e.button!==0)return;const i=hit(e);if(i<0)return;e.preventDefault();if(selected.length===(tool==='ruler'?2:3))selected=[];if(!selected.includes(i))selected.push(i);hover=i;paint()});
-  paint();
+  // A single physical instrument toolbar; auxiliary drawing stays independent.
+  const physicalMode=mountAngleMeasurement(box,svg,{}, {inspectionPoints:points,snapModel:auxModel,onChoose:stopAux});
+  const bar=physicalMode.bar;
+  const clear=instrumentButton(bar,'clear','Clear','Remove instruments and auxiliary marks',()=>{stopAux();physicalMode.deactivate();if(auxMarks.length){auxSnapshot();auxMarks=[];paintAux()}},'agInspect');clear.classList.add('gd-ag-inspect-btn');
+  const auxToggle=instrumentButton(bar,'segment','Draw marks','Add temporary construction marks',()=>{if(auxMode){stopAux();svg.style.touchAction='auto';return}physicalMode.deactivate();auxBar.hidden=false;auxToggle.setAttribute('aria-pressed','true');svg.style.touchAction='none';chooseAux('segment')},'agInspect');auxToggle.dataset.agInspect='auxiliary';auxToggle.classList.add('gd-ag-inspect-btn');auxToggle.setAttribute('aria-pressed','false');box.insertBefore(auxBar,svg);
+  svg.addEventListener('pointermove',e=>{if(auxMode){const q=auxPosition(e);if(q&&auxStart){auxPreview=q.p;paintAux()}}});
+  svg.addEventListener('pointerdown',e=>{if(auxMode&&e.button===0){const q=auxPosition(e);if(!q)return;e.preventDefault();if(auxMode==='erase'){const hits=auxMarks.map((m,i)=>({i,d:auxDistance(m,q.raw)})).filter(m=>m.d<=q.tol).sort((a,b)=>a.d-b.d);if(hits.length){auxSnapshot();auxMarks.splice(hits[0].i,1)}}else if(auxMode==='point'){if(!auxMarks.some(m=>m.kind==='point'&&labDist(m.a,q.p)<.001)){auxSnapshot();auxMarks.push({kind:'point',a:q.p})}}else if(!auxStart){auxStart=q.p;auxPreview=q.p}else if(labDist(auxStart,q.p)>1){auxSnapshot();auxMarks.push(auxMode==='segment'?{kind:'segment',a:auxStart,b:q.p}:{kind:'circle',a:auxStart,r:labDist(auxStart,q.p)});auxStart=null;auxPreview=null}paintAux();return}});
  }
 
 
  // Independent measurement: the pupil places and aligns the same instrument
  // used in the explorer. No computed answer or target angle is displayed.
- function mountAngleMeasurement(box,svg,d,{inspectionPoints=null,snapModel=null,calibrated=false}={}){
+ function mountAngleMeasurement(box,svg,d,{inspectionPoints=null,snapModel=null,calibrated=false,onChoose=null}={}){
   const N='http://www.w3.org/2000/svg',vertex=[400,220],rays=[mod(d.rotation||0),mod((d.rotation||0)+d.angle)],radius=inspectionPoints?155:208;
   let active=false,centre=null,start=0,aligned=false,full=false,direction=1,drag=null,preview=null,kind='protractor',corner=0,opening=100;
   const bar=document.createElement('div');bar.className='gd-ag-inspect-tools';
@@ -5245,7 +5226,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    const palette=document.createElement('div');palette.dataset.agInstrument='1';palette.setAttribute('role','group');palette.setAttribute('aria-label','Physical instruments');palette.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%';
    bar.append(palette);
    for(const [value,label] of [['protractor','Protractor'],['ruler','Ruler'],['square45','45° set square'],['square30','30°–60° set square'],['compass','Compass']]){
-    const b=instrumentButton(palette,value,label,'Use '+label,()=>{kind=value;active=true;drag=null;preview=null;paint()},'agMeasure');b.classList.add('gd-ag-inspect-btn');b.dataset.agInstrumentChoice=value;b.setAttribute('aria-label',label);b.style.minHeight='44px';instrumentChoices.push([value,b]);
+    const b=instrumentButton(palette,value,label,'Use '+label,()=>{onChoose?.();kind=value;active=true;drag=null;preview=null;if(!centre)centre=initialCentre();paint()},'agMeasure');b.classList.add('gd-ag-inspect-btn');b.dataset.agInstrumentChoice=value;b.setAttribute('aria-label',label);b.style.minHeight='44px';instrumentChoices.push([value,b]);
    }
   }
   const cornerBtn=button('corner','Corner',()=>{corner=(corner+1)%3;paint()});
@@ -5256,6 +5237,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const reset=button('reset','Reset',()=>{centre=null;aligned=false;start=0;direction=1;preview=null;paint()});
   bar.append(message);box.insertBefore(bar,svg);
   function el(tag,attrs){const n=document.createElementNS(N,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));layer.append(n);return n}
+  function initialCentre(){const v=svg.viewBox.baseVal;return [v.x+v.width*.36,v.y+v.height*.76]}
   function point(e){const m=svg.getScreenCTM();if(!m)return null;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return [p.x,p.y]}
   function tol(){const m=svg.getScreenCTM();return m?Math.min(60,26/Math.hypot(m.a,m.b)):25}
   function snapCentre(p){if(snapModel)return labSnap(snapModel(),p,tol(),true).p;const candidates=inspectionPoints||[vertex],nearest=candidates.reduce((a,b)=>labDist(a,p)<labDist(b,p)?a:b);return labDist(nearest,p)<=tol()?nearest.slice():p}
@@ -5275,8 +5257,8 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    let handleRadius=radius;if(kind==='protractor')G.instruments.protractor(layer,{x:centre[0],y:centre[1],radius,start,direction,full});else if(kind==='ruler'){handleRadius=calibrated?400:320;G.instruments.ruler(layer,{x:centre[0],y:centre[1],width:handleRadius,length:handleRadius/40,height:44,tickHeight:23,angle:start,side:direction,labelSize:11,unitLabel:calibrated})}else if(kind.startsWith('square')){handleRadius=140;drawSquare(layer,centre,start,kind,corner,direction)}else{handleRadius=opening;el('circle',{cx:centre[0],cy:centre[1],r:opening,fill:'none',stroke:'#b77b32','stroke-width':1.8,'stroke-dasharray':'5 3','data-geometry-instrument':'compass'})}
    const zero=polar(...centre,handleRadius,start);
    el('line',{x1:centre[0],y1:centre[1],x2:zero[0],y2:zero[1],stroke:'#b77b32','stroke-width':2.5});
-   el('circle',{cx:centre[0],cy:centre[1],r:7,fill:'#fff',stroke:'#287c70','stroke-width':2});
-   el('circle',{cx:zero[0],cy:zero[1],r:8,fill:'#e4b56a',stroke:'#fff','stroke-width':2});
+   el('circle',{cx:centre[0],cy:centre[1],r:7,fill:'#fff',stroke:'#287c70','stroke-width':2,'data-ag-measure-centre':'1'});
+   el('circle',{cx:zero[0],cy:zero[1],r:8,fill:'#e4b56a',stroke:'#fff','stroke-width':2,'data-ag-measure-handle':'1'});
   }
   svg.addEventListener('pointerdown',e=>{
    if(!active||e.button!==0)return;const p=point(e);if(!p)return;e.preventDefault();
