@@ -5311,6 +5311,27 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   assert(rulerSolution.diagram.cm===rulerSolution.challenge.targetCm,'Reveal moves the marker to the correct length');
   rulerDoc.querySelector('[data-board-action="reveal"]').click();await tick();
   assert(rulerApi.capture('measurement').model.diagram.cm===rulerAttempt.diagram.cm,'Hide answer restores previous marker');
+  {
+    const nav=name=>rulerDoc.querySelector('[data-challenge-action="'+name+'"]'),cap=()=>rulerApi.capture('measurement').model;
+    const attempt=JSON.parse(JSON.stringify(cap()));
+    assert(!nav('previous').disabled&&nav('next').disabled,'Measurement history starts at latest question');
+    nav('previous').click();await tick();
+    const read=cap();
+    assert(read.challenge.type==='read-mark'&&nav('previous').disabled&&!nav('next').disabled,'Previous returns to original reading question');
+    assert(JSON.stringify(read.diagram)===JSON.stringify(attempt.challengeHistory.entries[0].diagram),'Original fixed marker is restored exactly');
+    nav('next').click();await tick();
+    assert(cap().challenge.type==='place-mark'&&JSON.stringify(cap().diagram)===JSON.stringify(attempt.diagram),'Next restores the marker-placement attempt');
+    rulerDoc.querySelector('[data-me-challenge-cat="angle"]').click();await tick();
+    rulerDoc.getElementById('me-generate').click();await tick();
+    const angle=JSON.parse(JSON.stringify(cap()));
+    assert(angle.challenge.angleMeasurement&&rulerDoc.querySelector('[data-me-angle-stage]'),'Angle challenge uses the same history');
+    nav('previous').click();await tick();
+    const saved=rulerApi.capture('measurement');rulerApi.restore('measurement',saved);await tick();
+    nav('next').click();await tick();
+    assert(cap().challenge.angleMeasurement&&JSON.stringify(cap().challenge)===JSON.stringify(angle.challenge)&&cap().angleAttempt===angle.angleAttempt,'Save/reopen retains forward angle question and attempt');
+    nav('previous').click();await tick();
+    assert(JSON.stringify(cap().diagram)===JSON.stringify(attempt.diagram),'Cross-mode history retains original marker attempt');
+  }
   api.remove(qaRuler.record.id);
   {
     const P=TT99Goodies.publishing,fixture=await addForSave('geoboard'),live=fixture.doc.defaultView.TT99Goodies;
