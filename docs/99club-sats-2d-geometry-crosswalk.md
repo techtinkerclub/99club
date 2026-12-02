@@ -319,3 +319,11 @@ Assessment identifies a complete interior boundary-to-boundary chord and a secon
 - `geoboard:cut-three-triangle-quarters`: three cuts produce four equal-area triangles, including shared-vertex fans.
 
 The checker searches the possible cut orders, splitting a single actual lattice polygon at each step; accepts shared endpoints and internal junctions, requires four pieces with equal areas and the specified shape properties, and rejects overlapping, crossing and disconnected segments. Existing one- and two-cut rules are unchanged. Live input accepts repeated endpoints, and publication tests require all three cuts in the teacher key without leaking them to the pupil. Geoboard inventory: 75 families. CI pending. Arbitrarily many cuts, simultaneous crossings within a piece, cyclic networks that cannot be obtained by successive chord splits and non-lattice cut endpoints are not supported by this batch. Source fidelity, physical print and classroom acceptance remain outstanding.
+
+## Flexible sequential partitions: four-cut batch
+
+- `geoboard:cut-four-four-squares-rectangle`: four squares plus one nonsquare rectangle.
+- `geoboard:cut-four-two-triangles`: two triangles plus three rectangles, explicitly allowing squares as rectangles.
+- `geoboard:cut-four-three-squares`: exactly three squares plus two nonsquare rectangles.
+
+The previous three-cut engine now uses the required number of cuts and validates the resulting five polygons for four-cut tasks. All generators fit the smallest supported grid and vary position, orientation and scale where space permits. Assessment accepts valid cut permutations, shared endpoints, multiple internal junctions and alternate solutions, including the midpoint construction of four equal triangles in the existing three-cut task. It rejects degenerate, duplicate, dangling and crossing cuts that cannot split a current piece. Browser tests cover generated examples, wrong shape classifications, reversed cut order, live repeated endpoints, undo/delete/restore and all four teacher-key lines. Geoboard inventory: 78 families. CI pending; arbitrary cut counts and general simultaneous crossing networks remain outside this batch. The SATs source crosswalk and physical classroom acceptance are still incomplete.
