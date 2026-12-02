@@ -1899,9 +1899,13 @@ async function run(){
       assert(overlay.querySelector('[data-geometry-instrument="protractor"]'),'One click immediately places physical protractor');
       dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
       assert(Math.hypot(...handlePosition(inspectSvg,'centre').map((v,i)=>v-inspectPoints[0][i]))<1e-6,'Centre drags and snaps to vertex');
-      const before=handlePosition(inspectSvg,'handle');
-      dragInstrument(inspectSvg,before,inspectPoints[1]);
+      const before=handlePosition(inspectSvg,'handle'),centre=handlePosition(inspectSvg,'centre'),dx=before[0]-centre[0],dy=before[1]-centre[1];
+      // A random polygon edge may already be aligned with the handle. Request
+      // a quarter turn instead so the movement assertion is deterministic.
+      dragInstrument(inspectSvg,before,[centre[0]-dy,centre[1]+dx]);
       assert(Math.hypot(...handlePosition(inspectSvg,'handle').map((v,i)=>v-before[i]))>0.1,'Amber handle rotates the protractor');
+      const instruction=doc.querySelector('.gd-ag-inspect-message'),style=iw.getComputedStyle(instruction);
+      assert(parseFloat(style.fontSize)>=14&&Number(style.fontWeight)>=600&&style.color==='rgb(23, 75, 128)'&&style.backgroundColor==='rgb(237, 245, 255)','Contextual instructions use readable size, weight and contrasting blue treatment');
       for(const kind of ['protractor','ruler','square45','square30','compass']){
         instrumentPicker.querySelector('[data-ag-instrument-choice="'+kind+'"]').click();
         assert(overlay.querySelector('[data-geometry-instrument="'+kind+'"]'),'Physical overlay renders '+kind);
