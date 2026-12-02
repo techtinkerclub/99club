@@ -5354,7 +5354,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
  // used in the explorer. No computed answer or target angle is displayed.
  function mountAngleMeasurement(box,svg,d,{inspectionPoints=null,snapModel=null,calibrated=false,onChoose=null,isDrawing=()=>false,onPoseChange=null}={}){
   const N='http://www.w3.org/2000/svg',vertex=[400,220],rays=[mod(d.rotation||0),mod((d.rotation||0)+d.angle)],radius=inspectionPoints?155:208;
-  let active=false,centre=null,start=0,aligned=false,full=false,direction=1,drag=null,preview=null,kind='protractor',corner=0,opening=100,keep=false,slide=false,docked=false;
+  let active=false,centre=null,start=0,aligned=false,full=false,direction=1,drag=null,preview=null,kind='protractor',corner=0,opening=100,keep=false,slide=false,docked=false,pickup=false,pickAnchor=null;
   const parked=new Map();
   const pose=()=>({kind,centre:centre?.slice()||null,start,aligned,full,direction,corner,opening});
   function loadPose(p){({kind,centre,start,aligned,full,direction,corner,opening}=p);centre=centre?.slice()||null;slide=false;docked=false;drag=null;preview=null}
@@ -5382,6 +5382,10 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   if(alignBase)alignBase.dataset.agMeasure='align-base-to-ruler';
   function dockedCentre(p,r){const u=[Math.cos(r.start*D),-Math.sin(r.start*D)],{v}=squareGeometry([0,0],r.start,kind,corner,r.direction),length=labDist([0,0],v),max=Math.max(0,(calibrated?400:320)-length);return labAt(r.centre,u,Math.max(0,Math.min(max,labDot(labSub(p,r.centre),u))))}
   function unlockDock(){docked=false;slide=false}
+  const radiusPickup=inspectionPoints?button('compass','Pick up radius',()=>{onChoose?.();pickup=!pickup;pickAnchor=pickup?centre?.slice()||null:null;preview=null;paint()}):null;
+  if(radiusPickup)radiusPickup.dataset.agMeasure='radius-pickup';
+  const radiusTransfer=inspectionPoints?button('segment','Between two points',()=>{pickup=true;pickAnchor=null;preview=null;paint()}):null;if(radiusTransfer)radiusTransfer.dataset.agMeasure='radius-transfer';
+  const radiusCancel=inspectionPoints?button('clear','Cancel pickup',()=>{pickup=false;pickAnchor=null;preview=null;paint()}):null;if(radiusCancel)radiusCancel.dataset.agMeasure='radius-cancel';
   const cornerBtn=button('corner','Corner',()=>{unlockDock();corner=(corner+1)%3;paint();onPoseChange?.()});
   const format=button('format','360° protractor',()=>{full=!full;paint();onPoseChange?.()});
   const flip=button('flip','Flip',()=>{unlockDock();direction*=-1;paint();onPoseChange?.()});
@@ -5404,6 +5408,8 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    for(const b of [flip,left,right])b.disabled=!centre;
    format.querySelector('span').textContent=full?'180° protractor':'360° protractor';flip.hidden=!active||kind==='compass'||(kind==='protractor'&&full);
    if(remove)remove.hidden=!active;
+   if(!active||kind!=='compass'||isDrawing()){pickup=false;pickAnchor=null}
+   if(radiusPickup){radiusPickup.hidden=!active||kind!=='compass'||!centre||isDrawing()||pickup;radiusTransfer.hidden=!pickup||!pickAnchor;radiusCancel.hidden=!pickup}
    if(keepButton){keepButton.setAttribute('aria-pressed',String(keep));keepButton.classList.toggle('gd-btn--primary',keep)}
    if(slideButton){slideButton.hidden=!active||!kind.startsWith('square')||!parked.has('ruler');slideButton.setAttribute('aria-pressed',String(slide));slideButton.classList.toggle('gd-btn--primary',slide)}
    if(alignBase){alignBase.hidden=!active||!centre||!kind.startsWith('square')||!parked.has('ruler');alignBase.setAttribute('aria-pressed',String(docked));alignBase.classList.toggle('gd-btn--primary',docked);const title=docked?'Release ruler':'Align base to ruler';alignBase.querySelector('span').textContent=title;alignBase.setAttribute('aria-label',title);alignBase.title=title}
@@ -5416,11 +5422,13 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    if(!centre&&preview){const q=snapCentre(preview);if(labDist(q,preview)<.001&&(inspectionPoints||labDist(q,vertex)<.001))el('circle',{cx:q[0],cy:q[1],r:12,fill:'#c5e3da',stroke:'#287c70','stroke-width':2})}
    if(!centre)return;
    drawPose(pose(),true);
+   if(pickup){message.textContent=pickAnchor?'Radius · Choose the other point or intersection.':'Radius · Choose the first point or intersection.';const hit=preview&&pickupTarget(preview);if(pickAnchor){el('circle',{cx:pickAnchor[0],cy:pickAnchor[1],r:7,fill:'none',stroke:'#16796e','stroke-width':2,'data-ag-inspection-radius-anchor':'1'});if(hit&&labDist(pickAnchor,hit)>1e-7){el('line',{x1:pickAnchor[0],y1:pickAnchor[1],x2:hit[0],y2:hit[1],stroke:'#16796e','stroke-width':2,'stroke-dasharray':'5 4','data-ag-inspection-radius-preview':'1'});if(calibrated){const t=el('text',{x:(pickAnchor[0]+hit[0])/2,y:(pickAnchor[1]+hit[1])/2-8,'text-anchor':'middle',fill:'#16796e','font-size':13,'paint-order':'stroke',stroke:'white','stroke-width':3});t.textContent=(labDist(pickAnchor,hit)/40).toFixed(1)+' cm'}}}if(hit)el('circle',{cx:hit[0],cy:hit[1],r:6,fill:'none',stroke:'#16796e','stroke-width':2,'data-ag-inspection-radius-target':'1'})}
   }
+  function pickupTarget(p){if(!snapModel)return null;const hit=labSnap(snapModel(),p,tol(),true);return ['Vertex','Intersection'].includes(hit.kind)?hit.p:null}
   function drawPose(p,selected){
    const {kind,centre,start,direction,full,corner,opening}=p;if(!centre)return;
    const before=layer.children.length;
-   let handleRadius=radius;if(kind==='protractor')G.instruments.protractor(layer,{x:centre[0],y:centre[1],radius,start,direction,full});else if(kind==='ruler'){handleRadius=calibrated?400:320;G.instruments.ruler(layer,{x:centre[0],y:centre[1],width:handleRadius,length:handleRadius/40,height:44,tickHeight:23,angle:start,side:direction,labelSize:11,unitLabel:calibrated})}else if(kind.startsWith('square')){handleRadius=140;drawSquare(layer,centre,start,kind,corner,direction)}else{handleRadius=opening;el('circle',{cx:centre[0],cy:centre[1],r:opening,fill:'none',stroke:'#b77b32','stroke-width':1.8,'stroke-dasharray':'5 3','data-geometry-instrument':'compass'})}
+   let handleRadius=radius;if(kind==='protractor')G.instruments.protractor(layer,{x:centre[0],y:centre[1],radius,start,direction,full});else if(kind==='ruler'){handleRadius=calibrated?400:320;G.instruments.ruler(layer,{x:centre[0],y:centre[1],width:handleRadius,length:handleRadius/40,height:44,tickHeight:23,angle:start,side:direction,labelSize:11,unitLabel:calibrated})}else if(kind.startsWith('square')){handleRadius=140;drawSquare(layer,centre,start,kind,corner,direction)}else{handleRadius=opening;el('circle',{cx:centre[0],cy:centre[1],r:opening,fill:'none',stroke:'#789097','stroke-opacity':.42,'stroke-width':1.1,'stroke-dasharray':'3 6','data-geometry-instrument':'compass'})}
    const body=layer.children[before];if(body){body.setAttribute('data-ag-instrument-pose',kind);body.setAttribute('data-ag-instrument-retained',String(!selected))}
    if(!selected)return;
    if(docked&&kind.startsWith('square')){const {v}=squareGeometry(centre,start,kind,corner,direction);el('line',{x1:centre[0],y1:centre[1],x2:v[0],y2:v[1],stroke:'#16796e','stroke-width':2.6,'data-ag-docked-square-base':'1'})}
@@ -5432,6 +5440,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   }
   svg.addEventListener('pointerdown',e=>{
    if(!active||isDrawing()||e.button!==0)return;const p=point(e);if(!p)return;e.preventDefault();
+   if(pickup){const hit=pickupTarget(p);if(!hit)return;if(!pickAnchor){pickAnchor=hit.slice();paint();return}const radius=labDist(pickAnchor,hit);if(radius>1e-7){opening=radius;pickup=false;pickAnchor=null;preview=null;paint();onPoseChange?.()}return}
    if(!centre){centre=snapCentre(p);aligned=false;preview=null;paint();return}
    drag={id:e.pointerId,kind:labDist(p,centre)<=tol()?'centre':'rotate',origin:centre.slice()};
    if(drag.kind==='rotate'&&labDist(p,centre)>10){if(docked)unlockDock();start=orientation(p);if(kind==='compass')opening=Math.max(5,labDist(p,centre));aligned=true}
@@ -5439,6 +5448,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   });
   svg.addEventListener('pointermove',e=>{
    if(!active||isDrawing())return;const p=point(e);if(!p)return;
+   if(pickup){preview=p;paint();return}
    if(!centre){preview=p;paint();return}
    if(!drag||drag.id!==e.pointerId)return;e.preventDefault();
    if(drag.kind==='centre'){if(slide&&parked.has('ruler')){const r=parked.get('ruler'),u=[Math.cos(r.start*D),-Math.sin(r.start*D)],q=labAt(drag.origin,u,labDot(labSub(p,drag.origin),u));centre=docked?dockedCentre(q,r):q}else centre=snapCentre(p)}else if(labDist(p,centre)>10){if(docked)unlockDock();start=orientation(p);if(kind==='compass')opening=Math.max(5,labDist(p,centre));aligned=true}paint();
