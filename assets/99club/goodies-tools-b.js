@@ -440,6 +440,8 @@ const {q,qa,esc,clamp,num,gcd,field,btn,setPanels}=G;
     {id:'missing-coordinate',category:'read',title:'Missing coordinate',desc:'Find the missing x- or y-coordinate.'},
     {id:'reflect-axis',category:'transform',title:'Reflect in an axis',desc:'Find the coordinate after reflection in the x- or y-axis.'},
     {id:'translate-point',category:'transform',title:'Translate a point',desc:'Apply a horizontal and vertical displacement.'},
+    {id:'inverse-translation',category:'transform',title:'Find the original point',desc:'Work backwards from a translated point.'},
+    {id:'coordinate-midpoint',category:'reason',title:'Find the midpoint',desc:'Find the point halfway between two given endpoints.'},
     {id:'identify-quadrant',category:'reason',title:'Which quadrant?',desc:'Identify the quadrant containing an unlabelled point.'}
   ];
 
@@ -460,6 +462,10 @@ function coGenerate(type,settings={},rng=Math.random){
  else if(type==='missing-coordinate'){
    const hideX=rng()<.5,shown=hideX?'(?, '+point.y+')':'('+point.x+', ?)';
    challenge=task('What number is missing from the coordinate shown?',hideX?point.x:point.y,{hiddenPointLabels:[0],pointLabelOverrides:{0:shown}});
+ }else if(type==='coordinate-midpoint'){
+   const m={x:rand(min+2,max-2),y:rand(min+2,max-2)},dx=rand(1,Math.min(4,m.x-min,max-m.x)),dy=rand(1,Math.min(4,m.y-min,max-m.y))*(rng()<.5?-1:1);
+   points=[{x:m.x-dx,y:m.y-dy},{x:m.x+dx,y:m.y+dy}];target=m;
+   challenge=task('A and B are joined by a straight line. What are the coordinates of its midpoint M?',coord(m),{solutionPoint:m,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'B'}});
  }else if(type==='identify-quadrant'){
    point={x:signed(),y:signed()};points=[point];
    challenge=task('Which quadrant contains point A?',point.x>0?(point.y>0?'Quadrant I':'Quadrant IV'):(point.y>0?'Quadrant II':'Quadrant III'),{hiddenPointLabels:[0],pointLabelOverrides:{0:'A'}});
@@ -471,7 +477,10 @@ function coGenerate(type,settings={},rng=Math.random){
    const offsets=[-3,-2,-1,1,2,3],moves=[];
    for(const dx of offsets)for(const dy of offsets)if(point.x+dx>=min&&point.x+dx<=max&&point.y+dy>=min&&point.y+dy<=max)moves.push([dx,dy]);
    const [dx,dy]=moves[rand(0,moves.length-1)];target={x:point.x+dx,y:point.y+dy};
-   challenge=task('Point A is at '+coord(point)+'. Translate it '+Math.abs(dx)+(dx>0?' right':' left')+' and '+Math.abs(dy)+(dy>0?' up':' down')+'. What are the new coordinates?',coord(target),{solutionPoint:target,translation:{dx,dy}});
+   const move=Math.abs(dx)+(dx>0?' right':' left')+' and '+Math.abs(dy)+(dy>0?' up':' down');
+   if(type==='inverse-translation'){
+     points=[target];challenge=task('Point A was translated '+move+' to A′ at '+coord(target)+'. What were the original coordinates of A?',coord(point),{solutionPoint:point,translation:{dx,dy},hiddenPointLabels:[0],pointLabelOverrides:{0:'A′ '+coord(target)}});
+   }else challenge=task('Point A is at '+coord(point)+'. Translate it '+move+'. What are the new coordinates?',coord(target),{solutionPoint:target,translation:{dx,dy}});
  }
  challenge.generationSettings={...cfg};
  return {type,settings:cfg,diagram:{points,fourQuadrants:four,selected:-1},challenge};
@@ -482,7 +491,7 @@ function coSolution(c){
  return match?{x:+match[1],y:+match[2]}:null;
 }
 function coPaper(data,teacher=false){
- const d=data.diagram,c=data.challenge,four=!!d.fourQuadrants,min=four?-10:0,max=10,task=!!c,plot=c?.type==='plot-coordinate',transform=['reflect-axis','translate-point'].includes(c?.type),solution=coSolution(c);
+ const d=data.diagram,c=data.challenge,four=!!d.fourQuadrants,min=four?-10:0,max=10,task=!!c,plot=c?.type==='plot-coordinate',transform=['reflect-axis','translate-point','inverse-translation'].includes(c?.type),midpoint=c?.type==='coordinate-midpoint',solution=coSolution(c);
  const W=740,H=740,pad=58,size=W-2*pad,step=size/(max-min);
  const pos=p=>({x:pad+(p.x-min)*step,y:pad+(max-p.y)*step}),raw=p=>'('+p.x+', '+p.y+')';
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -503,6 +512,7 @@ function coPaper(data,teacher=false){
  add('path',{d:'M'+(W-pad+3)+' '+(zero.y-5)+' L'+(W-pad+12)+' '+zero.y+' L'+(W-pad+3)+' '+(zero.y+5),stroke:'#334a52',fill:'none','stroke-width':2});
  text(W-pad+26,zero.y+5,'x',{'font-weight':700});text(zero.x,pad-23,'y',{'font-weight':700,'text-anchor':'middle'});
  let points=plot?(teacher&&solution?[solution]:[]):(d.points||[]).filter(p=>p.x>=min&&p.x<=max&&p.y>=min&&p.y<=max);
+ if(midpoint&&points.length===2){const a=pos(points[0]),b=pos(points[1]);add('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#52676b','stroke-width':2.6,'data-co-midpoint-segment':'1'});if(teacher&&solution)points=[...points,solution]}
  if(teacher&&transform&&solution&&points.length){
    const a=pos(points[0]),b=pos(solution);
    if(c.type==='reflect-axis')add('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#637d83','stroke-width':2,'stroke-dasharray':'6 5'});
@@ -511,8 +521,8 @@ function coPaper(data,teacher=false){
  }
  const boxes=[];
  points.forEach((p,i)=>{
-   const {x,y}=pos(p),answer=teacher&&(plot||transform&&i===points.length-1),hidden=!teacher&&c?.hiddenPointLabels?.map(Number).includes(i);
-   const label=answer?(plot?'A ':'A′ ')+raw(p):hidden?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i)):task?'A '+raw(p):raw(p);
+   const {x,y}=pos(p),answer=teacher&&(plot||(transform||midpoint)&&i===points.length-1),hidden=!teacher&&c?.hiddenPointLabels?.map(Number).includes(i);
+   const label=answer?(midpoint?'M ':plot||c.type==='inverse-translation'?'A ':'A′ ')+raw(p):midpoint?(i===0?'A':'B')+(teacher?' '+raw(p):''):c?.type==='inverse-translation'?'A′ '+raw(p):hidden?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i)):task?'A '+raw(p):raw(p);
    add('circle',{cx:x,cy:y,r:6,fill:answer?'#b76926':'#147d75',stroke:'#fff','stroke-width':1.5,'data-co-paper-point':i,'data-co-x':p.x,'data-co-y':p.y});
    const w=label.length*10+8,h=22,choices=[[11,-11],[-11,-11],[11,24],[-11,24],[11,-34],[-11,-34]];
    const options=choices.map(([dx,dy])=>{const tx=x+dx,ty=y+dy,left=dx<0?tx-w:tx;return {tx,ty,left,right:left+w,top:ty-h,bottom:ty+4,anchor:dx<0?'end':'start'}});
@@ -541,7 +551,7 @@ if(G.publishing)G.publishing.register('coordinates',{
  capture(model){const d=coData(model);return [G.publishing.record('coordinates',d.challenge?'challenge':'diagram',d,d.challenge?{type:d.type,settings:d.settings}:null)]},
  answerSummary:item=>item.data.challenge.answer,
  answerGraphic:item=>G.exportTools.withAnswerDiagram(()=>coPaper(item.data,true)),
- answerNote:item=>{const c=item.data.challenge;if(c.type==='plot-coordinate')return 'Point A must be on the exact intersection, with x read before y.';if(c.type==='reflect-axis')return 'The image must be the same perpendicular distance from the mirror axis on its opposite side.';if(c.type==='translate-point')return 'Accept equivalent working; the horizontal and vertical moves must give the stated final coordinate.';if(c.type==='identify-quadrant')return 'Accept the matching quadrant number in Roman or Arabic numerals.';return ''},
+ answerNote:item=>{const c=item.data.challenge;if(c.type==='plot-coordinate')return 'Point A must be on the exact intersection, with x read before y.';if(c.type==='reflect-axis')return 'The image must be the same perpendicular distance from the mirror axis on its opposite side.';if(c.type==='translate-point')return 'Accept equivalent working; the horizontal and vertical moves must give the stated final coordinate.';if(c.type==='identify-quadrant')return 'Accept the matching quadrant number in Roman or Arabic numerals.';if(c.type==='coordinate-midpoint')return 'Find halfway between the two x-values and halfway between the two y-values.';if(c.type==='inverse-translation')return 'Reverse both horizontal and vertical moves to recover the starting point.';return ''},
  render(item,teacher){return coPaper(item.data,teacher)}
 });
 
@@ -616,6 +626,8 @@ function coordinateTool(){
   }
   function pointLabel(index,p){
     if(challenge?.mode==='standard'&&challenge.type==='plot-coordinate')return pointName(index);
+    if(challenge?.type==='coordinate-midpoint')return pointName(index)+(challenge.revealed?' '+rawCoordinate(p):'');
+    if(challenge?.type==='inverse-translation')return 'A′ '+rawCoordinate(p);
     if(!hiddenPoint(index))return rawCoordinate(p);
     const overrides=challenge&&challenge.pointLabelOverrides&&typeof challenge.pointLabelOverrides==='object'?challenge.pointLabelOverrides:{};
     return overrides[index]!=null?String(overrides[index]):pointName(index);
@@ -1100,13 +1112,16 @@ function coordinateTool(){
       return '<circle class="gd-point gd-co-point'+(i===selected?' is-selected':'')+'" data-co-point="'+i+'" data-co-pos="'+p.x+','+p.y+'" tabindex="0" role="button" aria-label="'+esc(pointAria(i,p)+(challengeFrozen()?' Fixed for this challenge.':' Drag to move.'))+'" cx="'+v.x+'" cy="'+v.y+'" r="9"></circle>'+
         '<text class="gd-co-point-label" data-co-label="'+i+'" x="'+layout.x+'" y="'+layout.y+'" text-anchor="'+layout.anchor+'" pointer-events="none">'+esc(display)+'</text>';
     }).join('');
+    let reasoningOverlay='';
+    if(challenge?.type==='coordinate-midpoint'&&points.length===2){const a=pointPx(points[0]),b=pointPx(points[1]);reasoningOverlay='<line data-co-midpoint-segment="1" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#52676b" stroke-width="2.6" pointer-events="none"/>'}
+    if(challenge?.revealed&&['coordinate-midpoint','inverse-translation'].includes(challenge.type)&&challenge.solutionPoint){const v=pointPx(challenge.solutionPoint),l=pointLabelLayout(v.x,v.y,pad,pad,W-pad);reasoningOverlay+='<g data-co-reasoning-answer="1" pointer-events="none"><circle cx="'+v.x+'" cy="'+v.y+'" r="7" fill="#b76926" stroke="white" stroke-width="2"/><text class="gd-co-point-label" x="'+l.x+'" y="'+l.y+'" text-anchor="'+l.anchor+'">'+esc((challenge.type==='coordinate-midpoint'?'M ':'A ')+rawCoordinate(challenge.solutionPoint))+'</text></g>'}
     const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-coord gd-coordinate-direct">'+
       '<svg id="co-svg" data-co-min="'+view.min+'" data-co-max="'+view.max+'" viewBox="0 0 '+W+' '+W+'" aria-label="Interactive coordinate grid">'+
         lines+
         '<line class="gd-axis" x1="'+zeroX+'" y1="'+pad+'" x2="'+zeroX+'" y2="'+(W-pad)+'"></line>'+
         '<line class="gd-axis" x1="'+pad+'" y1="'+zeroY+'" x2="'+(W-pad)+'" y2="'+zeroY+'"></line>'+
-        '<text x="'+(W-pad+18)+'" y="'+(zeroY+5)+'" class="gd-co-axis-label">x</text><text x="'+zeroX+'" y="'+(pad-17)+'" text-anchor="middle" class="gd-co-axis-label">y</text>'+labels+plotted+
+        '<text x="'+(W-pad+18)+'" y="'+(zeroY+5)+'" class="gd-co-axis-label">x</text><text x="'+zeroX+'" y="'+(pad-17)+'" text-anchor="middle" class="gd-co-axis-label">y</text>'+labels+reasoningOverlay+plotted+
       '</svg>'+
       (challenge?.mode==='standard'&&challengeFrozen()?'':'<div class="gd-co-context"><span id="co-context-text">'+(challengeFrozen()?'The given point'+(points.length===1?' is':'s are')+' fixed for this challenge.':selected>=0&&points[selected]?'Selected '+esc(pointLabel(selected,points[selected])):'Tap the grid to plot a point. Drag an existing point to move it.')+'</span><div class="gd-context-actions">'+
         '<button type="button" class="gd-context-history" data-co-undo-stage'+(!undoStack.length||challengeFrozen()?' disabled':'')+'>Undo</button>'+
