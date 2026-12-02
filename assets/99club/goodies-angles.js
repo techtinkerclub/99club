@@ -3351,6 +3351,16 @@ function diagramRaw(d,teacher=false,options={}){
  }
  if(mode==='polygon'&&type.startsWith('linked-')){
    const m=linkedGeometry(d),pts=fit(m.points),edges=pts.map((p,i)=>[p,pts[(i+1)%pts.length]]),val=i=>teacher?m.parts[i].answer+m.parts[i].unit:['x','y','z'][i],dim=(i,label,outside)=>dimension(pts[i],pts[(i+1)%pts.length],label,{outside,lines:edges,size:17,offset:25,independent:true});
+   // Mark relationships supplied by the problem, never those being inferred.
+   const parallelGiven=(a,b,count=1,at=.5)=>{
+     const v=labSub(b,a),length=Math.hypot(...v);if(length<1e-8)return;
+     const u=v.map(x=>x/length),normal=[-u[1],u[0]],mid=labAt(a,v,at);
+     for(let k=0;k<count;k++){
+       const p=labAt(mid,u,(k-(count-1)/2)*8),left=labAt(labAt(p,u,-6),normal,5),right=labAt(labAt(p,u,-6),normal,-5);
+       path('M '+left.join(' ')+' L '+p.join(' ')+' L '+right.join(' '),{stroke:ink,'stroke-width':2,'data-ag-given-parallel':count});
+     }
+   };
+   const rectangleGivens=(q,indices=[0,1,2,3])=>indices.forEach(i=>corner(q,i,null));
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
@@ -3359,7 +3369,8 @@ function diagramRaw(d,teacher=false,options={}){
      polygon(box,['A','B','C','D']);line(A,E,teal,2.5);line(B,E,teal,2.5);
      circle(E,3,ink);text(E[0],E[1]-24,'E',17,{'data-ag-point-label':'E','data-ag-label-anchor':E.join(' ')});
      corner([A,B,E],0,d.angle+'°');corner([A,B,E],1,d.rightAngle+'°');corner([A,B,E],2,val(1));
-     corner([E0,A,E],1,val(0));corner([E,B,C],1,val(2));corner(box,2,null);corner(box,3,null);
+     corner([E0,A,E],1,val(0));corner([E,B,C],1,val(2));rectangleGivens(box,[2,3]);
+     parallelGiven(A,B,1,.45);parallelGiven(E0,C,1,.25);parallelGiven(A,E0,2,.5);parallelGiven(B,C,2,.5);
      return polygonFrame(pts,95);
    }
    if(type==='linked-segment-ratio'){
@@ -3418,6 +3429,7 @@ function diagramRaw(d,teacher=false,options={}){
    if(type==='linked-parallel-triangle'){
      const [A,B,C]=pts,lo=Math.min(A[0],B[0])-55,hi=Math.max(A[0],B[0])+55;
      line([lo,A[1]],[hi,A[1]],ink,2.5);line([lo,C[1]],[hi,C[1]],ink,2.5);line(A,C,teal,3);line(B,C,teal,3);
+     parallelGiven([lo,A[1]],[hi,A[1]],1,.85);parallelGiven([lo,C[1]],[hi,C[1]],1,.85);
      corner([A,B,C],0,d.angle+'°');corner([A,B,C],1,d.rightAngle+'°');
      corner([[lo,C[1]],C,A],1,val(0));corner([B,C,[hi,C[1]]],1,val(1));corner([A,C,B],1,val(2));
      return polygonFrame([...pts,[lo,C[1]],[hi,C[1]],[lo,A[1]],[hi,A[1]]],85);
@@ -3434,7 +3446,7 @@ function diagramRaw(d,teacher=false,options={}){
    }
    if(type==='linked-rectangle-square-difference'){
      const a=pts.slice(0,4),b=pts.slice(4);
-     [a,b].forEach((q,i)=>add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3}));
+     [a,b].forEach(q=>{add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3});rectangleGivens(q)});
      dimension(a[0],a[1],d.width+' cm',{lines:edges,outside:[400,500],offset:24,independent:true});
      dimension(b[0],b[1],teacher?val(0):'?',{lines:edges,outside:[400,500],offset:24,independent:true});
      dimension(b[1],b[2],teacher?val(1):'?',{lines:edges,outside:[900,210],offset:24,independent:true});
@@ -3516,7 +3528,9 @@ function diagramRaw(d,teacher=false,options={}){
    }
    if(type==='linked-rectangle-diagonal-angles'){
      polygon(pts,['A','B','C','D']);line(pts[0],pts[2],teal,2.5);
-     corner(pts,1,null);corner(pts,3,null);
+     rectangleGivens(pts,[1,3]);
+     parallelGiven(pts[0],pts[1],1,.55);parallelGiven(pts[3],pts[2],1,.55);
+     parallelGiven(pts[0],pts[3],2,.55);parallelGiven(pts[1],pts[2],2,.55);
      corner([pts[0],pts[1],pts[2]],0,d.angle+'°');
      corner([pts[0],pts[2],pts[3]],0,val(0));
      corner([pts[0],pts[2],pts[3]],1,val(1));
@@ -3686,7 +3700,9 @@ function diagramRaw(d,teacher=false,options={}){
    }
    polygon(pts);
    if(type==='linked-rectangle-perimeter'){
-     line(pts[0],pts[2],teal,2.5);corner(pts,1,null);
+     line(pts[0],pts[2],teal,2.5);rectangleGivens(pts,[1,3]);
+     parallelGiven(pts[0],pts[1],1,.5);parallelGiven(pts[3],pts[2],1,.5);
+     parallelGiven(pts[0],pts[3],2,.5);parallelGiven(pts[1],pts[2],2,.5);
      dim(0,teacher?d.width+' cm':'AB = ?',[400,440]);dim(1,d.height+' cm',[760,210]);
      const caption=given('Rectangle perimeter = '+2*(d.width+d.height)+' cm'),bottom=Math.max(...pts.map(p=>p[1]))+70;
      if(teacher){text(400,bottom,'Rectangle area = '+m.parts[1].answer+' cm²',20,{'data-ag-linked-answer':'1'});text(400,bottom+32,'Triangle ABC area = '+m.parts[2].answer+' cm²',20,{'data-ag-linked-answer':'1'})}
@@ -3701,6 +3717,8 @@ function diagramRaw(d,teacher=false,options={}){
    }
    if(type==='linked-parallelogram-angles'){
      line(pts[0],pts[2],teal,3);
+     parallelGiven(pts[0],pts[1],1,.5);parallelGiven(pts[3],pts[2],1,.5);
+     parallelGiven(pts[0],pts[3],2,.5);parallelGiven(pts[1],pts[2],2,.5);
      corner(pts,1,val(0));
      corner([pts[0],pts[1],pts[2]],2,val(1));
      const p=pts[2],start=labAngle(p,pts[0]),end=labAngle(p,pts[3]),sweep=mod(end-start);
