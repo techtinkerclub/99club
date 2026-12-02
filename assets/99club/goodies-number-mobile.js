@@ -495,7 +495,7 @@ function pointerCapture(e){
   const w=work();if(!w)return;
   if(pupilChallenge()){dismissContext();return}
   if(insideInteractive(e.target)){revealContext();setTimeout(adaptStage,0);return}
-  if(w.contains(e.target)||stage()?.contains(e.target))dismissContext();
+  if(w.querySelector('.nmb-keypad')||w.contains(e.target)||stage()?.contains(e.target))dismissContext();
 }
 function installObservers(){
   if(stageObserver)stageObserver.disconnect();if(controlsObserver)controlsObserver.disconnect();const s=stage(),c=controls();
@@ -506,6 +506,7 @@ function install(){
   if(installed)return;installed=true;document.addEventListener('pointerdown',pointerCapture,true);window.addEventListener('blur',dismissContext);installObservers();const root=document.getElementById('tt99-goodies-root');if(root){const obs=new MutationObserver(()=>{if(document.getElementById(STAGE_ID))installObservers()});obs.observe(root,{childList:true,subtree:false})}
 }
 if(typeof balanceToolV3==='function')G.balanceTool=function numberMobileBalanceToolV4(){const result=balanceToolV3.apply(this,arguments);setTimeout(installObservers,0);return result};
+G.dismissMobileEditor=()=>{if(work()?.querySelector('.nmb-keypad'))dismissContext()};
 G.numberMobileBalanceEnhancementVersion='4.1';
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else queueMicrotask(install);
 })(window.TT99Goodies);
@@ -1496,9 +1497,12 @@ function relevant(target){return !!work()&&!!target?.closest?.('.nmb-v5-challeng
 function install(){
   window.addEventListener('click',e=>{if(relevant(e.target))setTimeout(stabilise,0)},true);
   document.addEventListener('click',e=>{if(relevant(e.target))setTimeout(stabilise,0)},false);
-  document.addEventListener('click',e=>{if(activePanel&&!e.target.closest('.nmb-v13-number-response'))closePad(activePanel)},false);
+  const dismissOutside=e=>{if(activePanel&&!q('.nmb-v13-number-response',activePanel)?.contains(e.target))closePad(activePanel)};
+  document.addEventListener('pointerdown',dismissOutside,true);
+  document.addEventListener('click',dismissOutside,true);
   setTimeout(stabilise,100);
 }
+G.dismissMobileAnswerPad=()=>closePad();
 G.numberMobileNumericInput={refresh:enhanceCurrent};
 G.numberMobileNumericInputVersion='13.3';
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
