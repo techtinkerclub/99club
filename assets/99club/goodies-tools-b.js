@@ -4513,6 +4513,9 @@ const GE_TEMPLATES=[
     {id:'property-statements-triangle',category:'properties',title:'Reason about a triangle',desc:'Select all true statements about one triangle.'},
     {id:'property-statements-quadrilateral',category:'properties',title:'Reason about a quadrilateral',desc:'Select all true statements about one quadrilateral.'},
     {id:'property-statements-metric',category:'properties',title:'Reason about a grid shape',desc:'Select all true statements about its area, perimeter and properties.'},
+    {id:'property-counterexample-parallel',category:'properties',title:'Counterexamples: parallel sides',desc:'Disprove a claim linking parallel sides to right angles.'},
+    {id:'property-counterexample-equal-diagonal',category:'properties',title:'Counterexamples: equal diagonals',desc:'Disprove a claim that equal diagonals imply a square.'},
+    {id:'property-counterexample-perpendicular',category:'properties',title:'Counterexamples: perpendicular diagonals',desc:'Disprove a claim that perpendicular diagonals imply equal sides.'},
     {id:'translate-draw',category:'transform',title:'Translate a shape',desc:'Move the whole shape the stated number of squares in each direction.'},
     {id:'translate-describe',category:'transform',title:'Describe a translation',desc:'Read the horizontal and vertical movement between two congruent shapes.'},
     {id:'rotate-quarter',category:'transform',title:'Rotate through a quarter turn',desc:'Draw a 90-degree clockwise or anticlockwise rotation about the marked centre.'},
@@ -4592,11 +4595,15 @@ const GE_PROPERTY_PROMPTS={
  'property-metric-perimeter-not-area':'Match perimeter but not area.',
  'property-statements-triangle':'Select all true statements.',
  'property-statements-quadrilateral':'Select all true statements.',
- 'property-statements-metric':'Select all true statements.'
+ 'property-statements-metric':'Select all true statements.',
+ 'property-counterexample-parallel':'A pupil says every quadrilateral with two pairs of parallel sides has four right angles. Select all counterexamples (shapes with two parallel pairs but without four right angles).',
+ 'property-counterexample-equal-diagonal':'A pupil says every quadrilateral with equal diagonals is a square. Select all counterexamples (shapes with equal diagonals that are not squares).',
+ 'property-counterexample-perpendicular':'A pupil says every quadrilateral with perpendicular diagonals has four equal sides. Select all counterexamples (shapes with perpendicular diagonals but not four equal sides).'
 };
 const geStatementProperty=type=>typeof type==='string'&&type.startsWith('property-statements-');
 const geMetricProperty=type=>typeof type==='string'&&type.startsWith('property-metric-');
-const geDiagonalProperty=type=>typeof type==='string'&&type.startsWith('property-diagonal-');
+const geCounterexampleProperty=type=>typeof type==='string'&&type.startsWith('property-counterexample-');
+const geDiagonalProperty=type=>typeof type==='string'&&(type.startsWith('property-diagonal-')||type==='property-counterexample-equal-diagonal'||type==='property-counterexample-perpendicular');
 const geTriangleProperty=type=>typeof type==='string'&&type.startsWith('property-triangle-');
 const geSelectProperty=type=>Object.prototype.hasOwnProperty.call(GE_PROPERTY_PROMPTS,type);
 const geSelectDiagrams=type=>geSelectProperty(type)||['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select'].includes(type);
@@ -4695,7 +4702,14 @@ function geShapeProperties(points){
  }
  return {sides,parallel,right,acute,obtuse,distinctLengths,concave,diagonalEqual,diagonalPerpendicular,diagonalBisect,equal:lengths.every(v=>v===lengths[0])};
 }
+function geCounterexampleConditions(type,p){
+ if(type==='property-counterexample-parallel')return [p.sides===4&&p.parallel===2,p.right===4];
+ if(type==='property-counterexample-equal-diagonal')return [p.sides===4&&p.diagonalEqual,p.equal&&p.right===4];
+ if(type==='property-counterexample-perpendicular')return [p.sides===4&&p.diagonalPerpendicular,p.equal];
+ return [false,false];
+}
 function gePropertyMatches(type,p){
+ if(geCounterexampleProperty(type)){const [premise,conclusion]=geCounterexampleConditions(type,p);return premise&&!conclusion;}
  if(type==='property-parallel-one')return p.sides===4&&p.parallel===1;
  if(type==='property-parallel-two')return p.sides===4&&p.parallel===2;
  if(type==='property-diagonal-equal')return p.diagonalEqual;
@@ -4714,6 +4728,10 @@ function gePropertyMatches(type,p){
  return p.equal;
 }
 function gePropertyCaption(type,p){
+ if(geCounterexampleProperty(type)){
+   const [premise,conclusion]=geCounterexampleConditions(type,p);
+   return !premise?'Condition not met':conclusion?'Fits the claim':'Counterexample';
+ }
  if(type==='property-diagonal-equal')return p.diagonalEqual?'Equal diagonals':'Unequal diagonals';
  if(type==='property-diagonal-perpendicular')return p.diagonalPerpendicular?'Meet at 90°':'Do not meet at 90°';
  if(type==='property-diagonal-bisect')return p.diagonalBisect?'Bisect each other':'Do not bisect each other';
@@ -5257,8 +5275,13 @@ function geGenerate(type,settings={},rng=Math.random){
       [[0,0],[3,0],[4,1],[4,3],[2,4],[0,3]],
       [[0,0],[4,0],[4,4],[3,4],[3,1],[0,1]]
     );
+    if(geCounterexampleProperty(type))shapes.push(
+      [[0,0],[3,0],[4,1],[1,1]],[[0,0],[4,0],[3,1],[1,1]],
+      [[2,0],[4,1],[2,4],[0,1]],[[1,0],[3,2],[1,4],[0,2]],
+      [[0,0],[4,0],[4,1],[0,1]],[[1,0],[3,0],[4,3],[0,3]]
+    );
     const shuffle=arr=>{const out=arr.slice();for(let i=out.length-1;i>0;i--){const j=r(0,i);[out[i],out[j]]=[out[j],out[i]]}return out};
-   const pool=shapes.filter(coords=>geTriangleProperty(type)?coords.length===3:geDiagonalProperty(type)?coords.length===4&&[1,-1].some(sign=>coords.every((p,i)=>{const q=coords[(i+1)%4],r=coords[(i+2)%4];return sign*((q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]))>0})):true).map((coords,id)=>{
+   const pool=shapes.filter(coords=>geTriangleProperty(type)?coords.length===3:(geDiagonalProperty(type)||geCounterexampleProperty(type))?coords.length===4&&[1,-1].some(sign=>coords.every((p,i)=>{const q=coords[(i+1)%4],r=coords[(i+2)%4];return sign*((q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]))>0})):true).map((coords,id)=>{
      const turn=r(0,3),flip=rng()<.5;
      const transform=([x,y])=>{if(flip)x=4-x;for(let i=0;i<turn;i++)[x,y]=[4-y,x];return {x,y}};
      return {id,points:coords.map(transform),lines:[[[2,0],[2,4]],[[0,2],[4,2]],[[0,0],[4,4]],[[0,4],[4,0]],[[1,0],[1,4]],[[0,1],[4,1]]].map(line=>line.map(transform))};
