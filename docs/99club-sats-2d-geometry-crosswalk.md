@@ -311,3 +311,11 @@ The convex reference polygon is clipped by the two complete interior chords, pre
 - `geoboard:cut-junction-mixed`: a rectangle is split into one triangle and two quadrilaterals.
 
 Assessment identifies a complete interior boundary-to-boundary chord and a second boundary-to-chord segment. The junction must be strictly inside the reference, not at either end of the first cut. The checker computes three actual polygons, verifies area conservation and the requested areas or shape properties, and accepts either cut order, endpoint direction and valid orientations. It rejects disconnected, crossing, overlapping and unequal or wrong-shape solutions. Generators vary scale, position, rotation and reflection. Existing separate-cut, crossing-cut and shared-boundary families are unaffected. Browser QA includes all grid sizes, live drawing, persistence and printed examples. Geoboard inventory: 72 families. CI pending; arbitrary numbers of cuts, multiple internal junctions and non-lattice endpoints remain unsupported. Source mark-scheme and physical classroom checks remain outstanding.
+
+## Three-cut partition batch
+
+- `geoboard:cut-three-four-squares`: three cuts divide a 4:1 rectangle into four equal squares.
+- `geoboard:cut-three-square-quarters`: three cuts divide a square into four equal squares, permitting shared interior endpoints.
+- `geoboard:cut-three-triangle-quarters`: three cuts produce four equal-area triangles, including shared-vertex fans.
+
+The checker searches the possible cut orders, splitting a single actual lattice polygon at each step; accepts shared endpoints and internal junctions, requires four pieces with equal areas and the specified shape properties, and rejects overlapping, crossing and disconnected segments. Existing one- and two-cut rules are unchanged. Live input accepts repeated endpoints, and publication tests require all three cuts in the teacher key without leaking them to the pupil. Geoboard inventory: 75 families. CI pending. Arbitrarily many cuts, simultaneous crossings within a piece, cyclic networks that cannot be obtained by successive chord splits and non-lattice cut endpoints are not supported by this batch. Source fidelity, physical print and classroom acceptance remain outstanding.
