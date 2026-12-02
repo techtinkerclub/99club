@@ -829,7 +829,7 @@ async function run(){
         concave:propertyExpected('property-polygon-concave',points),convex:!propertyExpected('property-polygon-concave',points)
       };
       if(o.id.startsWith('area')||o.id.startsWith('perimeter')||o.id.startsWith('sides')){
-        const value=Number(o.text.match(/\d+/)?.[0]);
+        const value=Number(o.text.match(/[0-9]+/)?.[0]);
         if(o.id.startsWith('sides'))return value===n;
         const target={area:value,perimeter:value};
         return propertyExpected(o.id.startsWith('area')?'property-metric-area':'property-metric-perimeter',points,target);
@@ -840,7 +840,7 @@ async function run(){
     for(const type of propertyTypes){
       const c=items.find(item=>item.data.type===type).data.challenge;
       const expected=c.options.flatMap((o,i)=>(type.startsWith('property-statements-')?statementExpected(c,o):propertyExpected(type,o.points,c.metricTarget))?[{x:i%3,y:Math.floor(i/3)}]:[]);
-      assert(c.options.length===6&&expected.length>=2&&expected.length<=3,'Balanced shape property option bank');
+      assert(c.options.length===6&&expected.length>=2&&expected.length<=3,'Balanced shape property option bank: '+type+' ('+expected.length+' independent correct choices, '+c.options.length+' options)');
       assert(G.openCheck(expected,c,11),'Independent geometry result accepted');
       for(let mask=0;mask<64;mask++){
         const selected=Array.from({length:6},(_,i)=>i).filter(i=>mask&(1<<i)).map(i=>({x:i%3,y:Math.floor(i/3)}));
