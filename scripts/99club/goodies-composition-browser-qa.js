@@ -3708,6 +3708,26 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         const ink=cap().demo.labDrawing;assert(ink.segments.length===prior.segments.length+1&&ink.segments.at(-1).map(i=>ink.points[i]).every(p=>distance(p)<1e-7),'One pencil drag commits a segment on the physical edge');tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Pencil ink uses normal undo');
         tool('position-utensils').click();assert(pencil.getAttribute('aria-pressed')==='false'&&!work.querySelector('[data-ag-physical-pencil]'),'Position tools exits pencil mode');if(oldSnap)snapBox.click();tool('segment').click();follow.click();tool('position-utensils').click();
       }
+      // Traditional construction: a physical protractor provides a permanent
+      // pencil mark at a scale division, then a ruler can join that mark.
+      {
+        const before=JSON.stringify(cap().demo.labDrawing),snapBox=doc.querySelector('[data-ag-option="snap"]'),oldSnap=snapBox.checked;if(!oldSnap)snapBox.click();
+        add('protractor');const pose=()=>{const g=utensil('protractor'),xy=g.getAttribute('transform').split('(')[1].split(')')[0].split(' ').map(Number);return {xy,angle:Number(g.dataset.agUtensilAngle),r:Number(g.dataset.agUtensilSize),hand:Number(g.dataset.agUtensilHand)}};
+        const start=pose();event(utensil('protractor').querySelector('[data-geometry-instrument]'),'pointerdown',start.xy,151);event(work,'pointermove',[760,540],151);event(work,'pointerup',[760,540],151);
+        action('measuring-arm').click();assert(!utensil('protractor').querySelector('[data-ag-protractor-arm]'),'Teacher may hide the digital measuring arm to read the scale manually');
+        const kind=doc.querySelector('[data-ag-physical-pencil-kind]'),pencil=tool('physical-pencil');
+        const mark=p=>{event(work,'pointerdown',p,152);event(work,'pointerup',p,152)};
+        const expected=(pose,deg)=>[pose.xy[0]+pose.r*Math.cos((pose.angle+pose.hand*deg)*Math.PI/180),pose.xy[1]-pose.r*Math.sin((pose.angle+pose.hand*deg)*Math.PI/180)];
+        function choosePoint(){pencil.click();kind.value='point';kind.dispatchEvent(new win.Event('change',{bubbles:true}))}
+        function checkMark(p,label){mark(p);const d=cap().demo.labDrawing,actual=d.points.at(-1);assert(d.points.length===JSON.parse(before).points.length+1&&Math.hypot(actual[0]-p[0],actual[1]-p[1])<1e-6,label+': '+JSON.stringify({p,actual}));tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===before,'Undo removes just the pencil mark')}
+        choosePoint();checkMark(expected(pose(),60),'Pencil marks the exact 60 degree graduation');
+        tool('position-utensils').click();const t=pose();event(utensil('protractor').querySelector('[data-geometry-instrument]'),'pointerdown',t.xy,153);event(work,'pointerup',t.xy,153);action('flip').click();choosePoint();checkMark(expected(pose(),60),'Pencil marks the exact 60 degree graduation after flipping');
+        tool('position-utensils').click();const q=pose();event(utensil('protractor').querySelector('[data-geometry-instrument]'),'pointerdown',q.xy,154);event(work,'pointerup',q.xy,154);action('remove').click();
+        add('ruler');const rulers=[...work.querySelectorAll('[data-ag-utensil-kind="ruler"]')],ruler=rulers.find(g=>g.dataset.agUtensilSelected==='true'),xy=ruler.getAttribute('transform').split('(')[1].split(')')[0].split(' ').map(Number),a=Number(ruler.dataset.agUtensilAngle)*Math.PI/180;
+        choosePoint();checkMark([xy[0]+128*Math.cos(a),xy[1]-128*Math.sin(a)],'Pencil marks the exact 3.2 cm ruler graduation');
+        tool('position-utensils').click();const r=[...work.querySelectorAll('[data-ag-utensil-kind="ruler"]')].find(g=>g.dataset.agUtensil===ruler.dataset.agUtensil);event(r,'pointerdown',xy,155);event(work,'pointerup',xy,155);action('remove').click();
+        choosePoint();snapBox.click();const p=[925,690];mark(p);const d=cap().demo.labDrawing;assert(d.points.length===JSON.parse(before).points.length+1&&Math.hypot(d.points.at(-1)[0]-p[0],d.points.at(-1)[1]-p[1])<1,'Pencil also marks free paper with snap disabled');tool('undo').click();tool('position-utensils').click();if(oldSnap)snapBox.click();kind.value='segment';
+      }
       // A positioned compass uses its real opening for permanent circles/arcs.
       {
         const geometry=()=>{const d=cap().demo.labDrawing;return JSON.stringify([d.points,d.segments,d.rays,d.circles,d.regions])},before=geometry();
