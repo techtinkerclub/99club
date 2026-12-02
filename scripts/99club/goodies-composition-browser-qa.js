@@ -1770,7 +1770,37 @@ async function run(){
       doc.querySelector('[data-board-action="reveal"]').click();await tick();
       assert(working().getAttribute('aria-pressed')==='true','Hiding teacher answer returns to the previously selected working tab');
       assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.'&&cap().lab.segments.length===1,'Hiding teacher answer restores scratch work');
+      const action=name=>doc.querySelector('[data-challenge-action="'+name+'"]');
+      const old=JSON.parse(JSON.stringify(cap()));
+      assert(action('next').disabled&&!action('previous').disabled,'Newest challenge has no next question but earlier questions are available');
+      action('another').click();await tick();
+      const newer=JSON.parse(JSON.stringify(cap()));
+      assert(!newer.pupil?.values?.some(Boolean)&&!newer.lab?.segments?.length,'Another generates a fresh question without earlier answers or ink');
+      action('previous').click();await tick();
+      assert(cap().task.prompt===old.task.prompt&&JSON.stringify(cap().lab)===JSON.stringify(old.lab),'Previous restores exact original givens and drawing');
+      assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.'&&JSON.stringify(cap().pupil.values)===JSON.stringify(old.pupil.values),'Previous restores written working and all entered answers');
+      assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct')&&!action('next').disabled,'Previous retains marking and enables Next');
+      const savedHistory=G.lessonState.capture(id);G.lessonState.restore(id,savedHistory);await tick();
+      action('next').click();await tick();
+      assert(cap().task.prompt===newer.task.prompt&&cap().task.type===newer.task.type&&!cap().pupil?.values?.some(Boolean)&&action('next').disabled,'Next restores the same later question after save and reopen');
+      action('previous').click();await tick();
+      assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.','Repeated navigation retains pupil work');
 
+    }
+    // A right-angle square must never disclose an unknown 90-degree answer.
+    {
+      const P=G.publishing;let seed=19;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+      let example=null;
+      for(let i=0;i<180;i++){const t=M.generate({type:'linked-parallel-triangle',enrichment:true},rng);if(t.parts[2].answer===90){example=t;break}}
+      assert(example,'Find a seeded parallel-triangle example with unknown z=90°');
+      const item=P.record(id,'challenge',example),pupil=P.renderItem(item,false),key=P.answerGraphic(item);
+      assert(!pupil.querySelector('[data-ag-angle-style="right-square"]')&&key.querySelector('[data-ag-angle-style="right-square"]'),'Unknown right angle uses an arc in pupil paper and a square in the key');
+      const saved=G.lessonState.capture(id);
+      G.lessonState.restore(id,{...saved,model:{...saved.model,task:{...example,geometryMode:'polygon',mode:'standard',revealed:false},pupil:null,lab:null,challengeHistory:null}});await tick();
+      assert(!doc.querySelector('.gd-ag-visual [data-ag-angle-style="right-square"]')&&doc.querySelector('.gd-ag-visual [data-ag-angle-style="arc"][data-ag-sweep]'),'Unknown right angle uses an arc in the live question');
+      doc.querySelector('[data-board-action="reveal"]').click();await tick();
+      assert(doc.querySelector('.gd-ag-visual [data-ag-angle-style="right-square"]'),'Revealed answer restores conventional right-angle marker');
+      G.lessonState.restore(id,saved);await tick();
     }
     for(const type of ['measure','reflex']){
       doc.querySelector('[data-ag-challenge-mode="'+type+'"]').click();await tick();

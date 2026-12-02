@@ -2765,10 +2765,14 @@ function diagramRaw(d,teacher=false,options={}){
  const arc=(x,y,r,start,a,extra={})=>{if(a>=360){add('circle',{cx:x,cy:y,r,fill:'none',stroke:teal,'stroke-width':3,...extra});return}if(a<=0)return;const p=polar(x,y,r,start),e=polar(x,y,r,start+a);path('M '+p.join(' ')+' A '+r+' '+r+' 0 '+(a>180?1:0)+' 0 '+e.join(' '),extra)};
  // Angle labels sit on their own bisector; neighbouring sectors must not
  // form a single continuous arc. Keep right-angle squares conventional.
- const labelArc=(x,y,r,start,a,label,{labelSize=18,labelRadius=r+22,color=teal,shade=false}={})=>{
-   const meta={'data-ag-angle-mark':'1','data-ag-radius':r,'data-ag-start':start,'data-ag-sweep':a,'stroke-width':2.5,stroke:color};
+ const labelArc=(x,y,r,start,a,label,{labelSize=18,labelRadius=r+22,color=teal,shade=false,rightSquare=true}={})=>{
+   // A square is a given measurement, not a neutral angle marker. Unknown
+   // letter/question-mark labels must remain arcs, even at exactly 90°.
+   const known=label==null||/^\s*[0-9]+(?:\.[0-9]+)?\s*°?\s*$/.test(String(label));
+   const square=rightSquare&&Math.abs(a-90)<.01&&(teacher||d.type==='diagram'||known);
+   const meta={'data-ag-angle-style':square?'right-square':'arc','data-ag-angle-mark':'1','data-ag-radius':r,'data-ag-start':start,'data-ag-sweep':a,'stroke-width':2.5,stroke:color};
    if(shade&&a>0&&a<360){const p=polar(x,y,r,start),q=polar(x,y,r,start+a);path('M '+x+' '+y+' L '+p.join(' ')+' A '+r+' '+r+' 0 '+(a>180?1:0)+' 0 '+q.join(' ')+' Z',{fill:color,'fill-opacity':.16,stroke:'none','data-ag-angle-shade':'1'})}
-   if(Math.abs(a-90)<.01){const p=polar(x,y,r*.75,start),v=polar(x,y,r*.75,start+90),u=[p[0]+v[0]-x,p[1]+v[1]-y];path('M '+p.join(' ')+' L '+u.join(' ')+' L '+v.join(' '),meta)}
+   if(square){const p=polar(x,y,r*.75,start),v=polar(x,y,r*.75,start+90),u=[p[0]+v[0]-x,p[1]+v[1]-y];path('M '+p.join(' ')+' L '+u.join(' ')+' L '+v.join(' '),meta)}
    else arc(x,y,r,start,a,meta);
    if(label!=null){const size=options.paper?Math.max(29,labelSize):labelSize,q=angleLabelPlacement([x,y],r,start,a,label,size,labelRadius,options.paper?size:10);if(options.paper)dimensions.push(q.box);text(q.p[0],q.p[1],label,q.size,{'dominant-baseline':'central','font-weight':'500','data-ag-angle-label':'1','data-ag-angle-origin':x+' '+y,'data-ag-angle-start':start,'data-ag-angle-sweep':a,'data-ag-angle-radius':r})}
  };
@@ -2779,7 +2783,7 @@ function diagramRaw(d,teacher=false,options={}){
  function frame(x,y,w,h){if((options.paper||String(d.type).startsWith('linked-'))&&!d.labDrawing&&dimensions.length){const guidePoints=[...svg.querySelectorAll('[data-ag-distance-guide]')].flatMap(g=>{const nums=(g.getAttribute('d').match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?/gi)||[]).map(Number);return Array.from({length:Math.floor(nums.length/2)},(_,i)=>[nums[i*2],nums[i*2+1]])});const corners=[...dimensions.flatMap(labelCorners),...guidePoints],right=Math.max(x+w,...corners.map(p=>p[0]+5)),bottom=Math.max(y+h,...corners.map(p=>p[1]+5));x=Math.min(x,...corners.map(p=>p[0]-5));y=Math.min(y,...corners.map(p=>p[1]-5));w=right-x;h=bottom-y}svg.setAttribute('viewBox',[x,y,w,h].join(' '));Object.entries({x,y,width:w,height:h}).forEach(([k,v])=>background.setAttribute(k,v));const outline=svg.querySelector('[data-ag-region-points]');if(outline){const saved=d.regionsByShape?.[polygonRegionKey(d)]||[];if(saved.some(r=>r.faceKey))paintPolygonFaces(svg,outline,saved)}return svg}
  const type=d.type,explore=type==='diagram',a=d.angle??60,rot=d.rotation??0,mode=d.mode||'angle';
  function protractor(x,y,r,start,full=false){G.instruments.protractor(svg,{x,y,radius:r,start,full});}
- function single(x,y,r,a,start,label,scale=false,blank=false,full=false){if(scale)protractor(x,y,r,start,full);ray(x,y,r+5,start);if(!blank){ray(x,y,r+5,start+a,teal);labelArc(x,y,Math.min(r*.27,48),start,a,label)}circle([x,y],4,ink)}
+ function single(x,y,r,a,start,label,scale=false,blank=false,full=false){if(scale)protractor(x,y,r,start,full);ray(x,y,r+5,start);if(!blank){ray(x,y,r+5,start+a,teal);labelArc(x,y,Math.min(r*.27,48),start,a,label,{rightSquare:teacher||explore||label!=null})}circle([x,y],4,ink)}
  if(mode==='turn'){
    const x=400,y=225,r=136,sign=d.clockwise?-1:1,start=explore?90+rot:90,end=start+sign*a;add('circle',{cx:x,cy:y,r:r+28,fill:options.paper?'none':'#f8fbfa',stroke:'#d4e2de','stroke-width':2});for(let i=0;i<4;i++)line(polar(x,y,r+18,start+i*90),polar(x,y,r+28,start+i*90),'#a3b8b3',3);
    arrow(x,y,r,start,'#99a9ab');arrow(x,y,r,end,teal);const rr=92;if(a===360)add('circle',{cx:x,cy:y,r:rr,fill:'none',stroke:orange,'stroke-width':4});else if(d.clockwise)arc(x,y,rr,end,a,{stroke:orange,'stroke-width':4});else arc(x,y,rr,start,a,{stroke:orange,'stroke-width':4});const tip=polar(x,y,rr,end),tangent=end+(d.clockwise?-90:90);if(a>0){line(tip,polar(tip[0],tip[1],14,tangent+155),orange,4);line(tip,polar(tip[0],tip[1],14,tangent-155),orange,4);}text(400,420,teacher||explore?(a===0?'No turn':(d.clockwise?'Clockwise':'Anticlockwise')+' · '+a+'°'+({90:' · Quarter turn',180:' · Half turn',270:' · Three-quarter turn',360:' · Full turn'}[a]||'')):'Start: grey arrow   •   Finish: green arrow',24);return frame(110,43,580,397)
@@ -5444,6 +5448,8 @@ G.angleMeasurement={
 };
 G.anglesTool=function(){
  let cfg=settings(),demo={type:'diagram',mode:'angle',angle:60,rotation:0,scale:true,clockwise:false,n:5,regular:true,length:5,baseLength:6},task=null,workflow='build',attempt=null,attemptLength=null,scope='',status='',draft=null,lab=null,freeLab=null,motionLab=null,locusState=null;
+ const challengeHistoryLimit=40;let challengeHistory=[],challengeIndex=-1;
+ const copyChallenge=value=>JSON.parse(JSON.stringify(value));
  // Direct teaching topics are board navigation, not extra drawing tools. Keep
  // the underlying lesson state and standalone controls as the single source of truth.
  const topicRows=[];
@@ -5482,10 +5488,25 @@ G.anglesTool=function(){
      Object.assign(demo,row.extra);render();return true;
    }
  };
- const snapshot=()=>({...cfg,demo:demoData(),task,workflow,attempt,attemptLength,scope,lab,freeLab,motionLab,locusState,pupil:CK.capturePupil(task)});
+ const currentChallenge=()=>task?copyChallenge({task,attempt,attemptLength,scope,lab,pupil:CK.capturePupil(task)}):null;
+ function rememberChallenge(){const entry=currentChallenge();if(entry&&challengeIndex>=0)challengeHistory[challengeIndex]=entry}
+ function historySnapshot(){const entries=challengeHistory.slice();const entry=currentChallenge();if(entry&&challengeIndex>=0)entries[challengeIndex]=entry;return {entries:copyChallenge(entries),index:challengeIndex}}
+ function restoreHistory(saved){
+   challengeHistory=Array.isArray(saved?.entries)?saved.entries.filter(e=>e?.task&&FAMILIES.some(f=>f[0]===e.task.type)).slice(-challengeHistoryLimit).map(copyChallenge):[];
+   challengeIndex=Number.isInteger(saved?.index)?Math.min(challengeHistory.length-1,Math.max(-1,saved.index)):-1;
+   if(task&&challengeIndex<0){challengeHistory.push(currentChallenge());challengeIndex=challengeHistory.length-1}
+   rememberChallenge();
+ }
+ function visitChallenge(index){
+   if(!Number.isInteger(index)||index<0||index>=challengeHistory.length||index===challengeIndex)return;
+   rememberChallenge();const entry=copyChallenge(challengeHistory[index]);challengeIndex=index;
+   task=CK.normalise(entry.task);attempt=entry.attempt??null;attemptLength=entry.attemptLength??null;scope=entry.scope||'';lab=entry.lab||null;
+   CK.restorePupil(task,entry.pupil);workflow='challenge';render();
+ }
+ const snapshot=()=>({...cfg,demo:demoData(),task,workflow,attempt,attemptLength,scope,lab,freeLab,motionLab,locusState,pupil:CK.capturePupil(task),challengeHistory:historySnapshot()});
  const select=(id,opts,current)=>'<select class="gd-select" id="'+id+'">'+opts.map(([v,l])=>'<option value="'+esc(v)+'"'+(String(v)===String(current)?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>';
  const report=s=>{status=s;const el=q('#ag-status');if(el)el.textContent=s};
- function launch(type){try{const native=CK.nativeScope('ag');if(native)scope=native;const actual=type==='all'?pick(Math.random,types(cfg)).id:type;task=CK.normalise({...generate({...cfg,type:actual}),mode:'standard',answerMode:'manual',revealed:false});task.geometryMode=FAMILIES.find(t=>t[0]===actual)[2];attempt=null;attemptLength=null;lab=null;scope=CK.nativeScope('ag')||scope;workflow='challenge';render()}catch(e){report(e.message)}}
+ function launch(type,newScope=CK.nativeScope('ag')||scope){try{const actual=type==='all'?pick(Math.random,types(cfg)).id:type,next=CK.normalise({...generate({...cfg,type:actual}),mode:'standard',answerMode:'manual',revealed:false});next.geometryMode=FAMILIES.find(t=>t[0]===actual)[2];rememberChallenge();task=next;attempt=null;attemptLength=null;lab=null;scope=newScope;workflow='challenge';challengeHistory.push(currentChallenge());if(challengeHistory.length>challengeHistoryLimit)challengeHistory.shift();challengeIndex=challengeHistory.length-1;render()}catch(e){report(e.message)}}
  // CK reserves mode for standard/custom; restore the geometry display mode for drawing/export.
  function geometryTask(t){return t?{...t,mode:t.geometryMode||FAMILIES.find(f=>f[0]===t.type)?.[2]||t.mode}:null}
  function exportRecord(){return {tool:ID,kind:task?'challenge':'diagram',data:task?challengePublicationData(task):demoData()}}
@@ -5517,8 +5538,8 @@ G.anglesTool=function(){
   const exports='<p class="gd-help">'+(task?'Pupil copies always hide the answer. Use a separate teacher key.':'Export the current teaching diagram.')+'</p><div class="gd-row">'+btn('Copy image','ag-copy')+btn('PNG','ag-png')+btn('SVG','ag-svg')+btn('Print / PDF','ag-print')+'</div>'+(task?'<div class="gd-row">'+btn('Copy answer key','ag-key-copy')+btn('Print answer key','ag-key-print')+'</div>':'')+'<div class="gd-row">'+btn('Add current item','ag-add')+btn('Generate questions…','ag-batch')+'</div>'+btn('Review worksheet','ag-review');
   host.innerHTML=tabs+(workflow==='challenge'?challenge:workflow==='export'?exports:exploration)+'<p class="gd-help" id="ag-status" role="status">'+esc(status)+'</p>';
   host.querySelectorAll('details[data-ag-section]').forEach(el=>el.open=openSections.has(el.dataset.agSection));
-  qa('[data-ag-workflow]',host).forEach(b=>b.onclick=()=>{workflow=b.dataset.agWorkflow;if(workflow==='build'){task=null;attempt=null;scope=''}render()});
-  qa('[data-ag-challenge-mode]',host).forEach(b=>b.onclick=()=>{scope='';launch(b.dataset.agChallengeMode)});
+  qa('[data-ag-workflow]',host).forEach(b=>b.onclick=()=>{workflow=b.dataset.agWorkflow;if(workflow==='build'){rememberChallenge();task=null;attempt=null;scope=''}render()});
+  qa('[data-ag-challenge-mode]',host).forEach(b=>b.onclick=()=>{launch(b.dataset.agChallengeMode,CK.nativeScope('ag')||'')});
   const bind=(id,fn)=>{const el=q('#'+id,host);if(el)el.onchange=e=>{fn(e.target);render()}};
   bind('ag-year',e=>cfg.year=e.value);bind('ag-level',e=>cfg.level=e.value);bind('ag-enrich',e=>cfg.enrichment=e.checked);bind('ag-mode',e=>{demo.mode=e.value;cfg.mode=e.value;if(e.value==='construct')demo.freeLab=true});bind('ag-value',e=>demo.angle=+e.value);bind('ag-rotation',e=>demo.rotation=+e.value);bind('ag-scale',e=>demo.scale=e.checked);bind('ag-direction',e=>demo.clockwise=e.value==='cw');bind('ag-sides',e=>{demo.n=+e.value;delete demo.polygonPoints;demo.polygonVertex=0});bind('ag-polygon-vertex',e=>demo.polygonVertex=+e.value);bind('ag-polygon-turns',e=>demo.showTurns=e.checked);bind('ag-regular',e=>demo.regular=e.checked);bind('ag-triangulate',e=>demo.triangulate=e.checked);bind('ag-corners',e=>demo.showCorners=e.checked);bind('ag-height',e=>demo.showHeight=e.checked);bind('ag-properties',e=>demo.showProperties=e.checked);bind('ag-medians',e=>{demo.showMedians=e.checked;if(e.checked)demo.triangleCentre='none'});bind('ag-triangle-centre',e=>{demo.triangleCentre=e.value;if(e.value!=='none')demo.showMedians=false});bind('ag-shape-view',e=>demo.shapeView=e.value);for(const [id,key,read] of [['ag-comparison-factor','factor',e=>+e.value],['ag-comparison-rotation','rotation',e=>+e.value],['ag-comparison-mirror','mirror',e=>e.checked],['ag-comparison-distort','distort',e=>e.checked]])bind(id,e=>demo.comparison={...(demo.comparison||{}),[key]:read(e)});bind('ag-comparison-measures',e=>demo.comparisonMeasures=e.checked);bind('ag-criterion',e=>{demo.criterion=e.value;demo.criterionReveal=false});bind('ag-criterion-size',e=>{demo.criterionSize=+e.value;demo.criterionReveal=false});for(let i=0;i<3;i++)bind('ag-inequality-'+i,e=>{const a=inequalitySettings(demo);a[i]=+e.value;demo.inequalityLengths=a;demo.inequalityReveal=false});bind('ag-sides-mark',e=>demo.showSides=e.checked);bind('ag-diagonals',e=>demo.showDiagonals=e.checked);bind('ag-parallel',e=>demo.showParallel=e.checked);bind('ag-radius',e=>demo.radius=+e.value);bind('ag-circle-view',e=>demo.circleView=e.value);bind('ag-fill',e=>demo.showFill=e.checked);bind('ag-circle-extension',e=>demo.circleEnrichment=e.checked);bind('ag-length',e=>demo.length=+e.value);bind('ag-free-lab',e=>demo.freeLab=e.checked);bind('ag-fact',e=>demo.fact=e.value);bind('ag-transversal-parallel',e=>demo.transversalParallel=e.checked);bind('ag-relation',e=>demo.relation=e.value);
   for(const kind of ['copy','png','svg','print',...(task?['key-copy','key-print']:[])]){let el=q('#ag-'+kind,host);if(!el){el=document.createElement('button');el.hidden=true;el.type='button';host.appendChild(el)}el.setAttribute('data-gd-direct-export',kind);el.onclick=()=>exportAction(kind)}
@@ -5527,9 +5548,9 @@ G.anglesTool=function(){
  function demoData(){if(demo.mode==='facts'){const f=demo.fact||'straight',a=Math.max(10,Math.min(170,demo.angle));if(TRANSVERSAL_VIEWS.includes(f))return {...demo,type:'transversal',fact:f,angle:Math.max(35,Math.min(145,a))};return {...demo,type:f,angles:f==='straight'?[a,180-a]:f==='point'?[a,90,270-a]:[a,180-a,a,180-a]}}if(demo.mode==='lines')return {...demo,angle:demo.relation==='Parallel'?0:demo.relation==='Perpendicular'?90:Math.max(10,Math.min(80,demo.angle)),relation:demo.relation||'Neither'};if(demo.mode==='loci')return {...demo,locusState:locusState||locusInitial()};if(demo.mode==='free-explore')return {...demo,labDrawing:motionLab||labEmpty(true)};if(demo.mode==='construct')return {...demo,angle:Math.max(10,Math.min(170,demo.angle)),labDrawing:freeLab||labEmpty(true)};return demo}
  function stage(){const host=q('#gd-stage'),draw=['draw','draw-reflex'].includes(task?.type),build=labTypes.includes(task?.type),reasoning=reasoningDrawingTask(task),construct=draw||build,d=task?geometryTask(task):demoData(),teacher=!task||task.revealed;
   const pupil=geometryPupilSpec(task,{getLab:()=>lab,getAttempt:()=>attempt});
-  host.innerHTML=(task?CK.bannerHtml(task,{pupil,actions:[{action:'another',label:'Another'},{action:'end',label:'Exit challenge'}]}):'')+'<div class="gd-ag-visual" style="width:100%;max-width:920px;margin:0 auto"></div>';
+  host.innerHTML=(task?CK.bannerHtml(task,{pupil,actions:[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another'},{action:'end',label:'Exit challenge'}]}):'')+'<div class="gd-ag-visual" style="width:100%;max-width:920px;margin:0 auto"></div>';
   const box=q('.gd-ag-visual',host);
-  function bindTaskActions(){q('[data-challenge-action="another"]',host).onclick=()=>{const current=task.type;if(scope==='all')launch('all');else if(scope.startsWith('category:')){const group=scope.slice(9),ids=challengeGroups(cfg).find(g=>g.id===group)?.ids||[];launch(ids.length?pick(Math.random,ids):current)}else launch(current)};q('[data-challenge-action="end"]',host).onclick=()=>{task=null;attempt=null;scope='';workflow='build';render()};const reveal=q('[data-board-action="reveal"]',host);if(reveal)reveal.onclick=()=>{task.revealed=!task.revealed;stage()}}
+  function bindTaskActions(){q('[data-challenge-action="previous"]',host).onclick=()=>visitChallenge(challengeIndex-1);q('[data-challenge-action="next"]',host).onclick=()=>visitChallenge(challengeIndex+1);q('[data-challenge-action="another"]',host).onclick=()=>{const current=task.type;if(scope==='all')launch('all');else if(scope.startsWith('category:')){const group=scope.slice(9),ids=challengeGroups(cfg).find(g=>g.id===group)?.ids||[];launch(ids.length?pick(Math.random,ids):current)}else launch(current)};q('[data-challenge-action="end"]',host).onclick=()=>{rememberChallenge();task=null;attempt=null;scope='';workflow='build';render()};const reveal=q('[data-board-action="reveal"]',host);if(reveal)reveal.onclick=()=>{task.revealed=!task.revealed;stage()}}
   if(draw){mountAngleDrawing(box,d,{getAttempt:()=>attempt,setAttempt:v=>{attempt=v},onChange:()=>CK.refreshModelPupil(task)});bindTaskActions();return}
   if(reasoning){
     box.style.maxWidth='none';
@@ -5802,6 +5823,6 @@ G.anglesTool=function(){
   }
  }
  function render(){controls();stage()}
- setPanels('','');render();G.lessonState.register(ID,()=>({...snapshot(),demo:demoData()}),s=>{cfg=settings(s);demo={...demo,...s.demo,type:'diagram'};workflow=['build','challenge','export'].includes(s.workflow)?s.workflow:'build';task=s.task?CK.normalise(s.task):null;attempt=Number.isFinite(s.attempt)?s.attempt:null;attemptLength=Number.isFinite(s.attemptLength)?s.attemptLength:null;scope=String(s.scope||'');lab=s.lab||null;freeLab=s.freeLab||null;motionLab=s.motionLab||null;if(demo.mode==='free-explore'){demo.mode='construct';freeLab=motionLab||s.demo?.labDrawing||freeLab||labEmpty(true);freeLab.allowMovement=true}else if(!freeLab&&demo.mode==='construct')freeLab=s.demo?.labDrawing||null;demo.freeLab=true;locusState=s.locusState||s.demo?.locusState||null;CK.restorePupil(task,s.pupil);render()});
+ setPanels('','');render();G.lessonState.register(ID,()=>({...snapshot(),demo:demoData()}),s=>{cfg=settings(s);demo={...demo,...s.demo,type:'diagram'};workflow=['build','challenge','export'].includes(s.workflow)?s.workflow:'build';task=s.task?CK.normalise(s.task):null;attempt=Number.isFinite(s.attempt)?s.attempt:null;attemptLength=Number.isFinite(s.attemptLength)?s.attemptLength:null;scope=String(s.scope||'');lab=s.lab||null;freeLab=s.freeLab||null;motionLab=s.motionLab||null;if(demo.mode==='free-explore'){demo.mode='construct';freeLab=motionLab||s.demo?.labDrawing||freeLab||labEmpty(true);freeLab.allowMovement=true}else if(!freeLab&&demo.mode==='construct')freeLab=s.demo?.labDrawing||null;demo.freeLab=true;locusState=s.locusState||s.demo?.locusState||null;CK.restorePupil(task,s.pupil);restoreHistory(s.challengeHistory);render()});
 };
 })(typeof globalThis!=='undefined'?globalThis:this);

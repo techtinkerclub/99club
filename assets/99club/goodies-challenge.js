@@ -410,8 +410,9 @@ function pupilResponseHtml(challenge,spec){
   let s=pupilStates.get(challenge);
   if(!s){s={values:[],status:'',correct:false,spec,challenge};pupilStates.set(challenge,s)}
   s.spec=spec;
-  if(challenge.revealed){s.correct=false;s.status='Answer shown';}
-  else if(s.status==='Answer shown'){s.status='';s.values=[]}
+  // Revealing a worked solution is a view change, not a new attempt.
+  // Retain pupil answers and feedback while the reveal view is active.
+  if(s.status==='Answer shown'){s.status='';s.correct=false}
   if(s.correct&&spec.kind==='model'&&!pupilAnswerCorrect(spec,[],challenge.answer)){s.correct=false;s.status=''}
   pupilCurrent=s;
   let fields='';
@@ -424,7 +425,7 @@ function pupilResponseHtml(challenge,spec){
     s.values=defs.map((_,i)=>s.values[i]||'');
     fields=defs.map((f,i)=>'<label class="gd-pupil-field"><span>'+esc(f.label)+'</span><input type="text" '+(['number','unit','coordinate','metrics','partials','ordered-parts','quotient-remainder','money','fraction','fraction-form','mixed','clock-face','clock-24','clock-12','spoken','set','addition-equation','multiplication-equation','equation','expression','target-expression','fact','fact-family','multiplication'].includes(spec.kind)?'data-gd-keypad="'+esc(spec.kind)+'" inputmode="none"':'inputmode="text"')+' autocomplete="off" maxlength="240" data-gd-pupil-field="'+i+'" value="'+esc(s.values[i])+'" placeholder="'+esc(f.hint||'')+'"'+(s.correct||challenge.revealed?' disabled':'')+'>'+(f.unit?'<span>'+esc(f.unit)+'</span>':'')+'</label>').join('');
   }
-  return '<div class="gd-pupil-response">'+fields+'<button type="button" class="gd-btn gd-btn--primary" data-gd-pupil-check'+(!pupilReady(s)||s.correct||challenge.revealed?' disabled':'')+'>Check</button><span role="status" aria-live="polite" class="gd-pupil-feedback'+(s.correct?' is-correct':s.status&&s.status!=='Answer shown'?' is-wrong':'')+'">'+esc(s.status)+'</span></div>';
+  return '<div class="gd-pupil-response">'+fields+'<button type="button" class="gd-btn gd-btn--primary" data-gd-pupil-check'+(!pupilReady(s)||s.correct||challenge.revealed?' disabled':'')+'>Check</button><span role="status" aria-live="polite" class="gd-pupil-feedback'+(challenge.revealed?'':s.correct?' is-correct':s.status?' is-wrong':'')+'">'+esc(challenge.revealed?'Answer shown':s.status)+'</span></div>';
 }
 function updatePupilUi(panel,s){
   const check=panel.querySelector('[data-gd-pupil-check]'),feedback=panel.querySelector('.gd-pupil-feedback');
@@ -482,8 +483,8 @@ function bannerHtml(challenge,opts={}){
   const extraActions=Array.isArray(opts.actions)?opts.actions:[];
   const actionButtons=extraActions
     .filter(a=>a&&a.action&&a.label)
-    .slice(0,3)
-    .map(a=>({action:a.action,html:`<button class="gd-challenge-action" type="button" data-challenge-action="${esc(String(a.action).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40))}">${esc(a.action==='another'?'Another':a.action==='end'?'Exit challenge':String(a.label).slice(0,60))}</button>`}));
+    .slice(0,4)
+    .map(a=>({action:a.action,html:`<button class="gd-challenge-action" type="button" data-challenge-action="${esc(String(a.action).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40))}"${a.disabled?' disabled':''}>${esc(a.action==='another'?'Another':a.action==='end'?'Exit challenge':String(a.label).slice(0,60))}</button>`}));
   const regularActions=actionButtons.filter(a=>a.action!=='end').map(a=>a.html).join('');
   const exitActions=actionButtons.filter(a=>a.action==='end').map(a=>a.html).join('');
   return `<div class="nl-challenge-banner gd-challenge-banner" data-challenge-mode="${ch.mode}">
