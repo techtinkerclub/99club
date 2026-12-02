@@ -1723,13 +1723,13 @@ async function run(){
         const a=quick.getBoundingClientRect(),b=global.getBoundingClientRect(),v=hostViewport.getBoundingClientRect(),bounds=hostBoard.getBoundingClientRect();
         assert(a.width>0&&a.height>0&&a.left>=bounds.left-1&&a.right<=bounds.right+1&&a.top>=bounds.top-1&&a.bottom<=v.top+1,'Expanded quick actions remain inside board and outside maths viewport');
         assert(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom,'Quick actions never overlap global toolbar');
-        for(const title of ['Choose a challenge','Reveal or hide the current challenge answer']){
+        for(const title of ['Choose a challenge','Reveal or hide the challenge answer']){
           const button=quick.querySelector('button[aria-label="'+title+'"]'),r=button?.getBoundingClientRect();
           assert(button&&r.width>0&&r.height>0&&button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),'Expanded action is visible and hit-testable: '+title);
         }
       };
       verifyDock();
-      const reveal=()=>quick.querySelector('[aria-label="Reveal or hide the current challenge answer"]');
+      const reveal=()=>quick.querySelector('[aria-label="Reveal or hide the challenge answer"]');
       reveal().click();await tick(80);assert(cap().task.revealed,'Docked reveal button forwards to the actual challenge');
       reveal().click();await tick(80);assert(!cap().task.revealed,'Docked hide button restores question');
       // Exercise the presentation layout class without depending on a
