@@ -5860,7 +5860,19 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     assert(check.disabled&&stage.querySelectorAll('[data-wm-cell]').length===slots.length,id+' complete working starts blank and Check disabled');
     const first=stage.querySelector('[data-wm-cell]');first.click();await tick();
     assert(doc.querySelector('.gd-touch-keypad'),id+' working cell opens shared touch keypad');
-    doc.querySelector('[data-gd-touch-close]').click();
+    const pad=()=>doc.querySelector('.gd-touch-keypad'),second=stage.querySelectorAll('[data-wm-cell]')[1],blank=stage.querySelector('.gd-challenge-banner')||stage;
+    pad().querySelector('[data-gd-touch-key="8"]').click();
+    assert(first.value==='8'&&pad(),id+' keypad keys keep the panel open');
+    blank.click();assert(!pad()&&first.value==='8'&&!first.hasAttribute('aria-expanded'),id+' outside click dismisses keypad without losing entry');
+    first.click();second.click();assert(pad()&&second.getAttribute('aria-expanded')==='true'&&!first.hasAttribute('aria-expanded'),id+' next field opens its own keypad');
+    document.getElementById('gd-board-viewport').click();assert(!pad()&&first.value==='8',id+' parent whiteboard click dismisses embedded keypad');
+    if(id==='written-methods'){
+      const peer=await addForSave('column-addition');
+      first.click();assert(pad(),'Original keypad reopens before clicking a different widget');
+      peer.doc.getElementById('gd-stage').click();assert(!pad()&&first.value==='8','Clicking a different embedded widget dismisses the original keypad');
+      api.remove(peer.record.id);
+    }
+    first.click();pad().querySelector('[data-gd-touch-key="Clear"]').click();pad().querySelector('[data-gd-touch-close]').click();
     for(const slot of slots.filter(s=>!s.optional)){const input=stage.querySelector('[data-wm-cell="'+slot.id+'"]');input.value=String(slot.expected);input.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}))}
     assert(!check.disabled,id+' enables Check only after all required working');
     check.click();await tick();

@@ -790,6 +790,15 @@ function syncHistoryActions(obj){
     button.disabled=!target;
   });
 }
+// DOM events do not bubble out of widget iframes. Dismiss keyboards in
+// other documents without swallowing the user's original interaction.
+function dismissOtherKeyboards(except=null){
+  if(except)G.dismissOnscreenKeyboards?.();
+  for(const {doc} of innerConnections.values()){
+    if(doc!==except)doc.defaultView?.TT99Goodies?.dismissOnscreenKeyboards?.();
+  }
+}
+for(const type of ['pointerdown','click'])document.addEventListener(type,()=>dismissOtherKeyboards(),true);
 function connectInnerObject(obj){
   const frame=frameFor(obj.id),iframe=frame?.querySelector('iframe');if(!iframe)return;
   function connect(){
@@ -838,9 +847,11 @@ function connectInnerObject(obj){
     }
     function dispose(){
       disposed=true;clearTimeout(settleTimer);if(pending)cancelAnimationFrame(pending);
-      ro?.disconnect();mo?.disconnect();events.forEach(type=>doc.removeEventListener(type,handleInteraction,true));
+      ro?.disconnect();mo?.disconnect();events.forEach(type=>doc.removeEventListener(type,handleInteraction,true));dismissEvents.forEach(type=>doc.removeEventListener(type,dismissOutsideWidget,true));
     }
-    const events=['click','pointerup','change'];
+    const events=['click','pointerup','change'],dismissEvents=['pointerdown','click'];
+    const dismissOutsideWidget=()=>dismissOtherKeyboards(doc);
+    dismissEvents.forEach(type=>doc.addEventListener(type,dismissOutsideWidget,true));
     innerConnections.set(obj.id,{doc,dispose});
     function handleInteraction(){
       // Selection changes are synchronous; refresh the contextual rail after
