@@ -675,8 +675,8 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===69,'Geoboard supports all sixty-nine publication families');
-    const multi=id=>['cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds'].includes(id);
+    assert(P.canGenerate('geoboard')&&G.types().length===72,'Geoboard supports all seventy-two publication families');
+    const multi=id=>['cut-junction-thirds','cut-junction-squares','cut-junction-mixed','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
     const draft=P.createDocument();
     for(const {id} of G.types())draft.generate('geoboard',{gridSize:11,responseLines:2},1,id,()=>0.15);
@@ -689,7 +689,7 @@ async function run(){
     assert(bothPaper.querySelectorAll('[data-worksheet-response-field]').length===2,'Printed perimeter and area task has two separate boxes');
     assert([...bothPaper.querySelectorAll('text')].some(t=>t.textContent==='Perimeter')&&[...bothPaper.querySelectorAll('text')].some(t=>t.textContent==='Area'),'Printed answer boxes are individually labelled');
     assert(P.answerNote(build).includes('only one example'),'Geoboard marking accepts other correct polygons');
-    for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-concave-rectangles','cut-concave-halves','cut-triangle-quadrilateral','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half']){
+    for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-concave-rectangles','cut-concave-halves','cut-triangle-quadrilateral','cut-junction-thirds','cut-junction-squares','cut-junction-mixed','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half']){
       const item=items.find(x=>x.data.type===type);
       assert(!P.renderItem(item,false).querySelector('[data-ge-paper-shape]')&&P.answerGraphic(item).querySelector('[data-ge-paper-shape]'),'Open construction prints a blank grid and a solved example: '+type);
       if(reflection(type)){
@@ -819,6 +819,12 @@ async function run(){
     const tq={type:'cut-triangle-quadrilateral',referencePts:tr.referencePts};
     assert(G.openCheck(cut(1,0,0,1),tq,7)&&G.openCheck(cut(2,0,3,1),tq,7)&&G.openCheck(cut(0,2,2,2),tq,7),'Alternative triangle and quadrilateral partitions accepted');
     assert(!G.openCheck(cut(0,4,2,0),tq,7)&&!G.openCheck(cut(0,0,4,0),tq,7),'Two triangles or a boundary segment cannot satisfy triangle-and-quadrilateral task');
+    const junction={type:'cut-junction-thirds',referencePts:rect(0,0,6,4)},jA=[...cut(2,0,2,4),...cut(2,2,6,2)],jB=[...cut(4,0,4,4),...cut(0,2,4,2)];
+    assert(G.openCheck(jA,junction,7)&&G.openCheck(jB,junction,7)&&G.openCheck(jA.slice().reverse(),junction,7)&&G.openCheck([...jA.slice(2),...jA.slice(0,2)],junction,7),'Both equal-area junction orientations and either cut/endpoint order accepted');
+    for(const invalid of [[...cut(2,0,2,4),...cut(3,2,6,2)],[...cut(2,0,2,4),...cut(2,1,6,1)],[...cut(2,0,2,4),...cut(0,2,6,2)],[...cut(2,0,2,4),...cut(4,0,4,4)],[...cut(2,0,2,4),...cut(2,1,2,3)]])assert(!G.openCheck(invalid,junction,7),'Disconnected, unequal, crossing, separate or overlapping junction cut rejected');
+    const jSq={type:'cut-junction-squares',referencePts:rect(0,0,4,4)},jMix={...jSq,type:'cut-junction-mixed'},sqT=[...cut(2,0,2,4),...cut(2,2,4,2)],mixT=[...cut(2,0,2,4),...cut(2,2,4,0)];
+    assert(G.openCheck(sqT,jSq,7)&&!G.openCheck(mixT,jSq,7),'Two squares and one nonsquare rectangle checked by actual geometry');
+    assert(G.openCheck(mixT,jMix,7)&&G.openCheck([...cut(2,0,2,4),...cut(2,2,0,4)],jMix,7)&&!G.openCheck(sqT,jMix,7),'Mixed junction requires triangle and two quadrilaterals, accepting either side');
     const quarters={type:'cut-square-quarters',referencePts:rect(0,0,6,6)},diagonals=[...cut(0,0,6,6),...cut(0,6,6,0)],cross=[...cut(3,0,3,6),...cut(0,3,6,3)],oblique=[...cut(1,0,5,6),...cut(0,5,6,1)];
     assert(G.openCheck(diagonals,quarters,7)&&G.openCheck(cross,quarters,7)&&G.openCheck(oblique,quarters,7),'Diagonal, perpendicular and oblique crossing equal-area cuts accepted');
     assert(!G.openCheck([...cut(2,0,2,6),...cut(0,3,6,3)],quarters,7)&&!G.openCheck([...cut(2,0,2,6),...cut(4,0,4,6)],quarters,7),'Unequal crossing areas and non-crossing chords rejected');
@@ -875,7 +881,7 @@ async function run(){
       assert(pts.every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>=0&&v.y>=0&&v.x<d.diagram.gridSize&&v.y<d.diagram.gridSize),'Generated geometry fits actual pins');
       if(id==='equal-area-rectangle')assert(G.equalRectangle(pts,d.challenge,d.diagram.gridSize)&&G.area(d.challenge.referencePts)===d.challenge.targetArea,'Every shaded reference has a valid equal-area rectangle');
       if(id==='build-area')assert(G.area(pts)===d.challenge.targetArea,'Every target area has a valid example');
-      if(['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-concave-rectangles','cut-concave-halves','cut-triangle-quadrilateral','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half'].includes(id)){
+      if(['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-concave-rectangles','cut-concave-halves','cut-triangle-quadrilateral','cut-junction-thirds','cut-junction-squares','cut-junction-mixed','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half'].includes(id)){
         assert(G.openCheck(pts,d.challenge,d.diagram.gridSize),'Every open construction has valid example: '+id);
         assert(G.openCheck(pts.slice().reverse(),d.challenge,d.diagram.gridSize),'Reversed vertex order accepted: '+id);
         const mirror=pts.map(p=>({x:d.diagram.gridSize-1-p.x,y:p.y}));
@@ -5417,7 +5423,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
   assert(geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Actual pupil drawing passes equal-area rectangle assessment');
   const completed=geoState.capture('geoboard');geoState.restore('geoboard',completed);await tick();
   assert(JSON.stringify(geoState.capture('geoboard').model.diagram.pts)===JSON.stringify(completed.model.diagram.pts)&&geoDoc.querySelector('[data-ge-reference]').getAttribute('points')===ref,'Restore preserves reference and answer independently');
-  for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-concave-rectangles','cut-concave-halves','cut-triangle-quadrilateral','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half']){
+  for(const type of ['build-area-perimeter','build-triangle-property','build-quad-three-acute','complete-kite','complete-area-parallelogram','cut-square-halves','cut-triangle-halves','cut-rectangle-triangles','cut-rectangle-squares','cut-concave-rectangles','cut-concave-halves','cut-triangle-quadrilateral','cut-junction-thirds','cut-junction-squares','cut-junction-mixed','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','symmetry-axis-one','symmetry-axis-all','reflect-vertical','reflect-horizontal','reflect-diagonal','symmetry-complete-half']){
     const sym=type.startsWith('symmetry-')||type.startsWith('reflect-');
     geoDoc.querySelector('[data-ge-challenge-cat="'+(sym?'symmetry':'construct')+'"]').click();
     geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
