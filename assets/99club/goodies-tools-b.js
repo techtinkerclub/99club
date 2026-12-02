@@ -4499,6 +4499,12 @@ const GE_TEMPLATES=[
     {id:'property-triangle-acute',category:'properties',title:'Acute-angled triangles',desc:'Select triangles with three acute angles.'},
     {id:'property-triangle-right',category:'properties',title:'Right-angled triangles',desc:'Select triangles with one right angle.'},
     {id:'property-triangle-obtuse',category:'properties',title:'Obtuse-angled triangles',desc:'Select triangles with one obtuse angle.'},
+    {id:'property-triangle-isosceles',category:'properties',title:'Isosceles triangles',desc:'Select triangles with exactly two equal sides.'},
+    {id:'property-triangle-scalene',category:'properties',title:'Scalene triangles',desc:'Select triangles with three different side lengths.'},
+    {id:'property-polygon-four',category:'properties',title:'Quadrilaterals',desc:'Select all polygons with four sides.'},
+    {id:'property-polygon-five',category:'properties',title:'Pentagons',desc:'Select all polygons with five sides.'},
+    {id:'property-polygon-six',category:'properties',title:'Hexagons',desc:'Select all polygons with six sides.'},
+    {id:'property-polygon-concave',category:'properties',title:'Concave polygons',desc:'Select polygons with an inward corner.'},
     {id:'translate-draw',category:'transform',title:'Translate a shape',desc:'Move the whole shape the stated number of squares in each direction.'},
     {id:'translate-describe',category:'transform',title:'Describe a translation',desc:'Read the horizontal and vertical movement between two congruent shapes.'},
     {id:'rotate-quarter',category:'transform',title:'Rotate through a quarter turn',desc:'Draw a 90-degree clockwise or anticlockwise rotation about the marked centre.'},
@@ -4564,7 +4570,13 @@ const GE_PROPERTY_PROMPTS={
  'property-diagonal-bisect':'Select all quadrilaterals whose diagonals bisect each other (cut each other in half).',
  'property-triangle-acute':'Select all triangles with three acute angles.',
  'property-triangle-right':'Select all triangles with a right angle.',
- 'property-triangle-obtuse':'Select all triangles with an obtuse angle.'
+ 'property-triangle-obtuse':'Select all triangles with an obtuse angle.',
+ 'property-triangle-isosceles':'Select all triangles with exactly two equal sides.',
+ 'property-triangle-scalene':'Select all triangles with three different side lengths.',
+ 'property-polygon-four':'Select all quadrilaterals (four-sided polygons).',
+ 'property-polygon-five':'Select all pentagons (five-sided polygons).',
+ 'property-polygon-six':'Select all hexagons (six-sided polygons).',
+ 'property-polygon-concave':'Select all concave polygons (shapes with an inward corner).'
 };
 const geDiagonalProperty=type=>typeof type==='string'&&type.startsWith('property-diagonal-');
 const geTriangleProperty=type=>typeof type==='string'&&type.startsWith('property-triangle-');
@@ -4653,7 +4665,9 @@ function geShapeProperties(points){
      const c=edges[j];if(a.x*c.y-a.y*c.x===0)parallel++;
    }
  }
- const sides=points.length;
+ const sides=points.length,distinctLengths=new Set(lengths).size;
+ const turns=edges.map((a,i)=>{const b=edges[(i+1)%sides];return a.x*b.y-a.y*b.x});
+ const concave=turns.some(v=>v>0)&&turns.some(v=>v<0);
  let diagonalEqual=false,diagonalPerpendicular=false,diagonalBisect=false;
  if(sides===4){
    const [a,b,c,d]=points,u={x:c.x-a.x,y:c.y-a.y},v={x:d.x-b.x,y:d.y-b.y};
@@ -4661,7 +4675,7 @@ function geShapeProperties(points){
    diagonalPerpendicular=u.x*v.x+u.y*v.y===0;
    diagonalBisect=a.x+c.x===b.x+d.x&&a.y+c.y===b.y+d.y;
  }
- return {sides,parallel,right,acute,obtuse,diagonalEqual,diagonalPerpendicular,diagonalBisect,equal:lengths.every(v=>v===lengths[0])};
+ return {sides,parallel,right,acute,obtuse,distinctLengths,concave,diagonalEqual,diagonalPerpendicular,diagonalBisect,equal:lengths.every(v=>v===lengths[0])};
 }
 function gePropertyMatches(type,p){
  if(type==='property-parallel-one')return p.sides===4&&p.parallel===1;
@@ -4672,6 +4686,12 @@ function gePropertyMatches(type,p){
  if(type==='property-triangle-acute')return p.sides===3&&p.acute===3;
  if(type==='property-triangle-right')return p.sides===3&&p.right===1;
  if(type==='property-triangle-obtuse')return p.sides===3&&p.obtuse===1;
+ if(type==='property-triangle-isosceles')return p.sides===3&&p.distinctLengths===2;
+ if(type==='property-triangle-scalene')return p.sides===3&&p.distinctLengths===3;
+ if(type==='property-polygon-four')return p.sides===4;
+ if(type==='property-polygon-five')return p.sides===5;
+ if(type==='property-polygon-six')return p.sides===6;
+ if(type==='property-polygon-concave')return p.concave;
  if(type==='property-right-angle')return p.right>0;
  return p.equal;
 }
@@ -4679,6 +4699,9 @@ function gePropertyCaption(type,p){
  if(type==='property-diagonal-equal')return p.diagonalEqual?'Equal diagonals':'Unequal diagonals';
  if(type==='property-diagonal-perpendicular')return p.diagonalPerpendicular?'Meet at 90°':'Do not meet at 90°';
  if(type==='property-diagonal-bisect')return p.diagonalBisect?'Bisect each other':'Do not bisect each other';
+ if(type==='property-triangle-isosceles'||type==='property-triangle-scalene')return p.distinctLengths===1?'Equilateral':p.distinctLengths===2?'Isosceles':'Scalene';
+ if(type==='property-polygon-concave')return p.concave?'Concave':'Convex';
+ if(type.startsWith('property-polygon-'))return p.sides+' sides';
  if(geTriangleProperty(type))return p.right?'Right-angled':p.obtuse?'Obtuse-angled':'Acute-angled';
  if(type==='property-right-angle')return p.right+' right angle'+(p.right===1?'':'s');
  if(type==='property-equal-sides')return p.equal?'All sides equal':'Not all sides equal';
@@ -5087,6 +5110,16 @@ function geGenerate(type,settings={},rng=Math.random){
     if(geTriangleProperty(type))shapes.push(
       [[0,0],[3,0],[1,3]],[[0,0],[4,0],[3,4]],[[0,0],[2,0],[0,4]],
       [[0,0],[4,0],[1,1]],[[0,0],[3,0],[4,2]],[[0,0],[4,0],[3,1]]
+    );
+    if(type==='property-triangle-isosceles'||type==='property-triangle-scalene')shapes.push(
+      [[0,0],[2,0],[1,3]],[[0,0],[4,0],[2,2]],[[0,0],[3,0],[0,2]]
+    );
+    if(type.startsWith('property-polygon-'))shapes.push(
+      [[0,0],[4,0],[4,2],[2,4],[0,2]],
+      [[0,0],[4,0],[4,4],[2,2],[0,4]],
+      [[1,0],[3,0],[4,2],[3,4],[1,4],[0,2]],
+      [[0,0],[3,0],[4,1],[4,3],[2,4],[0,3]],
+      [[0,0],[4,0],[4,4],[3,4],[3,1],[0,1]]
     );
     const shuffle=arr=>{const out=arr.slice();for(let i=out.length-1;i>0;i--){const j=r(0,i);[out[i],out[j]]=[out[j],out[i]]}return out};
    const pool=shapes.filter(coords=>geTriangleProperty(type)?coords.length===3:geDiagonalProperty(type)?coords.length===4&&[1,-1].some(sign=>coords.every((p,i)=>{const q=coords[(i+1)%4],r=coords[(i+2)%4];return sign*((q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]))>0})):true).map((coords,id)=>{

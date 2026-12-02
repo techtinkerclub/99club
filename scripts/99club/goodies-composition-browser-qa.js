@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===84,'Geoboard supports all eighty-four publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===90,'Geoboard supports all ninety publication families');
     const multi=id=>['cut-four-four-squares-rectangle','cut-four-two-triangles','cut-four-three-squares','cut-three-four-squares','cut-three-square-quarters','cut-three-triangle-quarters','cut-junction-thirds','cut-junction-squares','cut-junction-mixed','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
     // The catalogue is larger than the per-worksheet 80-item safety limit.
@@ -732,7 +732,7 @@ async function run(){
       assert(!paper.querySelector('[data-ge-paper-shape]')&&key.querySelectorAll('[data-ge-paper-shape]').length===c.solutionPts.length,'Only teacher key shows missing squares');
       assert(!paper.querySelector('[data-worksheet-response-field]'),'Pupil shades directly without a numeric response field');
     }
-    const propertyTypes=['property-parallel-one','property-parallel-two','property-right-angle','property-equal-sides','property-diagonal-equal','property-diagonal-perpendicular','property-diagonal-bisect','property-triangle-acute','property-triangle-right','property-triangle-obtuse'];
+    const propertyTypes=['property-parallel-one','property-parallel-two','property-right-angle','property-equal-sides','property-diagonal-equal','property-diagonal-perpendicular','property-diagonal-bisect','property-triangle-acute','property-triangle-right','property-triangle-obtuse','property-triangle-isosceles','property-triangle-scalene','property-polygon-four','property-polygon-five','property-polygon-six','property-polygon-concave'];
     const selectTypes=['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select',...propertyTypes];
     for(const item of items.filter(item=>selectTypes.includes(item.data.type))){
       const pupil=P.renderItem(item,false),key=P.answerGraphic(item),c=item.data.challenge;
@@ -754,6 +754,19 @@ async function run(){
         if(type==='property-diagonal-equal')return near(ac,bd);
         if(type==='property-diagonal-perpendicular')return near(Math.abs(Math.sin(Math.atan2(c.y-a.y,c.x-a.x)-Math.atan2(d.y-b.y,d.x-b.x))),1);
         return near((a.x+c.x)/2,(b.x+d.x)/2)&&near((a.y+c.y)/2,(b.y+d.y)/2);
+      }
+      if(type==='property-polygon-concave'){
+        // Compare area against the convex hull area, independent of turn signs.
+        const sorted=points.slice().sort((a,b)=>a.x-b.x||a.y-b.y);
+        const chain=arr=>{const out=[];for(const p of arr){while(out.length>1){const a=out.at(-2),b=out.at(-1);if((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)>0)break;out.pop()}out.push(p)}return out.slice(0,-1)};
+        const hull=[...chain(sorted),...chain(sorted.slice().reverse())];
+        return G.area(hull)>G.area(points)+1e-9;
+      }
+      if(type.startsWith('property-polygon-'))return points.length===({'property-polygon-four':4,'property-polygon-five':5,'property-polygon-six':6}[type]);
+      if(type==='property-triangle-isosceles'||type==='property-triangle-scalene'){
+        if(points.length!==3)return false;
+        const [a,b,c]=edges.map(([x,y])=>Math.hypot(x,y)).sort((a,b)=>a-b);
+        return type==='property-triangle-isosceles'?(near(a,b)!==near(b,c)):!near(a,b)&&!near(b,c);
       }
       if(type.startsWith('property-triangle-')){
         if(points.length!==3)return false;
@@ -5540,7 +5553,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     const extra=Array.from({length:side*side},(_,i)=>({x:i%side,y:Math.floor(i/side)})).find(p=>!c.referenceCells.concat(c.solutionPts).some(q=>p.x===q.x&&p.y===q.y));
     if(extra){tap(extra);geoDoc.querySelector('[data-gd-pupil-check]').click();assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Extra unmatched shading rejected');}
   }
-  for(const type of ['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select','property-parallel-one','property-parallel-two','property-right-angle','property-equal-sides','property-diagonal-equal','property-diagonal-perpendicular','property-diagonal-bisect','property-triangle-acute','property-triangle-right','property-triangle-obtuse']){
+  for(const type of ['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select','property-parallel-one','property-parallel-two','property-right-angle','property-equal-sides','property-diagonal-equal','property-diagonal-perpendicular','property-diagonal-bisect','property-triangle-acute','property-triangle-right','property-triangle-obtuse','property-triangle-isosceles','property-triangle-scalene','property-polygon-four','property-polygon-five','property-polygon-six','property-polygon-concave']){
     geoDoc.querySelector('[data-ge-challenge-cat="'+(type.startsWith('property-')?'properties':'symmetry')+'"]').click();geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
     geoDoc.getElementById('ge-generate').click();await tick();
     const model=geoState.capture('geoboard').model,c=model.challenge;
