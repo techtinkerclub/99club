@@ -4649,6 +4649,10 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
             checkTeachingEdge(label,...measured[i]);
             const angle=Number(label.getAttribute('transform').slice(7).split(' ')[0]),box=M.labelBox([Number(label.getAttribute('x')),Number(label.getAttribute('y'))],angle,label.textContent,Number(label.getAttribute('font-size')));
             assert(!lines.some(([p,q])=>M.labelIntersectsLine(box,p,q)),'Basic area dimensions avoid actual SVG outlines and crossed diagonals: '+shape+' / '+label.textContent);
+            if(shape!=='kite'){
+              const [a,b]=measured[i],axis=i===0?1:0,extent=Math.abs(box.u[axis])*box.hw+Math.abs(box.v[axis])*box.hh;
+              assert(i===0?box.p[axis]-extent>a[axis]:box.p[axis]+extent<a[axis],'Entire basic area dimension stays beyond its measured bottom or left edge: '+shape+' / '+label.textContent);
+            }
             assert(!occupied.some(b=>M.boxesOverlap(box,b)),'Basic area dimensions do not overlap: '+shape);
             occupied.push(box);
           }
