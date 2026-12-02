@@ -1980,12 +1980,12 @@ async function run(){
       const placedCentre=handlePosition(inspectSvg,'centre'),placedHandle=handlePosition(inspectSvg,'handle');
       const instrumentUnchanged=()=>overlay.querySelector('[data-geometry-instrument="square45"]')&&JSON.stringify(handlePosition(inspectSvg,'centre'))===JSON.stringify(placedCentre)&&JSON.stringify(handlePosition(inspectSvg,'handle'))===JSON.stringify(placedHandle);
       drawMarks.click();assert(instrumentUnchanged(),'Draw marks keeps the aligned instrument in place');
-      inspectTap(0);inspectTap(2);
-      assert(auxiliary.querySelectorAll('[data-ag-aux-mark="segment"]').length===1&&instrumentUnchanged(),'Draw segment without moving or removing the set square');
+      inspectTap(0);inspectTap(1);
+      assert(auxiliary.querySelectorAll('[data-ag-aux-mark="segment"]').length===1&&instrumentUnchanged(),'Draw guided segment without moving or removing the set square');
       for(const kind of ['ray','line']){
-        doc.querySelector('[data-ag-aux="'+kind+'"]').click();inspectTap(0);inspectTap(2);
+        doc.querySelector('[data-ag-aux="'+kind+'"]').click();inspectTap(0);inspectTap(1);
         const mark=auxiliary.querySelector('[data-ag-aux-mark="'+kind+'"]'),a=[+mark.getAttribute('x1'),+mark.getAttribute('y1')],b=[+mark.getAttribute('x2'),+mark.getAttribute('y2')],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-        assert(distance(a,b)>distance(inspectPoints[0],inspectPoints[2])&&instrumentUnchanged(),'Extended '+kind+' passes beyond its direction point while the instrument remains fixed');
+        assert(distance(a,b)>distance(inspectPoints[0],inspectPoints[1])&&instrumentUnchanged(),'Extended '+kind+' passes beyond its direction point while the instrument remains fixed');
         if(kind==='ray')assert(distance(a,inspectPoints[0])<1e-6,'Ray starts exactly at selected vertex');
         else assert(distance(a,inspectPoints[0])>1,'Infinite line extends behind its first point');
         doc.querySelector('[data-ag-aux="undo"]').click();assert(!auxiliary.querySelector('[data-ag-aux-mark="'+kind+'"]'),'Undo removes only the extended '+kind);
@@ -2000,7 +2000,7 @@ async function run(){
       doc.querySelector('[data-ag-aux="undo"]').click();assert(!auxiliary.querySelector('[data-ag-aux-mark="circle"]')&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Undo only removes latest auxiliary mark');
       physicalBtn.click();assert(auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Switching to physical tools retains construction marks');
       doc.querySelector('[data-ag-inspect="auxiliary"]').click();doc.querySelector('[data-ag-aux="erase"]').click();
-      const mid=inspectPoints[0].map((v,i)=>(v+inspectPoints[2][i])/2),v=new iw.DOMPoint(...mid).matrixTransform(inspectSvg.getScreenCTM());
+      const mid=inspectPoints[0].map((v,i)=>(v+inspectPoints[1][i])/2),v=new iw.DOMPoint(...mid).matrixTransform(inspectSvg.getScreenCTM());
       inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:v.x,clientY:v.y}));
       assert(!auxiliary.querySelector('[data-ag-aux-mark]'),'Erase removes only auxiliary diagonal');
       assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Question geometry unchanged after auxiliary construction and erase');
@@ -2009,13 +2009,14 @@ async function run(){
       const tapPosition=p=>{const v=new iw.DOMPoint(...p).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:v.x,clientY:v.y}))};
       instrumentPicker.querySelector('[data-ag-instrument-choice="ruler"]').click();
       const origin=handlePosition(inspectSvg,'centre'),tip=handlePosition(inspectSvg,'handle'),length=Math.hypot(tip[0]-origin[0],tip[1]-origin[1]),u=tip.map((v,i)=>(v-origin[i])/length),normal=[-u[1],u[0]],at=(x,y=0)=>origin.map((v,i)=>v+x*u[i]+y*normal[i]);
-      drawMarks.click();const guide=doc.querySelector('[data-ag-aux-guide="edge"]');assert(!guide.hidden&&guide.getAttribute('aria-pressed')==='false','Free drawing remains the default');
-      guide.click();tapPosition(at(30));assert(auxiliary.querySelector('[data-ag-aux-edge-guide]'),'First tap locks a real ruler edge');
+      drawMarks.click();const guide=doc.querySelector('[data-ag-aux-guide="edge"]');assert(guide.hidden&&guide.getAttribute('aria-pressed')==='true','Physical pencil always requires a guide');
+      tapPosition(at(30,60));assert(!auxiliary.querySelector('[data-ag-aux-edge-guide]')&&!auxiliary.querySelector('[data-ag-aux-preview]'),'Off-edge start is rejected');tapPosition(at(30));assert(auxiliary.querySelector('[data-ag-aux-edge-guide]'),'First tap locks a real ruler edge');
       tapPosition(at(100,25));const guided=auxiliary.querySelector('[data-ag-aux-mark="segment"]');
       const distanceToEdge=p=>Math.abs((p[0]-origin[0])*normal[0]+(p[1]-origin[1])*normal[1]);
       assert(guided&&distanceToEdge([+guided.getAttribute('x1'),+guided.getAttribute('y1')])<1e-5&&distanceToEdge([+guided.getAttribute('x2'),+guided.getAttribute('y2')])<1e-5,'Guided endpoints lie exactly on the drawn ruler edge despite an off-edge pointer');
       assert(!auxiliary.querySelector('[data-ag-aux-edge-guide]'),'Completed mark releases the temporary edge lock');
-      guide.click();assert(guide.getAttribute('aria-pressed')==='false','Edge following can be disabled for independent methods');
+      doc.querySelector('[data-ag-inspect="digital-tools"]').click();assert(!overlay.children.length&&guide.getAttribute('aria-pressed')==='false'&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Digital mode parks instruments and retains marks');
+      instrumentPicker.querySelector('[data-ag-instrument-choice="ruler"]').click();assert(Math.hypot(...handlePosition(inspectSvg,'centre').map((v,i)=>v-origin[i]))<1e-6,'Returning to physical mode restores ruler position');
       instrumentPicker.querySelector('[data-ag-instrument-choice="compass"]').click();
       dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
       const pick=doc.querySelector('[data-ag-measure="radius-pickup"]');
@@ -2037,11 +2038,11 @@ async function run(){
       tapPosition(arcPoint(0));const previewPoint=new iw.DOMPoint(...arcPoint(90)).matrixTransform(inspectSvg.getScreenCTM());
       inspectSvg.dispatchEvent(new iw.PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:previewPoint.x,clientY:previewPoint.y}));
       assert(auxiliary.querySelector('path[data-ag-aux-preview]'),'Arc preview uses the locked compass');
-      tapPosition(arcPoint(90));
+      tapPosition(arcPoint(90));assert(!auxiliary.querySelector('[data-ag-aux-mark="arc"]'),'Arc remains provisional until confirmed');doc.querySelector('[data-ag-aux-guide="arc-confirm"]').click();
       const arcs=()=>[...auxiliary.querySelectorAll('[data-ag-aux-mark="arc"]')],sweep=n=>+n.getAttribute('data-ag-arc-sweep');
       assert(arcs().length===1&&Math.abs(sweep(arcs()[0])-90)<1e-5,'Anticlockwise arc sweeps 90 degrees');
       assert(Math.abs(+arcs()[0].getAttribute('data-ag-arc-radius')-radius)<1e-6&&arcs()[0].getAttribute('data-ag-arc-centre')===cx+','+cy,'Arc has exact compass centre and aperture');
-      arcDirection.click();tapPosition(arcPoint(0));tapPosition(arcPoint(90));
+      doc.querySelector('[data-ag-aux-guide="arc-clockwise"]').click();tapPosition(arcPoint(0));tapPosition(arcPoint(90));doc.querySelector('[data-ag-aux-guide="arc-confirm"]').click();
       assert(arcs().length===2&&Math.abs(sweep(arcs()[1])+270)<1e-5,'Clockwise arc can follow the major sweep');
       doc.querySelector('[data-ag-aux="undo"]').click();assert(arcs().length===1,'Undo removes only the latest arc');
       instrumentPicker.querySelector('[data-ag-instrument-choice="compass"]').click();
