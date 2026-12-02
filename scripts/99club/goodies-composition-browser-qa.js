@@ -675,7 +675,7 @@ async function run(){
   // Geoboard paper generation uses exactly the selected pin count.
   {
     const P=TT99Goodies.publishing,G=TT99Goodies.geoboardPaperModel;
-    assert(P.canGenerate('geoboard')&&G.types().length===78,'Geoboard supports all seventy-eight publication families');
+    assert(P.canGenerate('geoboard')&&G.types().length===84,'Geoboard supports all eighty-four publication families');
     const multi=id=>['cut-four-four-squares-rectangle','cut-four-two-triangles','cut-four-three-squares','cut-three-four-squares','cut-three-square-quarters','cut-three-triangle-quarters','cut-junction-thirds','cut-junction-squares','cut-junction-mixed','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
     const draft=P.createDocument();
@@ -725,7 +725,7 @@ async function run(){
       assert(!paper.querySelector('[data-ge-paper-shape]')&&key.querySelectorAll('[data-ge-paper-shape]').length===c.solutionPts.length,'Only teacher key shows missing squares');
       assert(!paper.querySelector('[data-worksheet-response-field]'),'Pupil shades directly without a numeric response field');
     }
-    const propertyTypes=['property-parallel-one','property-parallel-two','property-right-angle','property-equal-sides'];
+    const propertyTypes=['property-parallel-one','property-parallel-two','property-right-angle','property-equal-sides','property-diagonal-equal','property-diagonal-perpendicular','property-diagonal-bisect','property-triangle-acute','property-triangle-right','property-triangle-obtuse'];
     const selectTypes=['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select',...propertyTypes];
     for(const item of items.filter(item=>selectTypes.includes(item.data.type))){
       const pupil=P.renderItem(item,false),key=P.answerGraphic(item),c=item.data.challenge;
@@ -734,13 +734,26 @@ async function run(){
       assert(key.querySelectorAll('[data-ge-option-mark]').length===c.solutionPts.length,'Teacher key marks all correct choices');
       assert(!pupil.querySelector('[data-worksheet-response-field]'),'Pupil ticks the diagrams directly');
       if(c.type==='symmetry-axis-select')assert(pupil.querySelectorAll('[data-ge-option-axis]').length===6,'Every proposed-axis diagram has a dashed line');
-      else if(propertyTypes.includes(c.type))assert(key.querySelectorAll('[data-ge-option-property]').length===6,'Teacher key explains the requested property for every diagram');
+      else if(propertyTypes.includes(c.type)){assert(key.querySelectorAll('[data-ge-option-property]').length===6,'Teacher key explains the requested property for every diagram');if(c.type.startsWith('property-diagonal-'))assert(pupil.querySelectorAll('[data-ge-option-diagonal]').length===12&&key.querySelectorAll('[data-ge-option-diagonal]').length===12,'Both diagonals visible in every quadrilateral without revealing the answer');}
       else assert(key.querySelectorAll('[data-ge-option-count]').length===6,'Teacher key gives axis counts for every shape');
     }
     // Independent angle/length checks, not the generator's integer dot/cross tests.
     const propertyExpected=(type,points)=>{
       const edges=points.map((p,i)=>[points[(i+1)%points.length].x-p.x,points[(i+1)%points.length].y-p.y]);
       const angle=edges.map(([x,y])=>Math.atan2(y,x)),near=(a,b)=>Math.abs(a-b)<1e-9;
+      if(type.startsWith('property-diagonal-')){
+        if(points.length!==4)return false;
+        const [a,b,c,d]=points,ac=Math.hypot(c.x-a.x,c.y-a.y),bd=Math.hypot(d.x-b.x,d.y-b.y);
+        if(type==='property-diagonal-equal')return near(ac,bd);
+        if(type==='property-diagonal-perpendicular')return near(Math.abs(Math.sin(Math.atan2(c.y-a.y,c.x-a.x)-Math.atan2(d.y-b.y,d.x-b.x))),1);
+        return near((a.x+c.x)/2,(b.x+d.x)/2)&&near((a.y+c.y)/2,(b.y+d.y)/2);
+      }
+      if(type.startsWith('property-triangle-')){
+        if(points.length!==3)return false;
+        // Largest squared side determines the largest interior angle.
+        const [a,b,c]=edges.map(([x,y])=>Math.hypot(x,y)).sort((a,b)=>a-b),delta=c*c-a*a-b*b;
+        return type==='property-triangle-right'?near(delta,0):type==='property-triangle-acute'?delta< -1e-9:delta>1e-9;
+      }
       if(type==='property-right-angle')return angle.some((a,i)=>near(Math.abs(Math.sin(a-angle[(i+1)%angle.length])),1));
       if(type==='property-equal-sides')return edges.every(([x,y])=>near(Math.hypot(x,y),Math.hypot(...edges[0])));
       let pairs=0;for(let i=0;i<angle.length;i++)for(let j=i+1;j<angle.length;j++)if(near(Math.sin(angle[i]-angle[j]),0))pairs++;
@@ -5520,7 +5533,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     const extra=Array.from({length:side*side},(_,i)=>({x:i%side,y:Math.floor(i/side)})).find(p=>!c.referenceCells.concat(c.solutionPts).some(q=>p.x===q.x&&p.y===q.y));
     if(extra){tap(extra);geoDoc.querySelector('[data-gd-pupil-check]').click();assert(!geoDoc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Extra unmatched shading rejected');}
   }
-  for(const type of ['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select','property-parallel-one','property-parallel-two','property-right-angle','property-equal-sides']){
+  for(const type of ['symmetry-identify','symmetry-identify-one','symmetry-identify-none','symmetry-axis-select','property-parallel-one','property-parallel-two','property-right-angle','property-equal-sides','property-diagonal-equal','property-diagonal-perpendicular','property-diagonal-bisect','property-triangle-acute','property-triangle-right','property-triangle-obtuse']){
     geoDoc.querySelector('[data-ge-challenge-cat="'+(type.startsWith('property-')?'properties':'symmetry')+'"]').click();geoDoc.querySelector('[data-ge-challenge-type="'+type+'"]').click();
     geoDoc.getElementById('ge-generate').click();await tick();
     const model=geoState.capture('geoboard').model,c=model.challenge;
