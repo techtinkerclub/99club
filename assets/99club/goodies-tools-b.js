@@ -442,6 +442,8 @@ const {q,qa,esc,clamp,num,gcd,field,btn,setPanels}=G;
     {id:'translate-point',category:'transform',title:'Translate a point',desc:'Apply a horizontal and vertical displacement.'},
     {id:'inverse-translation',category:'transform',title:'Find the original point',desc:'Work backwards from a translated point.'},
     {id:'coordinate-midpoint',category:'reason',title:'Find the midpoint',desc:'Find the point halfway between two given endpoints.'},
+    {id:'coordinate-missing-endpoint',category:'reason',title:'Find the missing endpoint',desc:'Use a midpoint and one endpoint to recover the other endpoint.'},
+    {id:'coordinate-rectangle-corner',category:'reason',title:'Complete the rectangle',desc:'Find the missing corner of a rectangle whose sides are parallel to the axes.'},
     {id:'identify-quadrant',category:'reason',title:'Which quadrant?',desc:'Identify the quadrant containing an unlabelled point.'}
   ];
 
@@ -462,11 +464,20 @@ function coGenerate(type,settings={},rng=Math.random){
  else if(type==='missing-coordinate'){
    const hideX=rng()<.5,shown=hideX?'(?, '+point.y+')':'('+point.x+', ?)';
    challenge=task('What number is missing from the coordinate shown?',hideX?point.x:point.y,{hiddenPointLabels:[0],pointLabelOverrides:{0:shown}});
- }else if(type==='coordinate-midpoint'){
+ }else if(type==='coordinate-midpoint'||type==='coordinate-missing-endpoint'){
    const m={x:rand(min+2,max-2),y:rand(min+2,max-2)},orientation=rand(0,3);
    const dx=orientation===0?0:rand(1,Math.min(4,m.x-min,max-m.x)),dy=orientation===1?0:rand(1,Math.min(4,m.y-min,max-m.y))*(rng()<.5?-1:1);
    points=[{x:m.x-dx,y:m.y-dy},{x:m.x+dx,y:m.y+dy}];target=m;
-   challenge=task('A and B are joined by a straight line. What are the coordinates of its midpoint M?',coord(m),{solutionPoint:m,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'B'}});
+   if(type==='coordinate-missing-endpoint'){
+     const reverse=rng()<.5,a=points[reverse?1:0],b=points[reverse?0:1];points=[a,m];target=b;
+     challenge=task('M is the midpoint of the straight line AB. A and M are shown. What are the coordinates of B?',coord(b),{solutionPoint:b,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'M'}});
+   }else challenge=task('A and B are joined by a straight line. What are the coordinates of its midpoint M?',coord(m),{solutionPoint:m,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'B'}});
+ }else if(type==='coordinate-rectangle-corner'){
+   const x=rand(min+1,max-1),y=rand(min+1,max-1),otherX=[],otherY=[];
+   for(let v=min;v<=max;v++){if(Math.abs(v-x)>=2&&Math.abs(v-x)<=6)otherX.push(v);if(Math.abs(v-y)>=2&&Math.abs(v-y)<=6)otherY.push(v)}
+   const X=otherX[rand(0,otherX.length-1)],Y=otherY[rand(0,otherY.length-1)],horizontal=rng()<.5;
+   points=horizontal?[{x,y},{x:X,y},{x:X,y:Y}]:[{x,y},{x,y:Y},{x:X,y:Y}];target=horizontal?{x,y:Y}:{x:X,y};
+   challenge=task('A, B and C are consecutive corners of rectangle ABCD. Its sides are parallel to the axes. What are the coordinates of D?',coord(target),{solutionPoint:target,hiddenPointLabels:[0,1,2],pointLabelOverrides:{0:'A',1:'B',2:'C'}});
  }else if(type==='identify-quadrant'){
    point={x:signed(),y:signed()};points=[point];
    challenge=task('Which quadrant contains point A?',point.x>0?(point.y>0?'Quadrant I':'Quadrant IV'):(point.y>0?'Quadrant II':'Quadrant III'),{hiddenPointLabels:[0],pointLabelOverrides:{0:'A'}});
@@ -491,8 +502,17 @@ function coSolution(c){
  const match=String(c?.targetCoordinate||c?.answer||'').match(/\((-?\d+),\s*(-?\d+)\)/);
  return match?{x:+match[1],y:+match[2]}:null;
 }
+// Shared given and solution edges keep online and worksheet graphics identical.
+function coReasoningEdges(c,points,reveal=false){
+ const edges=[],t=c?.solutionPoint;
+ if(c?.type==='coordinate-midpoint'&&points.length===2)edges.push({a:points[0],b:points[1],tag:'midpoint-segment'});
+ if(c?.type==='coordinate-missing-endpoint'&&points.length===2){edges.push({a:points[0],b:points[1],tag:'endpoint-segment'});if(reveal&&t)edges.push({a:points[1],b:t,tag:'endpoint-completion',answer:true})}
+ if(c?.type==='coordinate-rectangle-corner'&&points.length===3){edges.push({a:points[0],b:points[1],tag:'rectangle-side'},{a:points[1],b:points[2],tag:'rectangle-side'});if(reveal&&t)edges.push({a:points[2],b:t,tag:'rectangle-completion',answer:true},{a:t,b:points[0],tag:'rectangle-completion',answer:true})}
+ return edges;
+}
+const coReasoningName=c=>({'coordinate-midpoint':'M','coordinate-missing-endpoint':'B','coordinate-rectangle-corner':'D'}[c?.type]||null);
 function coPaper(data,teacher=false){
- const d=data.diagram,c=data.challenge,four=!!d.fourQuadrants,min=four?-10:0,max=10,task=!!c,plot=c?.type==='plot-coordinate',transform=['reflect-axis','translate-point','inverse-translation'].includes(c?.type),midpoint=c?.type==='coordinate-midpoint',solution=coSolution(c);
+ const d=data.diagram,c=data.challenge,four=!!d.fourQuadrants,min=four?-10:0,max=10,task=!!c,plot=c?.type==='plot-coordinate',transform=['reflect-axis','translate-point','inverse-translation'].includes(c?.type),reasoningName=coReasoningName(c),solution=coSolution(c);
  const W=740,H=740,pad=58,size=W-2*pad,step=size/(max-min);
  const pos=p=>({x:pad+(p.x-min)*step,y:pad+(max-p.y)*step}),raw=p=>'('+p.x+', '+p.y+')';
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -513,7 +533,8 @@ function coPaper(data,teacher=false){
  add('path',{d:'M'+(W-pad+3)+' '+(zero.y-5)+' L'+(W-pad+12)+' '+zero.y+' L'+(W-pad+3)+' '+(zero.y+5),stroke:'#334a52',fill:'none','stroke-width':2});
  text(W-pad+26,zero.y+5,'x',{'font-weight':700});text(zero.x,pad-23,'y',{'font-weight':700,'text-anchor':'middle'});
  let points=plot?(teacher&&solution?[solution]:[]):(d.points||[]).filter(p=>p.x>=min&&p.x<=max&&p.y>=min&&p.y<=max);
- if(midpoint&&points.length===2){const a=pos(points[0]),b=pos(points[1]);add('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#52676b','stroke-width':2.6,'data-co-midpoint-segment':'1'});if(teacher&&solution)points=[...points,solution]}
+ for(const edge of coReasoningEdges(c,points,teacher)){const a=pos(edge.a),b=pos(edge.b);add('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:edge.answer?'#b76926':'#52676b','stroke-width':2.6,...(edge.answer?{'stroke-dasharray':'6 5'}:{}),['data-co-'+edge.tag]:'1'})}
+ if(reasoningName&&teacher&&solution)points=[...points,solution];
  if(teacher&&transform&&solution&&points.length){
    const a=pos(points[0]),b=pos(solution);
    if(c.type==='reflect-axis')add('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#637d83','stroke-width':2,'stroke-dasharray':'6 5'});
@@ -522,8 +543,8 @@ function coPaper(data,teacher=false){
  }
  const boxes=[];
  points.forEach((p,i)=>{
-   const {x,y}=pos(p),answer=teacher&&(plot||(transform||midpoint)&&i===points.length-1),hidden=!teacher&&c?.hiddenPointLabels?.map(Number).includes(i);
-   const label=answer?(midpoint?'M ':plot||c.type==='inverse-translation'?'A ':'A′ ')+raw(p):midpoint?(i===0?'A':'B')+(teacher?' '+raw(p):''):c?.type==='inverse-translation'?'A′ '+raw(p):hidden?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i)):task?'A '+raw(p):raw(p);
+   const {x,y}=pos(p),answer=teacher&&(plot||(transform||reasoningName)&&i===points.length-1),hidden=!teacher&&c?.hiddenPointLabels?.map(Number).includes(i);
+   const label=answer?(reasoningName?reasoningName+' ':plot||c.type==='inverse-translation'?'A ':'A′ ')+raw(p):reasoningName?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i))+(teacher?' '+raw(p):''):c?.type==='inverse-translation'?'A′ '+raw(p):hidden?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i)):task?'A '+raw(p):raw(p);
    add('circle',{cx:x,cy:y,r:6,fill:answer?'#b76926':'#147d75',stroke:'#fff','stroke-width':1.5,'data-co-paper-point':i,'data-co-x':p.x,'data-co-y':p.y});
    const w=label.length*10+8,h=22,choices=[[11,-11],[-11,-11],[11,24],[-11,24],[11,-34],[-11,-34]];
    const options=choices.map(([dx,dy])=>{const tx=x+dx,ty=y+dy,left=dx<0?tx-w:tx;return {tx,ty,left,right:left+w,top:ty-h,bottom:ty+4,anchor:dx<0?'end':'start'}});
@@ -552,7 +573,7 @@ if(G.publishing)G.publishing.register('coordinates',{
  capture(model){const d=coData(model);return [G.publishing.record('coordinates',d.challenge?'challenge':'diagram',d,d.challenge?{type:d.type,settings:d.settings}:null)]},
  answerSummary:item=>item.data.challenge.answer,
  answerGraphic:item=>G.exportTools.withAnswerDiagram(()=>coPaper(item.data,true)),
- answerNote:item=>{const c=item.data.challenge;if(c.type==='plot-coordinate')return 'Point A must be on the exact intersection, with x read before y.';if(c.type==='reflect-axis')return 'The image must be the same perpendicular distance from the mirror axis on its opposite side.';if(c.type==='translate-point')return 'Accept equivalent working; the horizontal and vertical moves must give the stated final coordinate.';if(c.type==='identify-quadrant')return 'Accept the matching quadrant number in Roman or Arabic numerals.';if(c.type==='coordinate-midpoint')return 'Find halfway between the two x-values and halfway between the two y-values.';if(c.type==='inverse-translation')return 'Reverse both horizontal and vertical moves to recover the starting point.';return ''},
+ answerNote:item=>{const c=item.data.challenge;if(c.type==='plot-coordinate')return 'Point A must be on the exact intersection, with x read before y.';if(c.type==='reflect-axis')return 'The image must be the same perpendicular distance from the mirror axis on its opposite side.';if(c.type==='translate-point')return 'Accept equivalent working; the horizontal and vertical moves must give the stated final coordinate.';if(c.type==='identify-quadrant')return 'Accept the matching quadrant number in Roman or Arabic numerals.';if(c.type==='coordinate-midpoint')return 'Find halfway between the two x-values and halfway between the two y-values.';if(c.type==='inverse-translation')return 'Reverse both horizontal and vertical moves to recover the starting point.';if(c.type==='coordinate-missing-endpoint')return 'Continue from M by the same horizontal and vertical displacement as from A to M.';if(c.type==='coordinate-rectangle-corner')return 'The missing corner shares one coordinate with A and the other with C; opposite sides are parallel and equal.';return ''},
  render(item,teacher){return coPaper(item.data,teacher)}
 });
 
@@ -627,7 +648,7 @@ function coordinateTool(){
   }
   function pointLabel(index,p){
     if(challenge?.mode==='standard'&&challenge.type==='plot-coordinate')return pointName(index);
-    if(challenge?.type==='coordinate-midpoint')return pointName(index);
+    if(coReasoningName(challenge))return String(challenge.pointLabelOverrides?.[index]??pointName(index));
     if(challenge?.type==='inverse-translation')return 'A′ '+rawCoordinate(p);
     if(!hiddenPoint(index))return rawCoordinate(p);
     const overrides=challenge&&challenge.pointLabelOverrides&&typeof challenge.pointLabelOverrides==='object'?challenge.pointLabelOverrides:{};
@@ -1114,14 +1135,14 @@ function coordinateTool(){
         '<text class="gd-co-point-label" data-co-label="'+i+'" x="'+layout.x+'" y="'+layout.y+'" text-anchor="'+layout.anchor+'" pointer-events="none">'+esc(display)+'</text>';
     }).join('');
     let reasoningOverlay='';
-    if(challenge?.type==='coordinate-midpoint'&&points.length===2){const a=pointPx(points[0]),b=pointPx(points[1]);reasoningOverlay='<line data-co-midpoint-segment="1" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#52676b" stroke-width="2.6" pointer-events="none"/>'}
-    if(challenge?.revealed&&['coordinate-midpoint','inverse-translation'].includes(challenge.type)&&challenge.solutionPoint){
+    for(const edge of coReasoningEdges(challenge,points,!!challenge?.revealed)){const a=pointPx(edge.a),b=pointPx(edge.b);reasoningOverlay+='<line data-co-'+edge.tag+'="1" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(edge.answer?'#b76926':'#52676b')+'" stroke-width="2.6" '+(edge.answer?'stroke-dasharray="6 5" ':'')+'pointer-events="none"/>'}
+    if(challenge?.revealed&&(coReasoningName(challenge)||challenge.type==='inverse-translation')&&challenge.solutionPoint){
       const v=pointPx(challenge.solutionPoint),isMidpoint=challenge.type==='coordinate-midpoint',l=pointLabelLayout(v.x,v.y,pad,pad,W-pad);
       // Keep the live answer label short: the full coordinates are in the
       // revealed answer banner. Given points retain their original names.
       if(!isMidpoint&&points.length===1){const a=pointPx(points[0]);reasoningOverlay+='<path data-co-inverse-path="1" d="M'+a.x+' '+a.y+' H'+v.x+' V'+v.y+'" stroke="#637d83" stroke-width="2" stroke-dasharray="6 5" fill="none" pointer-events="none"/>'}
       if(isMidpoint&&points.length===2&&points[0].x===points[1].x){l.x=v.x-12;l.anchor='end'}
-      reasoningOverlay+='<g data-co-reasoning-answer="1" pointer-events="none"><circle cx="'+v.x+'" cy="'+v.y+'" r="7" fill="#b76926" stroke="white" stroke-width="2"/><text class="gd-co-point-label" x="'+l.x+'" y="'+l.y+'" text-anchor="'+l.anchor+'">'+(isMidpoint?'M':'A')+'</text></g>'
+      reasoningOverlay+='<g data-co-reasoning-answer="1" pointer-events="none"><circle cx="'+v.x+'" cy="'+v.y+'" r="7" fill="#b76926" stroke="white" stroke-width="2"/><text class="gd-co-point-label" x="'+l.x+'" y="'+l.y+'" text-anchor="'+l.anchor+'">'+(coReasoningName(challenge)||'A')+'</text></g>'
     }
     const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-coord gd-coordinate-direct">'+

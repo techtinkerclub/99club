@@ -5583,19 +5583,24 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     const model=w.TT99Goodies.coordinatePaperModel,P=w.TT99Goodies.publishing;
     let seed=7351;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     const orientationCoverage=new Map();
-    for(const scope of ['first','four'])for(const type of ['coordinate-midpoint','inverse-translation'])for(let i=0;i<60;i++){
+    for(const scope of ['first','four'])for(const type of ['coordinate-midpoint','inverse-translation','coordinate-missing-endpoint','coordinate-rectangle-corner'])for(let i=0;i<60;i++){
       const d=model.generate(type,{scope},rng),c=d.challenge,p=d.diagram.points,t=c.solutionPoint,lo=scope==='four'?-10:0;
       assert([...p,t].every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>=lo&&v.x<=10&&v.y>=lo&&v.y<=10),'Coordinate reasoning stays on the selected grid');
       if(type==='coordinate-midpoint')assert(p.length===2&&p[0].x+p[1].x===2*t.x&&p[0].y+p[1].y===2*t.y,'Exact integer midpoint');
-      else assert(p.length===1&&t.x+c.translation.dx===p[0].x&&t.y+c.translation.dy===p[0].y,'Inverse translation recovers both original components');
+      else if(type==='coordinate-missing-endpoint')assert(p.length===2&&p[0].x+t.x===2*p[1].x&&p[0].y+t.y===2*p[1].y,'Missing endpoint reflects exactly through midpoint');
+      else if(type==='coordinate-rectangle-corner'){
+        assert(p.length===3&&p[0].x+p[2].x===p[1].x+t.x&&p[0].y+p[2].y===p[1].y+t.y,'Rectangle has matching diagonal midpoints');
+        const a=[...p,t];for(let j=0;j<4;j++){const dx=a[(j+1)%4].x-a[j].x,dy=a[(j+1)%4].y-a[j].y;assert((dx===0)!==(dy===0),'Rectangle sides are nonzero and axis-aligned')}
+        assert((p[0].x===p[1].x)!==(p[1].x===p[2].x),'Adjacent sides are perpendicular');
+      }else assert(p.length===1&&t.x+c.translation.dx===p[0].x&&t.y+c.translation.dy===p[0].y,'Inverse translation recovers both original components');
       assert(c.answer==='('+t.x+', '+t.y+')','Coordinate answer agrees with independently checked geometry');
-      const delta=type==='coordinate-midpoint'?{dx:p[1].x-p[0].x,dy:p[1].y-p[0].y}:c.translation;
+      const delta=type==='inverse-translation'?c.translation:{dx:p[1].x-p[0].x,dy:p[1].y-p[0].y};
       assert(delta.dx||delta.dy,'Reasoning never uses coincident endpoints or a zero translation');
       const key=scope+':'+type,seen=orientationCoverage.get(key)||new Set();seen.add(!delta.dx?'vertical':!delta.dy?'horizontal':'diagonal');orientationCoverage.set(key,seen);
       if(type==='inverse-translation')assert(!/\b0 (left|right|up|down)\b/.test(c.prompt),'Translation prompt omits zero components');
     }
-    assert(orientationCoverage.size===4&&[...orientationCoverage.values()].every(s=>s.size===3),'Both grids and both reasoning families cover horizontal, vertical and diagonal cases');
-    for(const [type,category,count] of [['coordinate-midpoint','reason',2],['inverse-translation','transform',1]]){
+    assert(orientationCoverage.size===8&&[...orientationCoverage].every(([key,s])=>s.size===(key.endsWith('rectangle-corner')?2:3)),'Both grids cover horizontal, vertical and diagonal cases where applicable');
+    for(const [type,category,count] of [['coordinate-missing-endpoint','reason',2],['coordinate-rectangle-corner','reason',3],['coordinate-midpoint','reason',2],['inverse-translation','transform',1]]){
       doc.querySelector('[data-co-challenge-cat="'+category+'"]').click();
       doc.querySelector('[data-co-challenge-type="'+type+'"]').click();doc.getElementById('co-generate').click();await tick();
       const original=JSON.parse(JSON.stringify(cap())),fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],check=doc.querySelector('[data-gd-pupil-check]');
@@ -5613,12 +5618,16 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       doc.querySelector('[data-board-action="reveal"]').click();await tick();
       const overlay=doc.querySelector('[data-co-reasoning-answer]');
       assert(overlay&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reveal overlays solution without changing givens');
-      assert(overlay.querySelector('text').textContent===(type==='coordinate-midpoint'?'M':'A'),'Live answer uses a concise point label');
+      assert(overlay.querySelector('text').textContent===({'coordinate-midpoint':'M','coordinate-missing-endpoint':'B','coordinate-rectangle-corner':'D','inverse-translation':'A'}[type]),'Live answer uses a concise point label');
       if(type==='inverse-translation')assert(doc.querySelector('[data-co-inverse-path]'),'Reveal illustrates the reverse move');
+      if(type==='coordinate-missing-endpoint')assert(doc.querySelector('[data-co-endpoint-segment]')&&doc.querySelector('[data-co-endpoint-completion]'),'Reveal extends the segment through the midpoint');
+      if(type==='coordinate-rectangle-corner')assert(doc.querySelectorAll('[data-co-rectangle-side]').length===2&&doc.querySelectorAll('[data-co-rectangle-completion]').length===2,'Reveal completes both missing rectangle sides');
       const item=P.record('coordinates','challenge',model.generate(type,{scope:'first'},rng)),pupil=P.renderItem(item,false),teacher=P.answerGraphic(item);
       assert(pupil.querySelectorAll('[data-co-paper-point]').length===count&&teacher.querySelectorAll('[data-co-paper-point]').length===count+1,'Only teacher print includes solution point');
       if(type==='coordinate-midpoint')assert(pupil.querySelector('[data-co-midpoint-segment]')&&teacher.querySelector('[data-co-midpoint-segment]'),'Both diagrams retain original segment');
-      doc.querySelector('[data-board-action="reveal"]').click();await tick();assert(!doc.querySelector('[data-co-reasoning-answer],[data-co-inverse-path]'),'Hide removes solution overlay and working path');
+      if(type==='coordinate-missing-endpoint')assert(pupil.querySelector('[data-co-endpoint-segment]')&&!pupil.querySelector('[data-co-endpoint-completion]')&&teacher.querySelector('[data-co-endpoint-completion]'),'Only teacher paper extends the segment to B');
+      if(type==='coordinate-rectangle-corner')assert(pupil.querySelectorAll('[data-co-rectangle-side]').length===2&&!pupil.querySelector('[data-co-rectangle-completion]')&&teacher.querySelectorAll('[data-co-rectangle-completion]').length===2,'Only teacher paper completes rectangle ABCD');
+      doc.querySelector('[data-board-action="reveal"]').click();await tick();assert(!doc.querySelector('[data-co-reasoning-answer],[data-co-inverse-path],[data-co-endpoint-completion],[data-co-rectangle-completion]'),'Hide removes solution overlay and working path');
       state.restore('coordinates',marked);await tick();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct')&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reopen preserves assessed reasoning and givens');
     }
     nav('previous').click();await tick();assert(cap().challenge.type==='coordinate-midpoint'&&doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'History restores assessed midpoint challenge');
