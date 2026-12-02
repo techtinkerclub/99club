@@ -3681,7 +3681,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         assert(c.r===130&&Math.hypot(d.points[c.i][0]-a[0],d.points[c.i][1]-a[1])<1e-6&&!M.isLabArc(c),'Circle uses exact positioned centre and opening');
         moveCentre([760,320],102);const b=centre(),second=JSON.stringify(utensil('compass').getAttribute('transform'));
         assert(Number(utensil('compass').dataset.agUtensilSize)===130,'Moving compass preserves exact opening');
-        action('compass-arc').click();assert(!work.querySelector('[data-ag-utensil-handle]'),'Arc drawing leaves tools stationary');
+        action('compass-arc').click();assert(!work.querySelector('[data-ag-utensil-handle]'),'Arc drawing leaves tools stationary');if(tool('arc-direction').textContent.includes('Clockwise'))tool('arc-direction').click();
         const tap=(p,id)=>{event(work,'pointerdown',p,id);event(work,'pointerup',p,id)};
         tap([b[0]+130,b[1]],103);tap([b[0],b[1]-130],104);
         d=cap().demo.labDrawing;c=d.circles.at(-1);assert(c.r===130&&M.isLabArc(c)&&Math.abs(c.sweep-90)<.2&&Math.hypot(d.points[c.i][0]-b[0],d.points[c.i][1]-b[1])<1e-6,'Arc uses the same exact opening at the new centre');
