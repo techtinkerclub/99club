@@ -1589,14 +1589,14 @@ async function run(){
     const panel=doc.querySelector('[data-ag-method-panel]');panel.querySelector('[data-ag-method-id="angle-in-semicircle"]').click();
     const role=k=>panel.querySelector('[data-ag-method-role="'+k+'"]'),action=k=>panel.querySelector('[data-ag-method-action="'+k+'"]'),feedback=()=>panel.querySelector('[data-ag-method-independent-feedback]').textContent;
     role('T').closest('details').open=true;assert(role('T').value==='','Unlabelled role is not guessed');
-    const rename=(index,label)=>{const work=doc.querySelector('.gd-ag-lab-canvas'),v=new win.DOMPoint(...st.points[index]).matrixTransform(work.getScreenCTM());for(const type of ['pointerdown','pointerup'])work.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:47,button:0,clientX:v.x,clientY:v.y}));doc.querySelector('[data-ag-point-label-edit]').click();doc.querySelector('[data-ag-point-label-text]').value=label;doc.querySelector('[data-ag-point-label-action="apply"]').click();doc.querySelector('[data-ag-selection-close]')?.click()};
+    const rename=(index,label)=>{const work=doc.querySelector('.gd-ag-lab-canvas'),v=new win.DOMPoint(...st.points[index]).matrixTransform(work.getScreenCTM());for(const type of ['pointerdown','pointerup'])work.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:47,button:0,clientX:v.x,clientY:v.y}));doc.querySelector('[data-ag-point-label-edit]').click();doc.querySelector('[data-ag-point-label-text]').value=label;doc.querySelector('[data-ag-point-label-action="apply"]').click();const confirm=doc.querySelector('[data-ag-selection-menu] [data-ag-rename-confirmation]');if(!confirm.hidden){assert(M.labPointText(cap().model.demo.labDrawing,index)!==label,'Duplicate request does not change names before confirmation');confirm.querySelector('[data-ag-rename-cancel]').click();assert(M.labPointText(cap().model.demo.labDrawing,index)!==label,'Cancel leaves both labels unchanged');doc.querySelector('[data-ag-point-label-action="apply"]').click();confirm.querySelector('[data-ag-rename-confirm]').click()}doc.querySelector('[data-ag-selection-close]')?.click()};
     rename(5,'T');
     role('T').dispatchEvent(new win.Event('focus'));assert(role('T').value==='F'&&role('T').selectedOptions[0].textContent==='T','Renamed point T is immediately visible and auto-selected using stable ID F');
     assert([...role('T').options].some(o=>o.textContent==='O'&&o.value==='E')&&![...role('T').options].some(o=>o.textContent==='F'),'All displayed dropdown names match canvas labels');
     action('check-independent').click();assert(feedback().includes('All checked relationships'),'Actual right-angle construction passes with renamed T');
-    rename(2,'T');role('T').dispatchEvent(new win.Event('focus'));assert(role('T').value===''&&[...role('T').options].filter(o=>o.textContent.startsWith('T (point ')).length===2,'Duplicate visible names are disambiguated and not guessed');
-    role('T').value='F';role('T').dispatchEvent(new win.Event('change',{bubbles:true}));action('refresh-points').click();assert(role('T').value==='F','Explicit point identity survives refresh even when labels duplicate');
-    action('check-independent').click();assert(feedback().includes('All checked relationships'),'Explicit duplicate-name selection still verifies correct geometry');
+    rename(2,'T');const renamed=cap().model.demo.labDrawing;assert(M.labPointText(renamed,2)==='T'&&M.labPointText(renamed,5)==='C','Confirmed duplicate rename swaps visible names');assert(new Set(renamed.points.map((_,i)=>M.labPointText(renamed,i).toUpperCase())).size===renamed.points.length,'All visible point labels remain unique');
+    role('T').dispatchEvent(new win.Event('focus'));role('T').value='F';role('T').dispatchEvent(new win.Event('change',{bubbles:true}));action('refresh-points').click();assert(role('T').value==='F','Explicit point identity survives renaming and refresh');
+    action('check-independent').click();assert(feedback().includes('All checked relationships'),'Stable point selection still verifies correct geometry');
     assert(JSON.stringify(cap().model.demo.labDrawing.names)===JSON.stringify(st.names),'Renaming never changes internal point identifiers');
     api.remove(fixture.record.id);
   }
@@ -1786,6 +1786,20 @@ async function run(){
       action('previous').click();await tick();
       assert(doc.querySelector('[data-ag-linked-working-text]').value==='My angle calculation.','Repeated navigation retains pupil work');
 
+    }
+    // Rectangle and parallel givens are shown without disclosing unknown angles.
+    {
+      const P=G.publishing;
+      for(const type of ['linked-rectangle-diagonal-angles','linked-triangle-in-rectangle','linked-rectangle-perimeter','linked-parallelogram-angles','linked-parallel-triangle']){
+        const t=M.generate({type,enrichment:true},()=>.45),item=P.record(id,'challenge',t),pupil=P.renderItem(item,false);
+        assert(pupil.querySelectorAll('[data-ag-given-parallel]').length>=(type==='linked-parallel-triangle'?2:4),'Given parallel relationships are visible: '+type);
+        if(type.startsWith('linked-rectangle')||type==='linked-triangle-in-rectangle')assert(pupil.querySelectorAll('[data-ag-angle-style="right-square"]').length>=2,'Known rectangle corners are marked: '+type);
+        const previous=G.lessonState.capture(id);
+        G.lessonState.restore(id,{...previous,model:{...previous.model,task:{...t,geometryMode:'polygon',mode:'standard',revealed:false},pupil:null,lab:null,challengeHistory:null}});await tick();
+        const live=doc.querySelector('.gd-ag-visual svg');
+        for(const label of live.querySelectorAll('text[data-ag-label-anchor]'))assert(label.dataset.agLabelLayout==='clear','Live point label avoids diagram marks and other labels: '+type+' '+label.textContent);
+        G.lessonState.restore(id,previous);await tick();
+      }
     }
     // A right-angle square must never disclose an unknown 90-degree answer.
     {
@@ -2202,6 +2216,7 @@ async function run(){
       const task=cap().task,A=model.labEmpty(false,task).points[0],B=model.labEmpty(false,task).points[1],C=[A[0],A[1]-task.length*40];
       tool('point').click();tap(C);
       tool('name').click();tool('help').click();assert(doc.querySelector('.gd-ag-lab-guide').textContent.includes('Apply name'),'Point naming has contextual instructions');tool('help').click();tap(C);const input=doc.querySelector('[data-ag-fixed-point-name]'),apply=doc.querySelector('[data-ag-fixed-name-apply]');
+      assert(!input.closest('.gd-ag-lab-toolbar')&&input.closest('[data-ag-fixed-naming]').style.position==='absolute','Fixed naming editor is contextual rather than in the toolbar');
       input.value='B';apply.click();assert(work.querySelector('[data-ag-point-label="C"]').textContent==='C','Given name cannot be duplicated');
       input.value='K';apply.click();assert(work.querySelector('[data-ag-point-label="C"]').textContent==='K','Fixed challenge can rename visible point without changing identifier');
       tap(A);assert(input.hidden,'Given point cannot be renamed');

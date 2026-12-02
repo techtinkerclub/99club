@@ -1201,6 +1201,15 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  }
  // Stable point identifiers remain unchanged when a teacher edits visible names.
  function labPointText(s,i){const name=s.names[i],entry=s.pointLabels?.[name];return typeof entry?.text==='string'?entry.text:name}
+ function labRenamePlan(s,i,value,protectedCount=0){
+   value=String(value).trim();if(!value||!s.names[i]||i<protectedCount)return {error:'Enter a name for an editable point.'};
+   const key=v=>v.toUpperCase(),old=labPointText(s,i),conflicts=s.points.map((_,j)=>j).filter(j=>j!==i&&key(labPointText(s,j))===key(value));
+   if(conflicts.some(j=>j<protectedCount))return {error:'That name belongs to a given point and cannot be changed.'};
+   const used=new Set(s.points.map((_,j)=>j).filter(j=>j!==i&&!conflicts.includes(j)).map(j=>key(labPointText(s,j))));used.add(key(value));
+   const changes=conflicts.map(j=>{let text=old;if(used.has(key(text))){let n=0;do{text=pointName(n++)}while(used.has(key(text)))}used.add(key(text));return {id:s.names[j],from:labPointText(s,j),text}});
+   return {changes:[...changes,{id:s.names[i],from:old,text:value}],conflicts:changes};
+ }
+ function labApplyRename(s,plan){s.pointLabels||={};for(const {id,text} of plan.changes)s.pointLabels[id]={...s.pointLabels[id],text}}
  function labLabel(s,i){const p=s.points[i],offset=s.pointLabels?.[s.names[i]]?.offset;if(Array.isArray(offset)&&offset.length===2&&offset.every(Number.isFinite))return labAt(p,offset,1);const marks=labMarks(s,i);if(marks.length){const arms=marks.flatMap(m=>[m.start,mod(m.start+m.sweep)]),valid=a=>marks.every(m=>mod(a-m.start)>m.sweep+5&&mod(a-m.start)<355);let best=null;for(let a=0;a<360;a+=5){if(!valid(a))continue;const score=Math.min(...arms.map(b=>Math.min(mod(a-b),mod(b-a))));if(!best||score>best.score)best={a,score}}if(best)return polar(...p,25,best.a);const m=marks[0];return angleVertexPlacement(p,m.start,m.sweep,labPointText(s,i),13).p}const neighbours=s.segments.filter(e=>e.includes(i)).map(e=>s.points[e[0]===i?e[1]:e[0]]);if(s.given!==false&&i<2)neighbours.push(s.points[1-i]);return vertexLabel(p,neighbours[0],neighbours[1],20)}
 
  function labEmpty(free=false,task=null){
@@ -2710,6 +2719,12 @@ function settlePointLabels(svg){
      if(!n.hasAttribute('stroke'))continue;
      const count=Math.min(180,Math.max(36,Math.ceil(r*.6)));
      for(let i=0;i<count;i++)segment(exactPolar(...p,r,360*i/count),exactPolar(...p,r,360*(i+1)/count));
+   }else if(tag==='path'&&n.hasAttribute('data-ag-angle-mark')&&n.hasAttribute('data-ag-angle-origin')){
+     // Use analytic angle geometry even while the SVG is detached from DOM.
+     const p=n.getAttribute('data-ag-angle-origin').split(' ').map(Number),r=Number(n.getAttribute('data-ag-radius')),start=Number(n.getAttribute('data-ag-start')),sweep=Number(n.getAttribute('data-ag-sweep'));
+     if(n.getAttribute('data-ag-angle-style')==='right-square'){
+       const a=exactPolar(...p,r*.75,start),b=exactPolar(...p,r*.75,start+90),m=[a[0]+b[0]-p[0],a[1]+b[1]-p[1]];segment(a,m);segment(m,b);
+     }else{const count=Math.max(1,Math.ceil(sweep/3));for(let i=0;i<count;i++)segment(exactPolar(...p,r,start+sweep*i/count),exactPolar(...p,r,start+sweep*(i+1)/count))}
    }else if(tag==='path'&&n.hasAttribute('stroke')&&typeof n.getTotalLength==='function'){
      try{const len=n.getTotalLength(),count=Math.min(240,Math.max(1,Math.ceil(len/4)));
        if(Number.isFinite(len))for(let i=0;i<count;i++){const a=n.getPointAtLength(len*i/count),b=n.getPointAtLength(len*(i+1)/count);segment([a.x,a.y],[b.x,b.y])}
@@ -2750,7 +2765,7 @@ function settlePointLabels(svg){
 function diagram(d,teacher=false,options={}){
  const svg=diagramRaw(d,teacher,options);
  // Do not override deliberate user-authored label offsets in a saved drawing.
- return options.paper&&!d.labDrawing?settlePointLabels(svg):svg;
+ return !d.labDrawing&&(options.paper||d.type!=='diagram')?settlePointLabels(svg):svg;
 }
 function diagramRaw(d,teacher=false,options={}){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=800,H=440,ink='#263e43',teal='#277b70',orange='#b56d2c',shapeFill=!options.paper&&d.type==='diagram'&&d.showFill===true?'#e9f4f0':'none';
@@ -2770,7 +2785,7 @@ function diagramRaw(d,teacher=false,options={}){
    // letter/question-mark labels must remain arcs, even at exactly 90°.
    const known=label==null||/^\s*[0-9]+(?:\.[0-9]+)?\s*°?\s*$/.test(String(label));
    const square=rightSquare&&Math.abs(a-90)<.01&&(teacher||d.type==='diagram'||known);
-   const meta={'data-ag-angle-style':square?'right-square':'arc','data-ag-angle-mark':'1','data-ag-radius':r,'data-ag-start':start,'data-ag-sweep':a,'stroke-width':2.5,stroke:color};
+   const meta={'data-ag-angle-style':square?'right-square':'arc','data-ag-angle-mark':'1','data-ag-angle-origin':x+' '+y,'data-ag-radius':r,'data-ag-start':start,'data-ag-sweep':a,'stroke-width':2.5,stroke:color};
    if(shade&&a>0&&a<360){const p=polar(x,y,r,start),q=polar(x,y,r,start+a);path('M '+x+' '+y+' L '+p.join(' ')+' A '+r+' '+r+' 0 '+(a>180?1:0)+' 0 '+q.join(' ')+' Z',{fill:color,'fill-opacity':.16,stroke:'none','data-ag-angle-shade':'1'})}
    if(square){const p=polar(x,y,r*.75,start),v=polar(x,y,r*.75,start+90),u=[p[0]+v[0]-x,p[1]+v[1]-y];path('M '+p.join(' ')+' L '+u.join(' ')+' L '+v.join(' '),meta)}
    else arc(x,y,r,start,a,meta);
@@ -3342,6 +3357,16 @@ function diagramRaw(d,teacher=false,options={}){
  }
  if(mode==='polygon'&&type.startsWith('linked-')){
    const m=linkedGeometry(d),pts=fit(m.points),edges=pts.map((p,i)=>[p,pts[(i+1)%pts.length]]),val=i=>teacher?m.parts[i].answer+m.parts[i].unit:['x','y','z'][i],dim=(i,label,outside)=>dimension(pts[i],pts[(i+1)%pts.length],label,{outside,lines:edges,size:17,offset:25,independent:true});
+   // Mark relationships supplied by the problem, never those being inferred.
+   const parallelGiven=(a,b,count=1,at=.5)=>{
+     const v=labSub(b,a),length=Math.hypot(...v);if(length<1e-8)return;
+     const u=v.map(x=>x/length),normal=[-u[1],u[0]],mid=labAt(a,v,at);
+     for(let k=0;k<count;k++){
+       const p=labAt(mid,u,(k-(count-1)/2)*8),left=labAt(labAt(p,u,-6),normal,5),right=labAt(labAt(p,u,-6),normal,-5);
+       path('M '+left.join(' ')+' L '+p.join(' ')+' L '+right.join(' '),{stroke:ink,'stroke-width':2,'data-ag-given-parallel':count});
+     }
+   };
+   const rectangleGivens=(q,indices=[0,1,2,3])=>indices.forEach(i=>corner(q,i,null));
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
@@ -3350,7 +3375,8 @@ function diagramRaw(d,teacher=false,options={}){
      polygon(box,['A','B','C','D']);line(A,E,teal,2.5);line(B,E,teal,2.5);
      circle(E,3,ink);text(E[0],E[1]-24,'E',17,{'data-ag-point-label':'E','data-ag-label-anchor':E.join(' ')});
      corner([A,B,E],0,d.angle+'°');corner([A,B,E],1,d.rightAngle+'°');corner([A,B,E],2,val(1));
-     corner([E0,A,E],1,val(0));corner([E,B,C],1,val(2));corner(box,2,null);corner(box,3,null);
+     corner([E0,A,E],1,val(0));corner([E,B,C],1,val(2));rectangleGivens(box,[2,3]);
+     parallelGiven(A,B,1,.45);parallelGiven(E0,C,1,.25);parallelGiven(A,E0,2,.5);parallelGiven(B,C,2,.5);
      return polygonFrame(pts,95);
    }
    if(type==='linked-segment-ratio'){
@@ -3409,6 +3435,7 @@ function diagramRaw(d,teacher=false,options={}){
    if(type==='linked-parallel-triangle'){
      const [A,B,C]=pts,lo=Math.min(A[0],B[0])-55,hi=Math.max(A[0],B[0])+55;
      line([lo,A[1]],[hi,A[1]],ink,2.5);line([lo,C[1]],[hi,C[1]],ink,2.5);line(A,C,teal,3);line(B,C,teal,3);
+     parallelGiven([lo,A[1]],[hi,A[1]],1,.85);parallelGiven([lo,C[1]],[hi,C[1]],1,.85);
      corner([A,B,C],0,d.angle+'°');corner([A,B,C],1,d.rightAngle+'°');
      corner([[lo,C[1]],C,A],1,val(0));corner([B,C,[hi,C[1]]],1,val(1));corner([A,C,B],1,val(2));
      return polygonFrame([...pts,[lo,C[1]],[hi,C[1]],[lo,A[1]],[hi,A[1]]],85);
@@ -3425,7 +3452,7 @@ function diagramRaw(d,teacher=false,options={}){
    }
    if(type==='linked-rectangle-square-difference'){
      const a=pts.slice(0,4),b=pts.slice(4);
-     [a,b].forEach((q,i)=>add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3}));
+     [a,b].forEach(q=>{add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':3});rectangleGivens(q)});
      dimension(a[0],a[1],d.width+' cm',{lines:edges,outside:[400,500],offset:24,independent:true});
      dimension(b[0],b[1],teacher?val(0):'?',{lines:edges,outside:[400,500],offset:24,independent:true});
      dimension(b[1],b[2],teacher?val(1):'?',{lines:edges,outside:[900,210],offset:24,independent:true});
@@ -3507,7 +3534,9 @@ function diagramRaw(d,teacher=false,options={}){
    }
    if(type==='linked-rectangle-diagonal-angles'){
      polygon(pts,['A','B','C','D']);line(pts[0],pts[2],teal,2.5);
-     corner(pts,1,null);corner(pts,3,null);
+     rectangleGivens(pts,[1,3]);
+     parallelGiven(pts[0],pts[1],1,.55);parallelGiven(pts[3],pts[2],1,.55);
+     parallelGiven(pts[0],pts[3],2,.55);parallelGiven(pts[1],pts[2],2,.55);
      corner([pts[0],pts[1],pts[2]],0,d.angle+'°');
      corner([pts[0],pts[2],pts[3]],0,val(0));
      corner([pts[0],pts[2],pts[3]],1,val(1));
@@ -3677,7 +3706,9 @@ function diagramRaw(d,teacher=false,options={}){
    }
    polygon(pts);
    if(type==='linked-rectangle-perimeter'){
-     line(pts[0],pts[2],teal,2.5);corner(pts,1,null);
+     line(pts[0],pts[2],teal,2.5);rectangleGivens(pts,[1,3]);
+     parallelGiven(pts[0],pts[1],1,.5);parallelGiven(pts[3],pts[2],1,.5);
+     parallelGiven(pts[0],pts[3],2,.5);parallelGiven(pts[1],pts[2],2,.5);
      dim(0,teacher?d.width+' cm':'AB = ?',[400,440]);dim(1,d.height+' cm',[760,210]);
      const caption=given('Rectangle perimeter = '+2*(d.width+d.height)+' cm'),bottom=Math.max(...pts.map(p=>p[1]))+70;
      if(teacher){text(400,bottom,'Rectangle area = '+m.parts[1].answer+' cm²',20,{'data-ag-linked-answer':'1'});text(400,bottom+32,'Triangle ABC area = '+m.parts[2].answer+' cm²',20,{'data-ag-linked-answer':'1'})}
@@ -3692,6 +3723,8 @@ function diagramRaw(d,teacher=false,options={}){
    }
    if(type==='linked-parallelogram-angles'){
      line(pts[0],pts[2],teal,3);
+     parallelGiven(pts[0],pts[1],1,.5);parallelGiven(pts[3],pts[2],1,.5);
+     parallelGiven(pts[0],pts[3],2,.5);parallelGiven(pts[1],pts[2],2,.5);
      corner(pts,1,val(0));
      corner([pts[0],pts[1],pts[2]],2,val(1));
      const p=pts[2],start=labAngle(p,pts[0]),end=labAngle(p,pts[3]),sweep=mod(end-start);
@@ -4639,11 +4672,25 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const controls=[['point','Point','Place a point'],['segment','Ruler','Draw a straight line with the ruler'],['ray','Ray','Draw a ray'],['protractor','Draw angle','Draw a new ray at an angle'],['square45','45°','45° set square'],['square30','30°–60°','30°–60° set square'],['compass','Compass','Draw a compass circle'],['erase','Erase','Erase a drawn object']];if(free)controls.splice(3,0,['line','Line','Draw an infinite straight line']);if(free)controls.push(['select','Select','Select objects, drag movable points or pan empty canvas'],['shade','Shade','Select and shade a polygonal region']);else controls.push(['name','Name point','Choose the letter or name of a constructed point']);if(free){controls.unshift(['move','Move','Move vertices freely without preserving shape properties']);controls.push(['trace','Trace','Select a point to trace its movement'])}
   function button(id,label,description,fn,parent=actions){return instrumentButton(parent,id,label,description,fn)}
   const buttons=controls.map(([id,label,desc])=>[id,button(id,label,desc,()=>{if(panMode&&tool===id){cancelActive();panMode=false;hover=null;paint();return}if(free&&tool===id&&id!=='select'){exitTool();return}cancelActive();cancelDraft();openingPickup=null;tool=id;namePoint=null;if(id==='name')fixedNameStatus.textContent='Tap a constructed point.';selection=null;pointEditor=null;labelPlacement=null;angleEditor=null;anglePicking=null;manualAngle=false;panMode=false;first=null;aligned=null;arcStart=null;hand=1;hover=null;guideStep=0;regionPick=[];regionStatus='';notationMode='';notationPick=[];notationVertex=null;paint()},instruments)]);
-  const fixedNaming=document.createElement('div');fixedNaming.dataset.agFixedNaming='1';fixedNaming.className='gd-ag-lab-helpers';fixedNaming.style.cssText='display:none;flex-wrap:wrap;gap:6px;align-items:center';
+  function renameConfirmation(host){
+   const panel=document.createElement('div');panel.dataset.agRenameConfirmation='1';panel.hidden=true;panel.style.cssText='width:100%;padding:6px;box-sizing:border-box;background:#f5f8f6;border:1px solid #abc6bd;border-radius:6px';
+   const message=document.createElement('p');message.style.cssText='margin:0 0 6px;font:500 13px/1.4 Arial,sans-serif';
+   const yes=document.createElement('button'),no=document.createElement('button');for(const b of [yes,no]){b.type='button';b.className='gd-btn';b.style.marginRight='4px'}yes.textContent='Rename both';yes.dataset.agRenameConfirm='1';no.textContent='Cancel';no.dataset.agRenameCancel='1';panel.append(message,yes,no);host.append(panel);
+   const close=()=>{panel.hidden=true;yes.onclick=null};
+   function request(i,value,protectedCount,status,done){
+     close();const plan=labRenamePlan(st,i,value,protectedCount);if(plan.error){status.textContent=plan.error;return}
+     const commit=()=>{close();if(plan.changes.some(c=>c.from!==c.text)||done){save();labApplyRename(st,plan);done?.();changed()}status.textContent='Point named '+value+'.'};
+     if(!plan.conflicts.length){commit();return}
+     message.textContent='Name '+value+' is already used. Rename '+plan.conflicts.map(c=>c.from+' to '+c.text).join(', ')+' and use '+value+' here?';panel.hidden=false;status.textContent='Confirm the name change.';yes.onclick=commit;no.onclick=()=>{close();status.textContent='Names unchanged.';paint()};paint();
+   }
+   return {panel,close,request};
+ }
+ const fixedNaming=document.createElement('div');fixedNaming.dataset.agFixedNaming='1';fixedNaming.className='gd-ag-lab-helpers';fixedNaming.style.cssText='position:absolute;z-index:6;display:none;flex-direction:column;align-items:stretch;gap:6px;padding:8px;width:220px;max-width:calc(100% - 12px);box-sizing:border-box;background:#fff;border:1px solid #bfcfc9;border-radius:10px;box-shadow:0 6px 22px #243d3929';
   const fixedNameInput=document.createElement('input');fixedNameInput.type='text';fixedNameInput.inputMode='none';fixedNameInput.dataset.gdKeypad='label';fixedNameInput.dataset.agFixedPointName='1';fixedNameInput.className='gd-input';fixedNameInput.maxLength=12;fixedNameInput.autocomplete='off';fixedNameInput.placeholder='Point name';fixedNameInput.setAttribute('aria-label','Name the constructed point');fixedNameInput.style.maxWidth='120px';
   const fixedNameStatus=document.createElement('span');fixedNameStatus.setAttribute('role','status');fixedNameStatus.textContent='Tap a constructed point.';
-  const fixedNameApply=document.createElement('button');fixedNameApply.type='button';fixedNameApply.className='gd-btn';fixedNameApply.dataset.agFixedNameApply='1';fixedNameApply.textContent='Apply name';fixedNameApply.onclick=()=>{const i=st.names.indexOf(namePoint),value=fixedNameInput.value.trim();if(i<(st.givenCount||2))return;if(!value){fixedNameStatus.textContent='Enter a name.';return}if(st.points.some((_,j)=>j!==i&&labPointText(st,j).toUpperCase()===value.toUpperCase())){fixedNameStatus.textContent='That point name is already in use.';return}if(value!==labPointText(st,i)){save();st.pointLabels||={};st.pointLabels[namePoint]={...st.pointLabels[namePoint],text:value};changed()}fixedNameStatus.textContent='Point named '+value+'. Tap another point or choose a drawing tool.'};fixedNameInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();fixedNameApply.click()}};
-  fixedNaming.append(fixedNameInput,fixedNameApply,fixedNameStatus);if(!free)toolbar.append(fixedNaming);
+  const fixedNameApply=document.createElement('button');fixedNameApply.type='button';fixedNameApply.className='gd-btn';fixedNameApply.dataset.agFixedNameApply='1';fixedNameApply.textContent='Apply name';fixedNameApply.onclick=()=>{const i=st.names.indexOf(namePoint);if(i<(st.givenCount||2))return;fixedRename.request(i,fixedNameInput.value.trim(),st.givenCount||2,fixedNameStatus)};fixedNameInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();fixedNameApply.click()}};
+  const fixedClose=document.createElement('button');fixedClose.type='button';fixedClose.className='gd-btn';fixedClose.textContent='Close';fixedClose.dataset.agFixedNameClose='1';fixedClose.onclick=()=>{namePoint=null;fixedRename.close();paint()};
+ fixedNaming.append(fixedNameInput,fixedNameApply,fixedNameStatus,fixedClose);const fixedRename=renameConfirmation(fixedNaming);if(!free){box.style.position='relative';box.append(fixedNaming)}
   const cancelToolButton=free?button('select','Cancel tool','Cancel unfinished drawing and return to Select (Escape)',exitTool,instruments):null;if(cancelToolButton){cancelToolButton.dataset.agTool='cancel-tool';cancelToolButton.style.minHeight='44px'}
   if(free){svg.setAttribute('tabindex','0');box.addEventListener('keydown',e=>{if(e.defaultPrevented||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;if((e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase())){const action=e.key.toLowerCase()==='y'||e.shiftKey?redoButton:undoButton;if(!action.disabled){e.preventDefault();e.stopPropagation();action.click()}return}if((e.key==='Delete'||e.key==='Backspace')&&tool==='select'&&selection?.markFamily&&!labelPlacement){e.preventDefault();e.stopPropagation();lineMarkRemove.click();return}if((e.key==='Delete'||e.key==='Backspace')&&tool==='select'&&selection?.dimensionKey&&!labelPlacement){e.preventDefault();e.stopPropagation();dimensionRemove.click();return}if((e.key==='Delete'||e.key==='Backspace')&&tool==='select'&&currentAngle()&&selection?.kind==='points'&&!anglePicking&&!labelPlacement){e.preventDefault();e.stopPropagation();angleEditBox.querySelector('[data-ag-edit-angle-action="remove"]').click();return}if(e.key!=='Escape')return;if(tool!=='select'||draft||panMode||anglePicking!==null||notationMode||labelPlacement||selection){e.preventDefault();e.stopPropagation();exitTool()}});svg.addEventListener('pointerdown',()=>{svg.focus({preventScroll:true})},true)}
   const cornerButton=button('corner','Corner','Change set square corner',()=>{corner=(corner+1)%3;paint()});
@@ -4751,14 +4798,15 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const labelInput=document.createElement('input');labelInput.inputMode='none';labelInput.dataset.gdKeypad='label';labelInput.autocomplete='off';labelInput.type='text';labelInput.className='gd-input';labelInput.maxLength=30;labelInput.placeholder='Point name';labelInput.setAttribute('aria-label','Point label text');labelInput.dataset.agPointLabelText='1';labelInput.style.maxWidth='140px';
   const labelAction=(id,text,fn)=>{const b=document.createElement('button');b.type='button';b.className='gd-btn';b.dataset.agPointLabelAction=id;b.textContent=text;b.onclick=fn;return b};
   function selectedPointIndex(){return selection?.kind==='points'?selection.index:-1}
-  function editPointLabel(){const i=selectedPointIndex();if(i<0)return;const name=st.names[i];pointEditor=name;angleEditor=null;manualAngle=false;labelInput.value=labPointText(st,i);paint();if(pointEditor)labelInput.focus()}
+  function editPointLabel(){const i=selectedPointIndex();if(i<0)return;const name=st.names[i];pointEditor=name;angleEditor=null;manualAngle=false;freeRename.close();labelStatus.textContent='';labelInput.value=labPointText(st,i);paint();if(pointEditor)labelInput.focus()}
   labelEdit.onclick=editPointLabel;
-  const labelApply=labelAction('apply','Apply',()=>{const i=selectedPointIndex();if(i<0||pointEditor!==st.names[i])return;const value=labelInput.value.trim();if(!value)return;save();st.pointLabels||={};st.pointLabels[pointEditor]={...st.pointLabels[pointEditor],text:value};changed()});
+  const labelStatus=document.createElement('span');labelStatus.dataset.agPointRenameStatus='1';labelStatus.setAttribute('role','status');labelStatus.style.cssText='font:500 12px Arial,sans-serif;width:100%';
+ const labelApply=labelAction('apply','Apply',()=>{const i=selectedPointIndex();if(i<0||pointEditor!==st.names[i])return;freeRename.request(i,labelInput.value.trim(),0,labelStatus)});
   labelInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();labelApply.click()}};
   const labelMove=labelAction('position','Position label',()=>{const i=selectedPointIndex();if(i<0)return;labelPlacement=st.names[i];paint()});
-  const labelReset=labelAction('reset','Reset label',()=>{const i=selectedPointIndex();if(i<0)return;const name=st.names[i];if(st.pointLabels?.[name]){save();delete st.pointLabels[name];labelInput.value=name;changed()}});
+  const labelReset=labelAction('reset','Reset label',()=>{const i=selectedPointIndex();if(i<0)return;const name=st.names[i];if(st.pointLabels?.[name]){freeRename.request(i,name,0,labelStatus,()=>{delete st.pointLabels[name];labelInput.value=name})}});
   const labelCancel=labelAction('cancel','Cancel positioning',()=>{labelPlacement=null;paint()});
-  notationBar.append(labelCancel);menuBody.append(labelEdit,labelInput,labelApply,labelMove,labelReset);
+  notationBar.append(labelCancel);menuBody.append(labelEdit,labelInput,labelApply,labelMove,labelReset,labelStatus);const freeRename=renameConfirmation(menuBody);
   const chooseAngle=document.createElement('button');chooseAngle.type='button';chooseAngle.className='gd-btn';chooseAngle.textContent='Mark angle';chooseAngle.classList.add('gd-btn--primary');chooseAngle.style.cssText='flex:1 1 100%;font-weight:600!important';chooseAngle.dataset.agChooseAngle='1';menuBody.append(chooseAngle);
   const cancelAnglePick=document.createElement('button');cancelAnglePick.type='button';cancelAnglePick.className='gd-btn';cancelAnglePick.textContent='Cancel angle selection';cancelAnglePick.dataset.agCancelAnglePick='1';const chooseDirections=document.createElement('button');chooseDirections.type='button';chooseDirections.className='gd-btn';chooseDirections.dataset.agChooseDirections='1';chooseDirections.onclick=()=>{angleArmMode=!angleArmMode;pickedArms=[];paint()};const anglePickStatus=document.createElement('div');anglePickStatus.dataset.agAnglePickStatus='1';anglePickStatus.setAttribute('role','status');anglePickStatus.style.cssText='width:100%;font:500 12px/1.4 Arial,sans-serif;color:#385e55;padding:4px 0';const resetArms=document.createElement('button');resetArms.type='button';resetArms.className='gd-btn';resetArms.textContent='Clear arms';resetArms.dataset.agResetArms='1';resetArms.onclick=()=>{pickedArms=[];paint()};const sideButtons=[0,1].map(i=>{const b=document.createElement('button');b.type='button';b.className='gd-btn';b.dataset.agAngleSide=i;b.style.cssText='flex:1 1 110px';b.onclick=()=>{const sector=currentSectors()[i];if(sector)selectSector(sector)};return b});menuBody.append(anglePickStatus,...sideButtons,chooseDirections,resetArms,cancelAnglePick);
   function currentSectors(){if(anglePicking===null)return [];if(!angleArmMode)return labAngleSectors(st,anglePicking);return pickedArms.length===2?labAnglePair(st,anglePicking,...pickedArms):[]}
@@ -4837,7 +4885,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   function tolerance(){const m=svg.getScreenCTM();/* A small fitted assessment canvas must not magnetically capture a nearby but different construction target. */return m?Math.min(free?42:16,20/Math.hypot(m.a,m.b)):free?20:16}
   const magnetic=(p,exclude=-1)=>{const hit=labSnap(st,p,tolerance(),snap,exclude,placing!==null?gestureSnap:null);if(placing!==null)gestureSnap=['Vertex','Intersection'].includes(hit.kind)?hit:null;if(hit.kind||!free||!snap)return hit;return datumSnap(st,p,Math.min(tolerance(),10/Math.max(.001,screenUnit)))};
   const drawingHit=p=>{if(finePending)return finePending.hit;const provisionalStart=tool==='segment'&&first!==null&&draft&&first>=draft.state.points.length;let hit=magnetic(p,provisionalStart?first:-1);if(first===null)return hit;if(free&&snap&&['segment','ray','line'].includes(tool))hit=datumDirection(st,st.points[first],hit,Math.min(12,5/Math.max(.001,screenUnit)));if(tool==='segment'||tool==='compass'&&!keepOpening&&arcStart===null&&openingPickup===null)hit=labGraduationHit(st,st.points[first],hit,lengthGraduation);return hit};
-  function point(p,resolved=null){const hit=resolved||magnetic(p);const i=hit.kind==='Vertex'&&Number.isInteger(hit.i)&&st.points[hit.i]&&labDist(st.points[hit.i],hit.p)<1e-7?hit.i:st.points.findIndex(q=>labDist(q,hit.p)<.001);if(i>=0)return i;const used=new Set(st.points.map((_,j)=>labPointText(st,j).toUpperCase()));st.points.push(hit.p.slice());let name;do{name=pointName(st.nextName++)}while(st.names.includes(name));st.names.push(name);if(!free){let k=0;while(used.has(pointName(k)))k++;const visible=pointName(k);if(visible!==name){st.pointLabels||={};st.pointLabels[name]={text:visible}}}return st.points.length-1}
+  function point(p,resolved=null){const hit=resolved||magnetic(p);const i=hit.kind==='Vertex'&&Number.isInteger(hit.i)&&st.points[hit.i]&&labDist(st.points[hit.i],hit.p)<1e-7?hit.i:st.points.findIndex(q=>labDist(q,hit.p)<.001);if(i>=0)return i;const used=new Set(st.points.map((_,j)=>labPointText(st,j).toUpperCase()));st.points.push(hit.p.slice());let name;do{name=pointName(st.nextName++)}while(st.names.includes(name));st.names.push(name);if(!free||used.has(name.toUpperCase())){let k=0;while(used.has(pointName(k)))k++;const visible=pointName(k);if(visible!==name){st.pointLabels||={};st.pointLabels[name]={text:visible}}}return st.points.length-1}
   function finishGeometry(before){if(constructionSnapshot){const prior=constructionSnapshot;constructionSnapshot=null;const count=x=>x.segments.length+x.rays.length+x.circles.length;if(count(st)===count(prior.state)){st=prior.state;aperture=prior.aperture;paint();return}history.push(prior.state);redoHistory=[]}if(free&&before&&labIntersectionSettings(st).auto){for(const {p} of labNewIntersections(st,before,[viewX,viewY,ww,hh]))point(p,{p,kind:'Intersection'})}changed()}
   const beforeGeometry=()=>free&&labIntersectionSettings(st).auto?labIntersections(st):null;
   function changed(){labRayIds(st);const directions=st.rays.map(r=>labRayAngle(st,r));st.rays.forEach((r,i)=>{if(r.referenceArm&&Number.isFinite(directions[i]))r.angle=directions[i]});st.showMeasurements=measure;if(aperture!==null)st.compassOpening={radius:aperture,retained:keepOpening};else delete st.compassOpening;if(fullBoard)st.workspace=boardWorkspace();onChange(clone(st));paint()}
@@ -4936,7 +4984,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
      for(const node of [angleSelect,angleLabelSelect,angleLabelInput]){const dest=contextual&&selectedPoint?menuBody:notationBar;if(node.parentNode!==dest)dest.append(node)}
      const showManual=false;angleSelect.hidden=!showManual;angleLabelSelect.hidden=!showManual;angleLabelInput.hidden=!showManual||angleLabelSelect.value!=='custom';
      const d=selectedDimension(),entry=d?st.dimensionLabels?.[d.key]:null;dimensionSelect.hidden=!(contextual&&d);dimensionSelect.value=entry?.mode||'auto';dimensionInput.value=entry?.text||'';dimensionInput.hidden=dimensionApply.hidden=dimensionSelect.hidden||dimensionSelect.value!=='custom';dimensionMove.hidden=dimensionSelect.hidden||!selectedDimension()?.value;dimensionReset.hidden=dimensionSelect.hidden||!entry?.offset;dimensionRemove.hidden=!(contextual&&directDimension&&d?.value);
-     chooseAngle.hidden=!(contextual&&selectedPoint&&labAngleSectors(st,selection.index).length);labelEdit.hidden=!(contextual&&selectedPoint);const editing=contextual&&selectedPoint&&pointEditor===st.names[selection.index];labelEdit.setAttribute('aria-expanded',String(editing));for(const node of [labelInput,labelApply,labelMove,labelReset])node.hidden=!editing;
+     chooseAngle.hidden=!(contextual&&selectedPoint&&labAngleSectors(st,selection.index).length);labelEdit.hidden=!(contextual&&selectedPoint);const editing=contextual&&selectedPoint&&pointEditor===st.names[selection.index];labelEdit.setAttribute('aria-expanded',String(editing));for(const node of [labelInput,labelApply,labelMove,labelReset,labelStatus])node.hidden=!editing;if(!editing)freeRename.close();
      const marks=selectedPoint?(st.angleNotation||[]).map((m,i)=>({m,i})).filter(({m})=>m.names[1]===st.names[selection.index]):[];if(!marks.some(x=>x.i===angleEditor))angleEditor=null;const markCaption=m=>{const data=labAngleAnnotation(st,m),suffix=data?.angle>180?' (reflex)':Math.abs((data?.angle??0)-180)<.01?' (straight)':'';return (m.names.every(n=>n!==null)?'∠'+m.names.map(n=>labPointText(st,st.names.indexOf(n))).join(''):'Angle at '+labPointText(st,st.names.indexOf(m.names[1])))+suffix+(m.names.includes(null)&&data?' · '+Math.round(data.from)+'° direction':'')};const markKey=JSON.stringify(marks.map(({m,i})=>[i,markCaption(m)]));if(angleExisting.dataset.key!==markKey){angleExisting.dataset.key=markKey;angleExisting.replaceChildren();for(const [v,l] of [['','Edit angle…'],...marks.map(({m,i})=>[String(i),markCaption(m)])]){const o=document.createElement('option');o.value=v;o.textContent=l;angleExisting.append(o)}}angleExisting.value=angleEditor===null?'':String(angleEditor);const page=contextual&&directMark?'line-mark':contextual&&directDimension?'dimension':contextual&&selectedPoint?(anglePicking!==null?'pick-angle':currentAngle()?'angle':editing?'point-label':'root'):'root';localStyle.dataset.agSelectionPage=page;menuBack.hidden=page==='root'||page==='dimension'||page==='line-mark';if(page!=='root')styleText.textContent=page==='angle'?'Edit angle':page==='point-label'?'Point label':'Mark angle';const root=page==='root';distanceSelect.hidden=!(contextual&&selectedPoint&&root&&st.points.length>1);if(!distanceSelect.hidden){const opts=st.names.filter((_,i)=>i!==selection.index);const key=JSON.stringify(opts.map(n=>[n,labPointText(st,st.names.indexOf(n))]));if(distanceSelect.dataset.key!==key){distanceSelect.dataset.key=key;distanceSelect.replaceChildren();for(const [v,l] of [['','Measure distance to…'],...opts.map(n=>[n,labPointText(st,st.names.indexOf(n))])]){const o=document.createElement('option');o.value=v;o.textContent=l;distanceSelect.append(o)}}distanceSelect.value=distancePair?.[0]===st.names[selection.index]?distancePair[1]:''}if(!root&&selectedPoint&&!directDimension)dimensionSelect.hidden=dimensionInput.hidden=dimensionApply.hidden=dimensionMove.hidden=dimensionReset.hidden=true;chooseAngle.hidden=chooseAngle.hidden||!root;labelEdit.hidden=labelEdit.hidden||!root;pointTrace.hidden=pointTrace.hidden||!root;angleExisting.hidden=!(contextual&&marks.length&&(root||page==='angle'));angleEditBox.style.display=page==='angle'?'flex':'none';editText.hidden=editMode.value!=='custom';
      styleBar.style.display=!contextual&&!styleBar.hidden?'flex':'none';
      localStyle.style.display=contextual?'flex':'none';
@@ -5015,7 +5063,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
      });
    }
    if(finePending&&!panMode)paintFinePlacement();
-   if(!free){const naming=tool==='name'&&!panMode,i=st.names.indexOf(namePoint),editable=i>=(st.givenCount||2);fixedNaming.style.display=naming?'flex':'none';fixedNameInput.hidden=fixedNameApply.hidden=!editable;if(naming&&!editable){namePoint=null;fixedNameInput.value='';}if(naming&&editable){const p=st.points[i];el('circle',{cx:p[0],cy:p[1],r:10/G.instruments.screenScale(svg),fill:'none',stroke:'#b45309','stroke-width':2,'vector-effect':'non-scaling-stroke','pointer-events':'none'})}}
+   if(!free){const naming=tool==='name'&&!panMode,i=st.names.indexOf(namePoint),editable=i>=(st.givenCount||2);fixedNaming.style.display=naming&&editable?'flex':'none';fixedNameInput.hidden=fixedNameApply.hidden=!editable;if(!naming||!editable)fixedRename.close();if(naming&&!editable){namePoint=null;fixedNameInput.value='';}if(naming&&editable){const p=st.points[i],matrix=svg.getScreenCTM(),rect=box.getBoundingClientRect();if(matrix&&rect.width&&rect.height){const q=new DOMPoint(...p).matrixTransform(matrix),sx=box.clientWidth/rect.width,sy=box.clientHeight/rect.height,x=(q.x-rect.left)*sx,y=(q.y-rect.top)*sy,w=fixedNaming.offsetWidth,h=fixedNaming.offsetHeight;fixedNaming.style.left=Math.max(6,Math.min(box.clientWidth-w-6,x+18+w<=box.clientWidth?x+18:x-w-18))+'px';fixedNaming.style.top=Math.max(6,Math.min(box.clientHeight-h-6,y-20))+'px'}el('circle',{cx:p[0],cy:p[1],r:10/G.instruments.screenScale(svg),fill:'none',stroke:'#b45309','stroke-width':2,'vector-effect':'non-scaling-stroke','pointer-events':'none'})}}
    G.instruments.adaptMarkings(svg);
    hint.textContent=tool==='name'&&!panMode?'Tap a constructed point to choose its name. Given points keep their original names.':finePending?'Use the local adjustment buttons, then Place to commit or Cancel to choose again.':anglePicking!==null?(angleArmMode&&pickedArms.length<2?'Choose '+(pickedArms.length?'the second':'the first')+' highlighted direction.':angleArmMode?'Choose which side of the two directions to mark.':'Choose an arc, or use Choose two arms to define a specific pair. Outer short arcs select reflex angles at crossings.'):labelPlacement?'Tap the desired position for the label, or cancel.':panMode?'Drag to move around the drawing. Tap Pan again to resume '+(controls.find(c=>c[0]===tool)?.[1]||'drawing')+'.':tool==='move'?'Drag a vertex freely. Its connected geometry will follow.':tool==='trace'?'Tap a point to toggle tracing, then select Move.':tool==='select'?(notationMode?(notationVertex!==null?'Angle at '+st.names[notationVertex]+': tap the two arm points. ':'Tap three points in order: arm, vertex, arm. ')+notationPick.map(i=>st.names[i]).join(' → '):'Tap a vertex to mark an angle, or another object to edit it. Open Measure to use a measuring instrument.'+(motion?' Drag points to move.':'')+(fullBoard?' Drag empty space to pan.':'')):tool==='shade'?(regionStatus||(shadeMode==='region'?'Tap inside a closed contour to shade or unshade.':'Tap vertices in perimeter order. ')+regionPick.map(i=>st.names[i]).join(' → ')+(regionPick.length>=3&&!validRegion(st.points,regionPick)?' · Invalid or crossing region.':'')):angleTool()?(first===null?'Tap a vertex to place the instrument.':aligned===null?(free?'Tap a reference edge, or use +x / +y at the vertex.':'Tap along the reference edge to align the instrument.'):'Choose a direction on the instrument to draw a ray.'):tool==='compass'?(openingPickup!==null?(openingPickup<0?(st.points.length>=2||st.circles.some(c=>labVisible(st,'circles',c))?'Tap a visible circle or two marked points, or enter a radius above.':'Enter a radius above to set the compass opening.'):'Choose the second marked point, or enter a radius above.'):arcMode?(first===null?'Tap arc centre.':arcStart===null?(keepOpening&&aperture!==null?'Retained radius: '+(aperture/LAB_UNIT).toFixed(labMeasurementDigits(st))+' cm · Choose arc start direction.':'Choose arc start and radius.'):'Choose the arc end in the selected direction.'):keepOpening?'Retained radius: '+(aperture/LAB_UNIT).toFixed(labMeasurementDigits(st))+' cm · Drag or tap the new centre, then release. Change opening to adjust.':first===null?'Tap the centre of the circle.':hover?'Radius: '+(labDist(st.points[first],drawingHit(hover).p)/LAB_UNIT).toFixed(Math.max(labMeasurementDigits(st),lengthGraduation===.01?2:1))+' cm · Release to draw.':'Touch and slide to set the radius.'):['ray','line'].includes(tool)&&free?(first===null?'Choose the first defining point.':rayMode==='absolute'?'Enter the absolute direction and confirm.':'Choose the second defining point.'):tool==='point'?'Tap a point or a highlighted intersection.':tool==='erase'?'Tap a drawn point, line or circle to erase.':first===null?'Tap the starting point.':'Touch, slide to refine, then release to place.';
    if(!free&&!draft){const count=st.givenCount||2,close=[];for(let i=0;i<count;i++)for(let j=count;j<st.points.length;j++)if(labDist(st.points[i],st.points[j])<LAB_UNIT*.25)close.push(labPointText(st,i)+' and '+labPointText(st,j));if(close.length)hint.textContent+=' · Separate points close together: '+close.join(', ')+'. Tap the intended existing point when joining lines.';}
@@ -5040,7 +5088,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
      if(hit){pointEditor=null;angleEditor=null;manualAngle=false;selection=hit;selectionAnchor=p.slice();tool='select';paint();return}
      selection=null;pointEditor=null;hover=null;if(i<0&&fullBoard){sheetPan={id:e.pointerId,x:e.clientX,y:e.clientY,camera:currentCamera(),pending:true};try{svg.setPointerCapture(e.pointerId)}catch(_){}}paint();return
    }
-   if(!free&&tool==='name'){const i=nearest(p);if(i<0){namePoint=null;fixedNameStatus.textContent='Tap a constructed point.';}else if(i<(st.givenCount||2)){namePoint=null;fixedNameStatus.textContent='Given point '+labPointText(st,i)+' keeps its name.';}else{namePoint=st.names[i];fixedNameInput.value=labPointText(st,i);fixedNameStatus.textContent='Choose a name for '+labPointText(st,i)+'.';}paint();return}
+   if(!free&&tool==='name'){fixedRename.close();const i=nearest(p);if(i<0){namePoint=null;fixedNameStatus.textContent='Tap a constructed point.';}else if(i<(st.givenCount||2)){namePoint=null;fixedNameStatus.textContent='Given point '+labPointText(st,i)+' keeps its name.';}else{namePoint=st.names[i];fixedNameInput.value=labPointText(st,i);fixedNameStatus.textContent='Choose a name for '+labPointText(st,i)+'.';}paint();return}
    if(['point','segment','ray','line','compass','protractor','square45','square30'].includes(tool)){
      // Dragging a point that already exists in Point mode must not add new ink.
      if(tool==='point'&&magnetic(p).kind==='Vertex'){hover=null;paint();return}
