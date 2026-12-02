@@ -3952,6 +3952,28 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       doc.querySelector('[data-ag-tool="undo"]').click();assert(label().textContent==='P₁'&&!model().pointLabels[name].offset,'Undo restores automatic positioning without losing edited name');
       doc.querySelector('[data-ag-tool="undo"]').click();assert(label().textContent===name,'Second undo restores original label');
     }
+    // Physical mode shares the same selection, annotations and undo stack.
+    {
+      const tool=id=>doc.querySelector('[data-ag-tool="'+id+'"]'),model=()=>cap().demo.labDrawing,original=JSON.stringify(model()),change=(el,value)=>{el.value=value;el.dispatchEvent(new win.Event('change',{bubbles:true}))};
+      tool('measuring-tools').click();
+      doc.querySelector('[data-ag-utensil-add="ruler"]').click();
+      const poses=()=>[...work.querySelectorAll('[data-ag-utensil]')].map(g=>[g.dataset.agUtensil,g.getAttribute('transform')]).sort((a,b)=>a[0].localeCompare(b[0]));
+      const initial=JSON.stringify(poses());assert(poses().length>0&&tool('segment').hidden,'Physical mode has a placed instrument and no digital construction shortcut');
+      tapWork([225,250]);const menu=doc.querySelector('[data-ag-selection-menu]'),mark=doc.querySelector('[data-ag-notation]'),parallel=doc.querySelector('[data-ag-parallel-notation]'),dimension=doc.querySelector('[data-ag-dimension-mode]');
+      assert(!menu.hidden&&menu.offsetWidth>0&&!mark.hidden&&!parallel.hidden&&!dimension.hidden,'Physical mode exposes the shared segment editor');
+      change(mark,'equal3');assert(work.querySelectorAll('[data-ag-notation="equal3"]').length===3,'Physical mode applies equality marks');
+      change(parallel,'1');assert(work.querySelector('[data-ag-notation="parallel1"]'),'Physical mode applies parallel markings');
+      change(dimension,'measured');assert(Object.values(model().dimensionLabels||{}).some(d=>d.mode==='measured'),'Physical mode pins a measured length');
+      tool('undo').click();tool('undo').click();tool('undo').click();
+      assert(JSON.stringify(model())===original,'Shared undo restores annotation state in physical mode');
+      tapWork(model().points[0]);doc.querySelector('[data-ag-point-label-edit]').click();doc.querySelector('[data-ag-point-label-text]').value='P';doc.querySelector('[data-ag-point-label-action="apply"]').click();
+      assert(M.labPointText(model(),0)==='P','Point can be renamed in physical mode');tool('undo').click();
+      assert(JSON.stringify(model())===original&&JSON.stringify(poses())===initial,'Renaming and annotation leave physical instrument poses unchanged');
+      tool('physical-eraser').click();tapWork([225,250]);assert(model().segments.length===JSON.parse(original).segments.length-1,'Physical eraser removes the selected segment');
+      tool('undo').click();assert(JSON.stringify(model())===original&&JSON.stringify(poses())===initial,'Physical eraser undo restores geometry without moving instruments');
+      tool('measuring-tools').click();assert(!work.querySelector('[data-ag-utensil]')&&!tool('segment').hidden,'Returning to digital mode parks the instrument and restores direct tools');
+      assert(JSON.stringify(model())===original,'Mode switching leaves the drawing unchanged');
+    }
     // Visual sector selection is a transient aid, not printed geometry.
     {
       const M=win.TT99Goodies.angles,scene={...M.labEmpty(true),points:[[0,200],[200,200],[400,200],[100,300],[300,100],[500,200]],names:['A','E','D','B','C','F'],segments:[],rays:[{i:0,angle:0,construction:true},{i:3,angle:45,construction:true}],showConstruction:true};
