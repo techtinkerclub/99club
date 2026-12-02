@@ -1771,6 +1771,17 @@ async function run(){
       assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="protractor"]'),'Pupil can switch from ruler to protractor');
       assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'No automatic measurement result');
       assert(doc.querySelectorAll('[data-gd-pupil-field]').length===t.parts.length,'Every measurement has an independent online input');
+      const fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],mainCheck=doc.querySelector('[data-gd-pupil-check]');
+      for(const [i,field] of fields.entries()){
+        field.click();const pad=doc.querySelector('.gd-touch-keypad');
+        assert(pad&&!pad.querySelector('[data-gd-touch-check]'),'Multi-part keypad has no redundant Check');
+        pad.querySelector('[data-gd-touch-key="Clear"]').click();
+        for(const key of String(t.parts[i].answer))pad.querySelector('[data-gd-touch-key="'+(key==='-'?'−':key)+'"]').click();
+        pad.querySelector('[data-gd-touch-done]').click();
+        assert(!doc.querySelector('.gd-touch-keypad')&&Number(field.value)===Number(t.parts[i].answer),'Done preserves the entered answer and closes only the keypad');
+        assert(mainCheck.disabled===(i<fields.length-1),'Main Check becomes available only after every answer is entered');
+      }
+      mainCheck.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'One main Check assesses all keypad-entered answers');
       const pub=TT99Goodies.publishing,item=pub.record(id,'challenge',t),pages=pub.pages([item],{title:'Measurement check'});
       const page=pages[0],card=page.querySelector('[data-pub-item]'),nested=card.querySelector('svg'),mm=Number(page.getAttribute('data-gd-mm-per-unit')),scale=Number(card.getAttribute('width'))/card.viewBox.baseVal.width*Number(nested.getAttribute('width'))/nested.viewBox.baseVal.width;
       assert(Math.abs(mm*scale*40-10)<1e-8,'Published full-page worksheet retains exact centimetre scale');
