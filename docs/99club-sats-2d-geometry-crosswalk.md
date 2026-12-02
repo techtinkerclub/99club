@@ -303,3 +303,11 @@ The shared partition engine now rejects proper boundary crossings, grazing a thi
 - `geoboard:cut-triangle-thirds`: two chords share a boundary endpoint and create three equal-area triangles. The live pupil may tap an existing endpoint again while adding the second cut; keyboard activation is also supported.
 
 The convex reference polygon is clipped by the two complete interior chords, preserving non-lattice intersection coordinates without snapping. The checker verifies chord validity, endpoint uniqueness or sharing as required, piece count, area conservation, equal areas and the requested polygon type. Existing separate non-crossing tasks retain their original rules. Browser tests exercise multiple alternative solutions, invalid cuts, all supported grid sizes, reflected and reversed solutions, live repeated-endpoint drawing, save/restore and printable teacher diagrams. Geoboard inventory: 69 families. Arbitrary internal T-junctions and non-lattice cut endpoints remain outside this batch. CI, source fidelity and classroom verification pending.
+
+## Internal junction partition batch
+
+- `geoboard:cut-junction-thirds`: two cuts meeting at an internal peg divide a rectangle into three equal areas.
+- `geoboard:cut-junction-squares`: a square is split into exactly two squares and one nonsquare rectangle.
+- `geoboard:cut-junction-mixed`: a rectangle is split into one triangle and two quadrilaterals.
+
+Assessment identifies a complete interior boundary-to-boundary chord and a second boundary-to-chord segment. The junction must be strictly inside the reference, not at either end of the first cut. The checker computes three actual polygons, verifies area conservation and the requested areas or shape properties, and accepts either cut order, endpoint direction and valid orientations. It rejects disconnected, crossing, overlapping and unequal or wrong-shape solutions. Generators vary scale, position, rotation and reflection. Existing separate-cut, crossing-cut and shared-boundary families are unaffected. Browser QA includes all grid sizes, live drawing, persistence and printed examples. Geoboard inventory: 72 families. CI pending; arbitrary numbers of cuts, multiple internal junctions and non-lattice endpoints remain unsupported. Source mark-scheme and physical classroom checks remain outstanding.
