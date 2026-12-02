@@ -5237,7 +5237,17 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const layer=document.createElementNS(N,'g');layer.setAttribute('data-ag-measure-overlay','1');layer.setAttribute('pointer-events','none');svg.append(layer);
   function button(id,label,fn){const b=instrumentButton(bar,id,label,label,fn,'agMeasure');b.classList.add('gd-ag-inspect-btn');return b}
   const show=button('show','Protractor',()=>{active=!active;if(!active){centre=null;aligned=false;preview=null}paint()});
-  const picker=document.createElement('select');picker.className='gd-select';picker.setAttribute('aria-label','Physical instrument');picker.dataset.agInstrument='1';for(const [value,label] of [['protractor','Protractor'],['ruler','Ruler'],['square45','45° set square'],['square30','30°–60° set square'],['compass','Compass']]){const o=document.createElement('option');o.value=value;o.textContent=label;picker.append(o)}picker.onchange=()=>{kind=picker.value;drag=null;paint()};if(inspectionPoints){show.hidden=true;bar.append(picker)}
+  // Reuse the construction toolbar's labelled instrument icons. Selecting
+  // a different utensil retains its current centre and orientation.
+  const instrumentChoices=[];
+  if(inspectionPoints){
+   show.hidden=true;
+   const palette=document.createElement('div');palette.dataset.agInstrument='1';palette.setAttribute('role','group');palette.setAttribute('aria-label','Physical instruments');palette.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%';
+   bar.append(palette);
+   for(const [value,label] of [['protractor','Protractor'],['ruler','Ruler'],['square45','45° set square'],['square30','30°–60° set square'],['compass','Compass']]){
+    const b=instrumentButton(palette,value,label,'Use '+label,()=>{kind=value;active=true;drag=null;preview=null;paint()},'agMeasure');b.classList.add('gd-ag-inspect-btn');b.dataset.agInstrumentChoice=value;b.setAttribute('aria-label',label);b.style.minHeight='44px';instrumentChoices.push([value,b]);
+   }
+  }
   const cornerBtn=button('corner','Corner',()=>{corner=(corner+1)%3;paint()});
   const format=button('format','360° protractor',()=>{full=!full;paint()});
   const flip=button('flip','Flip',()=>{direction*=-1;paint()});
@@ -5252,11 +5262,12 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   function orientation(p){const a=labAngle(centre,p),delta=(u,v)=>Math.min(mod(u-v),mod(v-u));const candidates=inspectionPoints?(snapModel?snapModel().points:inspectionPoints).filter(p=>labDist(p,centre)>.01).map(p=>labAngle(centre,p)):rays;const nearest=candidates.reduce((u,v)=>delta(u,a)<=delta(v,a)?u:v,a+180);return (inspectionPoints||labDist(centre,vertex)<.01)&&delta(nearest,a)<=5?nearest:mod(Math.round(a))}
   function paint(){
    layer.replaceChildren();show.setAttribute('aria-pressed',String(active));show.classList.toggle('gd-btn--primary',active);
+   for(const [value,b] of instrumentChoices){const chosen=active&&kind===value;b.setAttribute('aria-pressed',String(chosen));b.classList.toggle('gd-btn--primary',chosen)}
    for(const b of [format,flip,left,right,reset,cornerBtn])b.hidden=!active;format.hidden=!active||kind!=='protractor';cornerBtn.hidden=!active||!kind.startsWith('square');left.hidden=right.hidden=!active||kind==='compass';
    for(const b of [flip,left,right])b.disabled=!centre;
    format.querySelector('span').textContent=full?'180° protractor':'360° protractor';flip.hidden=!active||kind==='compass'||(kind==='protractor'&&full);
    svg.style.touchAction=active?'none':'auto';
-   message.textContent=!active?'Select the protractor when you are ready to measure.':!centre?'Tap the angle vertex to position the centre.':!aligned?'Tap or slide along an arm to align the zero line.':'Read the correct scale. Drag a graduation to realign, or drag the centre to reposition.';
+   message.textContent=!active?(inspectionPoints?'Select an instrument when you are ready to measure.':'Select the protractor when you are ready to measure.'):!centre?'Tap the angle vertex to position the centre.':!aligned?'Tap or slide along an arm to align the zero line.':'Read the correct scale. Drag a graduation to realign, or drag the centre to reposition.';
    if(!active)return;
    if(inspectionPoints){message.textContent=!centre?'Tap to position the instrument.':kind==='compass'?'Drag the centre to move; drag the radius handle to change its opening.':'Drag the centre to move; drag the amber handle to rotate. No answer is calculated.'}
    if(!centre&&preview){const q=snapCentre(preview);if(labDist(q,preview)<.001&&(inspectionPoints||labDist(q,vertex)<.001))el('circle',{cx:q[0],cy:q[1],r:12,fill:'#c5e3da',stroke:'#287c70','stroke-width':2})}
