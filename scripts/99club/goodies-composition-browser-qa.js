@@ -974,6 +974,10 @@ async function run(){
       if(selectTypes.includes(id)){
         const c=d.challenge,mask=pts.reduce((n,p)=>n|(1<<(p.y*3+p.x)),0);
         assert(c.options.length===6&&pts.length>=2&&pts.length<=3,'Six choices with two or three correct answers');
+        if(id.startsWith('property-metric-')){
+          const independent=c.options.reduce((bits,o,j)=>bits|(propertyExpected(id,o.points,c.metricTarget)?1<<j:0),0);
+          assert(independent===mask,'Independent cell and exposed-edge count agrees for every generated comparison');
+        }
         for(let i=0;i<64;i++){
           const chosen=Array.from({length:6},(_,j)=>({x:j%3,y:Math.floor(j/3)})).filter((_,j)=>i&(1<<j));
           assert(G.openCheck(chosen,c,d.diagram.gridSize)===(i===mask),'Exactly one complete selection set accepted');
