@@ -3051,3 +3051,12 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag
 /* Revealed solutions have their own row instead of competing with navigation. */
 .gd-challenge-banner > .gd-challenge-answer{grid-column:1/-1;min-width:0;max-width:100%;box-sizing:border-box;justify-self:stretch;display:block;font-style:normal;font-weight:750;color:var(--gd-teal-dark);background:#eaf6f3;border-radius:8px;padding:5px 10px;line-height:1.35;white-space:normal;overflow-wrap:normal;word-break:normal}
 .gd-challenge-answer .gd-answer-unit{display:inline-block;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+
+/* Independent physical geometry set, using the same draggable palette shell
+   in ordinary, fixed-challenge and maximised construction workspaces. */
+#tt99-goodies-root [data-ag-physical-panel]{width:min(340px,calc(100% - 8px));max-width:min(340px,calc(100% - 8px));z-index:4}
+#tt99-goodies-root [data-ag-physical-panel] .gd-ag-utensils{border:0;background:transparent;padding:3px}
+#tt99-goodies-root [data-ag-physical-panel] .gd-ag-inspect-message{white-space:normal;line-height:1.4}
+#tt99-goodies-root [data-ag-physical-panel] .gd-ag-lab-button{display:inline-flex;align-items:center;gap:4px}
+#tt99-goodies-root [data-ag-tool="measuring-tools"][aria-expanded="true"]{background:#e0f0eb;border-color:#75ac9c;color:#185e51}
+@media(max-width:560px){#tt99-goodies-root [data-ag-physical-panel]{width:min(270px,calc(100% - 8px));max-width:min(270px,calc(100% - 8px))}}
