@@ -471,6 +471,12 @@ if(typeof document!=='undefined'){
   },true);
 }
 
+// Keep numeric values and their units indivisible at responsive widths.
+// Escape every user-visible fragment before inserting the limited markup.
+function answerUnitsHtml(value){
+  const raw=String(value),pattern=/[+−-]?\d+(?:[.,]\d+)*(?:[ \u00a0]*(?:°(?:C|F)?|cm[²³]?|mm[²³]?|km[²³]?|m[²³]?|kg|g|ml|l|%)(?![A-Za-z]))/gi;
+  let out='',end=0;for(const match of raw.matchAll(pattern)){out+=esc(raw.slice(end,match.index))+'<span class="gd-answer-unit">'+esc(match[0])+'</span>';end=match.index+match[0].length}return out+esc(raw.slice(end));
+}
 function bannerHtml(challenge,opts={}){
   if(!challenge)return '';
   const ch=normalise(challenge);
@@ -494,11 +500,11 @@ function bannerHtml(challenge,opts={}){
       <div class="gd-challenge-prompt">${ch.promptHtml}</div>
     </div>
     <div class="gd-challenge-actions">
-      ${ch.revealed&&ch.answer?`<em>Answer: ${esc(ch.answer)}</em>`:''}
       ${regularActions}
       ${answerButton}
       ${exitActions}
     </div>
+    ${ch.revealed&&ch.answer?`<em class="gd-challenge-answer" role="status">Answer: ${answerUnitsHtml(ch.answer)}</em>`:''}
     ${ch.revealed&&ch.solutionExplanation?`<div class="gd-pupil-instruction gd-challenge-explanation">${esc(String(ch.solutionExplanation).slice(0,600))}</div>`:'' }
     ${pupil}
   </div>`;

@@ -3418,10 +3418,13 @@ function diagramRaw(d,teacher=false,options={}){
      add('path',{d:'M '+b.join(' ')+' A '+R+' '+R+' 0 0 1 '+c.join(' '),fill:'none',stroke:teal,'stroke-width':3,'data-ag-curved-end':'1'});
      add('path',{d:'M '+e.join(' ')+' A '+R+' '+R+' 0 0 1 '+a.join(' '),fill:'none',stroke:teal,'stroke-width':3,'data-ag-curved-end':'1'});
      line(a,e,ink,1.4,{'stroke-dasharray':'5 4'});line(b,c,ink,1.4,{'stroke-dasharray':'5 4'});
-     dimension(a,b,d.length+' cm',{outside:[400,500],offset:28,independent:true});
+     // Measure the lower straight edge outside the outline, leaving the
+     // internal diameters clear. Reserve space for both printed and live labels.
+     const bottom=c[1],answerY=bottom+98;
+     dimension(e,c,d.length+' cm',{outside:[400,bottom+100],offset:32,lines:[[a,b],[c,e],[a,e],[b,c]],independent:true});
      text(400,37,'Original circumference = '+d.circumference+' cm',20,{'data-ag-linked-given':'1'});
-     if(teacher)text(400,355,'Perimeter = '+val(1),20,{'data-ag-linked-answer':'1'});
-     return frame(110,0,580,teacher?390:335);
+     if(teacher)text(400,answerY,'Perimeter = '+val(1),20,{'data-ag-linked-answer':'1'});
+     return frame(110,0,580,teacher?answerY+35:bottom+72);
    }
    if(type==='linked-triangle-strip'){
      m.pieces.forEach((ids,i)=>add('polygon',{points:ids.map(j=>pts[j].join(',')).join(' '),fill:options.paper?'none':'#e3efea',stroke:ink,'stroke-width':2.5,'data-ag-strip-triangle':i}));
