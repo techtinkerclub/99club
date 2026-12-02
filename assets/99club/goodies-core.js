@@ -318,7 +318,7 @@ const INSTRUMENT_ICONS={
      matches.sort((a,b)=>threshold===null?Number(b.selected)-Number(a.selected)||a.distance-b.distance:a.distance-b.distance||Number(b.selected)-Number(a.selected));
      return matches[0]||null;
    }
-   return {bar,paint,nearMeasuringEdge,nearGraduation,hasDrawingEdges:()=>visible&&(!hideWhenClosed||opened)&&items.some(t=>t.kind!=='compass'),add,cancelGesture,clear:()=>{cancelGesture();items=[];selected=null;onPaint()},toggle:()=>{cancelGesture();opened=!opened;if(!opened&&!hideWhenClosed)selected=null;onPaint()},isOpen:()=>opened};
+   return {bar,paint,nearMeasuringEdge,nearGraduation,hasActiveGesture:()=>drag!==null,hasDrawingEdges:()=>visible&&(!hideWhenClosed||opened)&&items.some(t=>t.kind!=='compass'),add,cancelGesture,clear:()=>{cancelGesture();items=[];selected=null;onPaint()},toggle:()=>{cancelGesture();opened=!opened;if(!opened&&!hideWhenClosed)selected=null;onPaint()},isOpen:()=>opened};
  }
 
 // Shared magnetic alignment accepts only visible points and straight edges.
