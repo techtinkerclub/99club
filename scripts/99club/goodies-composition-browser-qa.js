@@ -3680,7 +3680,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         add('compass');const radiusField=doc.querySelector('[data-ag-utensil-radius]'),apply=doc.querySelector('[data-ag-utensil-radius-apply]');
         radiusField.value='-2';apply.click();assert(radiusField.getAttribute('aria-invalid')==='true','Compass rejects a negative radius');
         radiusField.value='3.25';apply.click();assert(Number(utensil('compass').dataset.agUtensilSize)===130,'Positioned compass sets exact 3.25 cm opening');
-        const centre=()=>{const raw=utensil('compass').getAttribute('transform').match(/^translate\(([^ ]+) ([^)]+)\)/);return [+raw[1],+raw[2]]};
+        const centre=()=>utensil('compass').getAttribute('transform').split('(')[1].split(')')[0].split(' ').map(Number);
         const moveCentre=(to,id)=>{event(utensil('compass').querySelector('[data-ag-compass-centre]'),'pointerdown',centre(),id);event(work,'pointermove',to,id);event(work,'pointerup',to,id)};
         moveCentre([400,320],101);const a=centre();
         action('compass-circle').click();let d=cap().demo.labDrawing,c=d.circles.at(-1);
