@@ -5312,7 +5312,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   if(keepButton)keepButton.dataset.agMeasure='keep-instruments';
   const slideButton=inspectionPoints&&onChoose?button('move','Slide along ruler',()=>{slide=!slide;if(!slide)docked=false;paint();onPoseChange?.()}):null;
   if(slideButton)slideButton.dataset.agMeasure='slide-along-ruler';
-  const alignBase=inspectionPoints&&onChoose?button('snap','Align base to ruler',()=>{const r=parked.get('ruler');if(!r||!centre||!kind.startsWith('square'))return;start=r.start;direction=r.direction;centre=dockedCentre(centre,r);aligned=true;slide=true;docked=true;paint();onPoseChange?.()}):null;
+  const alignBase=inspectionPoints&&onChoose?button('snap','Align base to ruler',()=>{if(docked){unlockDock();paint();onPoseChange?.();return}const r=parked.get('ruler');if(!r||!centre||!kind.startsWith('square'))return;start=r.start;direction=r.direction;centre=dockedCentre(centre,r);aligned=true;slide=true;docked=true;paint();onPoseChange?.()}):null;
   if(alignBase)alignBase.dataset.agMeasure='align-base-to-ruler';
   function dockedCentre(p,r){const u=[Math.cos(r.start*D),-Math.sin(r.start*D)],{v}=squareGeometry([0,0],r.start,kind,corner,r.direction),length=labDist([0,0],v),max=Math.max(0,(calibrated?400:320)-length);return labAt(r.centre,u,Math.max(0,Math.min(max,labDot(labSub(p,r.centre),u))))}
   function unlockDock(){docked=false;slide=false}
@@ -5340,13 +5340,13 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    if(remove)remove.hidden=!active;
    if(keepButton){keepButton.setAttribute('aria-pressed',String(keep));keepButton.classList.toggle('gd-btn--primary',keep)}
    if(slideButton){slideButton.hidden=!active||!kind.startsWith('square')||!parked.has('ruler');slideButton.setAttribute('aria-pressed',String(slide));slideButton.classList.toggle('gd-btn--primary',slide)}
-   if(alignBase){alignBase.hidden=!active||!centre||!kind.startsWith('square')||!parked.has('ruler');alignBase.setAttribute('aria-pressed',String(docked));alignBase.classList.toggle('gd-btn--primary',docked)}
+   if(alignBase){alignBase.hidden=!active||!centre||!kind.startsWith('square')||!parked.has('ruler');alignBase.setAttribute('aria-pressed',String(docked));alignBase.classList.toggle('gd-btn--primary',docked);const title=docked?'Release ruler':'Align base to ruler';alignBase.querySelector('span').textContent=title;alignBase.setAttribute('aria-label',title);alignBase.title=title}
    svg.style.touchAction=active||isDrawing()?'none':'auto';
    message.textContent=!active?(inspectionPoints?'Select an instrument when you are ready to measure.':'Select the protractor when you are ready to measure.'):!centre?'Tap the angle vertex to position the centre.':!aligned?'Tap or slide along an arm to align the zero line.':'Read the correct scale. Drag a graduation to realign, or drag the centre to reposition.';
    if(isDrawing())message.textContent=active?'Instrument stays in place while drawing. Select its icon to move or rotate it again.':'Draw temporary marks. Select an instrument when needed.';
    for(const p of parked.values())drawPose(p,false);
    if(!active)return;
-   if(inspectionPoints&&!isDrawing()){message.textContent=!centre?'Tap to position the instrument.':kind==='compass'?'Drag the centre to move; drag the radius handle to change its opening.':'Drag the centre to move; drag the amber handle to rotate. No answer is calculated.';if(keep)message.textContent+=' Kept instruments stay on the paper; select their icons to move them.';if(docked)message.textContent+=' Base aligned to the ruler. Slide the centre along the edge; the instruments stay in contact.';else if(slide)message.textContent+=' Slide mode: move the centre parallel to the retained ruler.'}
+   if(inspectionPoints&&!isDrawing()){message.textContent=!centre?'Tap to position the instrument.':kind==='compass'?'Drag the centre to move; drag the radius handle to change its opening.':'Drag the centre to move; drag the amber handle to rotate. No answer is calculated.';if(keep)message.textContent+=' Kept instruments stay on the paper; select their icons to move them.';if(docked)message.textContent+=' Drag the centre along the ruler edge. Choose Release ruler to move freely.';else if(slide)message.textContent+=' Slide mode: move the centre parallel to the retained ruler.';else if(kind.startsWith('square'))message.textContent+=parked.has('ruler')?' Choose Align base to ruler to slide without rotating.':' To dock: turn on Keep instruments, position a ruler, then select the set square again.'}
    if(!centre&&preview){const q=snapCentre(preview);if(labDist(q,preview)<.001&&(inspectionPoints||labDist(q,vertex)<.001))el('circle',{cx:q[0],cy:q[1],r:12,fill:'#c5e3da',stroke:'#287c70','stroke-width':2})}
    if(!centre)return;
    drawPose(pose(),true);
