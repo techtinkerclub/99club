@@ -3695,6 +3695,8 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       // A positioned compass uses its real opening for permanent circles/arcs.
       {
         const geometry=()=>{const d=cap().demo.labDrawing;return JSON.stringify([d.points,d.segments,d.rays,d.circles,d.regions])},before=geometry();
+        const compassSettings=()=>JSON.stringify([tool('compass-arc').getAttribute('aria-pressed'),tool('arc-direction').textContent,tool('compass-opening').getAttribute('aria-pressed'),tool('compass-opening').title,cap().demo.labDrawing.compassOpening]);
+        tool('compass').click();const ordinarySettings=compassSettings();tool('position-utensils').click();
         add('compass');const radiusField=doc.querySelector('[data-ag-utensil-radius]'),apply=doc.querySelector('[data-ag-utensil-radius-apply]');
         radiusField.value='-2';apply.click();assert(radiusField.getAttribute('aria-invalid')==='true','Compass rejects a negative radius');
         radiusField.value='3.25';apply.click();assert(Number(utensil('compass').dataset.agUtensilSize)===130,'Positioned compass sets exact 3.25 cm opening');
@@ -3710,10 +3712,11 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         tap([b[0]+130,b[1]],103);tap([b[0],b[1]-130],104);
         d=cap().demo.labDrawing;c=d.circles.at(-1);assert(c.r===130&&M.isLabArc(c)&&Math.abs(c.sweep-90)<.2&&Math.hypot(d.points[c.i][0]-b[0],d.points[c.i][1]-b[1])<1e-6,'Arc uses the same exact opening at the new centre: '+JSON.stringify({c,centre:b,actual:d.points[c.i]}));
         assert(JSON.stringify(utensil('compass').getAttribute('transform'))===second,'Drawing an arc never moves the compass');
+        tool('compass').click();assert(compassSettings()===ordinarySettings,'Completing a physical circle and arc preserves ordinary compass settings');tool('position-utensils').click();
         const pub=P.createDocument();pub.addCurrent(id,cap());assert(P.renderItem(pub.list()[0],false).querySelector('[data-ag-compass-arc]')&&!P.renderItem(pub.list()[0],false).querySelector('[data-ag-utensil]'),'Publication keeps actual arc but excludes physical compass');
         tool('undo').click();tool('undo').click();assert(geometry()===before,'Undo removes only committed circle and arc geometry');
         tool('position-utensils').click();action('compass-arc').click();tap([b[0]+130,b[1]],105);tool('position-utensils').click();assert(geometry()===before,'Cancelling partial arc leaves no provisional centre or ink');
-        tool('position-utensils').click();action('remove').click();
+        tool('compass').click();assert(compassSettings()===ordinarySettings,'Cancelling a physical arc preserves ordinary compass settings');tool('position-utensils').click();action('remove').click();
       }
       action('visibility').click();tool('measuring-tools').click();max.click();await tick(150);
       assert(work.viewBox.baseVal.width===1188&&work.viewBox.baseVal.height===840,'Instrument review restores selected paper');
