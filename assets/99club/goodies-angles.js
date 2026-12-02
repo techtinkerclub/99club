@@ -4664,7 +4664,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   motion=free&&(st.allowMovement??motion);if(free){st.allowMovement=motion;st.showMeasurements=measure;}
   let draft=null,redoHistory=[],constructionSnapshot=null,namePoint=null,explicitVertex=null,followInstrumentEdge=false,lockedInstrumentEdge=null;
   const clone=x=>JSON.parse(JSON.stringify(x)),save=()=>{cancelActive();cancelDraft();history.push(clone(st));redoHistory=[]},N='http://www.w3.org/2000/svg';
-  function cancelDraft(){finePending=null;lockedInstrumentEdge=null;if(!draft)return false;st=draft.state;aperture=draft.aperture;draft=null;first=null;aligned=null;reference=null;referenceDatum=false;arcStart=null;hover=null;placing=null;return true}
+  function cancelDraft(){finePending=null;lockedInstrumentEdge=null;if(!draft)return false;st=draft.state;aperture=draft.aperture;if(draft.keepOpening!==undefined)keepOpening=draft.keepOpening;draft=null;first=null;aligned=null;reference=null;referenceDatum=false;arcStart=null;hover=null;placing=null;return true}
   function commitDraft(){constructionSnapshot=draft||{state:clone(st),aperture};draft=null;lockedInstrumentEdge=null}
   function exitTool(){cancelActive();cancelDraft();openingPickup=null;tool='select';selection=null;pointEditor=null;labelPlacement=null;angleEditor=null;anglePicking=null;manualAngle=false;panMode=false;first=null;aligned=null;reference=null;referenceDatum=false;arcStart=null;hover=null;placing=null;regionPick=[];regionStatus='';notationMode='';notationPick=[];notationVertex=null;paint()}
   const toolbar=document.createElement('div');toolbar.className='gd-ag-lab-toolbar';toolbar.setAttribute('aria-label','Construction tools');
@@ -4949,7 +4949,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    exitTool();tool='compass';arcMode=mode==='arc';openingPickup=null;arcStart=null;hover=null;
    // Capture the original drawing before adding a centre, then use the
    // ordinary compass model. Never record a temporary utensil as geometry.
-   draft={state:clone(st),aperture};aperture=radius;keepOpening=true;
+   draft={state:clone(st),aperture,keepOpening};aperture=radius;keepOpening=true;
    if(arcMode){first=point(centre,{p:centre,kind:''});paint();return}
    place(centre,null,{p:centre,kind:''});exitTool();
   }
