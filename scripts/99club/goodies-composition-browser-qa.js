@@ -1423,7 +1423,7 @@ async function run(){
   {
     const id='angles',fixture=await addForSave(id),doc=fixture.doc,G=doc.defaultView.TT99Goodies,M=G.angles,CK=G.challengeKit,L=G.lessonState,P=G.publishing;
     const initial=L.capture(id),copy=x=>JSON.parse(JSON.stringify(x)),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-    let seed=77121,checked=0;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    let seed=77121,checked=0,subpartChecks=0,actualResponseCaptures=0;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     let printSeed=41739;const printRng=()=>((printSeed=(Math.imul(printSeed,1664525)+1013904223)>>>0)/4294967296);
     // Audit every native family at real iframe viewport sizes, not CSS
     // transforms of one fixed layout. Scrolling on a compact screen is
@@ -1510,9 +1510,25 @@ async function run(){
           assert(fields.length===values.length,'Online response count matches answer parts: '+task.type);
           const put=(i,v)=>{fields[i].value=String(v);fields[i].dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}))};
           values.forEach((v,i)=>put(i,i===0?'not a number':v));check.click();assert(feedback().classList.contains('is-wrong'),'Invalid numeric response rejected: '+task.type);
+          if(task.parts){
+            // Each individual field must affect the result, including the
+            // last field and tolerance-aware measurement responses.
+            for(let i=0;i<values.length;i++){
+              values.forEach((v,j)=>put(j,j===i?'':v));
+              assert(check.disabled,'Incomplete response cannot be checked: '+task.type+' part '+i);
+              values.forEach((v,j)=>put(j,j===i?Number(v)+Math.max(1,2*(task.parts[i].tolerance||0)):v));
+              assert(!check.disabled,'Complete response can be checked: '+task.type+' part '+i);
+              check.click();
+              assert(feedback().classList.contains('is-wrong')&&feedback().textContent.includes((values.length-1)+' of '+values.length+' correct'),'Exactly one incorrect subpart is detected: '+task.type+' part '+i);
+              subpartChecks++;
+            }
+          }
           values.forEach((v,i)=>put(i,v));check.click();
         }
         assert(feedback().classList.contains('is-correct')&&check.disabled,'Actual correct pupil response accepted: '+task.type);
+        const actual=L.capture(id).model.pupil;
+        assert(actual.correct&&equal(actual.values,values),'Actual assessed pupil response captured: '+task.type);
+        snapshot.model.pupil=copy(actual);actualResponseCaptures++;
       }
       L.restore(id,copy(snapshot));const saved=L.capture(id);
       auditLayout(task.type,[1000,760]);
@@ -1552,6 +1568,7 @@ async function run(){
     assert(checked===M.FAMILIES.length,'Every geometry family restored');
     assert(Object.entries(layoutCounts).filter(([key])=>!key.startsWith('options ')).every(([,s])=>s.checked===M.FAMILIES.length),'Every family audited at both viewport sizes');
     assert(layoutCounts['options 620x480']?.checked===M.labTypes.length+2,'Every construction and drawing reasoning family audits both compact trays');
+    console.log('Geometry assessment audit: '+actualResponseCaptures+' actual assessed responses captured; '+subpartChecks+' individual blank/wrong subpart cases checked.');
     geometryViewportSummary=JSON.stringify(layoutCounts);
     console.log('Geometry viewport audit: '+geometryViewportSummary);
     assert(!layoutFailures.length,'Geometry viewport audit: '+layoutFailures.slice(0,40).join('; '));
