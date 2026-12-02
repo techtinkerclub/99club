@@ -2065,7 +2065,9 @@ async function run(){
         const along=p=>p.reduce((sum,v,i)=>sum+(v-retainedOrigin[i])*u[i],0),across=p=>p.reduce((sum,v,i)=>sum+(v-retainedOrigin[i])*n[i],0);
         const checkContact=()=>{const edge=overlay.querySelector('[data-ag-docked-square-base]');assert(edge,'Docked base highlighted');const ends=[[+edge.getAttribute('x1'),+edge.getAttribute('y1')],[+edge.getAttribute('x2'),+edge.getAttribute('y2')]];assert(ends.every(p=>Math.abs(across(p))<.001&&along(p)>=-.001&&along(p)<=magnitude+.001),'Actual square base contacts ruler and fits within finite ruler edge');return ends};
         alignBase.click();assert(alignBase.getAttribute('aria-pressed')==='true'&&slide.getAttribute('aria-pressed')==='true','Alignment activates contact-preserving sliding');
-        checkContact();
+        checkContact();assert(alignBase.getAttribute('aria-label')==='Release ruler','Docking has an explicit release action');
+        alignBase.click();assert(alignBase.getAttribute('aria-label')==='Align base to ruler'&&slide.getAttribute('aria-pressed')==='false'&&!overlay.querySelector('[data-ag-docked-square-base]'),'Release restores free movement without moving the ruler');
+        alignBase.click();checkContact();
         for(const shift of [-500,500]){
           const p=handlePosition(inspectSvg,'centre');dragInstrument(inspectSvg,p,p.map((v,i)=>v+shift*u[i]+70*n[i]));checkContact();
         }
@@ -3498,7 +3500,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         const expectDock=(kind,end=null)=>{const t=pose(kind),dx=t.x-rulerPose.x,dy=t.y-rulerPose.y,k=dx*u[0]+dy*u[1];assert(utensil(kind).dataset.agUtensilDock===rulerPose.id&&close(t.angle,rulerPose.angle)&&close(dx*n[0]+dy*n[1],0)&&k>=-.01&&k+t.size<=rulerPose.size+.01,'Set square rests on finite ruler edge: '+kind);if(end!==null)assert(close(k,end),'Docked square stops exactly at ruler endpoint: '+kind);assert(JSON.stringify(pose('ruler'))===JSON.stringify(rulerPose),'Docking never moves ruler');assert(JSON.stringify(cap().demo.labDrawing)===original,'Docking never mutates mathematical drawing')};
         for(const kind of ['square45','square30']){
           select(kind);assert(action('square-dock')?.getAttribute('aria-label')==='Align base to ruler','Dock action available with retained ruler');
-          action('square-dock').click();expectDock(kind);assert(action('square-dock').getAttribute('aria-pressed')==='true'&&!action('square-slide'),'Docking replaces free slide modes');
+          action('square-dock').click();expectDock(kind);assert(action('square-dock').getAttribute('aria-pressed')==='true'&&!action('square-slide'),'Docking replaces free slide modes');const base=utensil(kind).querySelector('[data-ag-docked-square-base]');assert(base&&Number(base.getAttribute('x2'))===pose(kind).size&&!utensil(kind).querySelector('[data-ag-square-slide-guide]'),'Docked square highlights only its finite contact edge');
           for(const sign of [1,-1]){
             const t=pose(kind),p=[t.x,t.y],q=[p[0]+sign*u[0]*1000+n[0]*160,p[1]+sign*u[1]*1000+n[1]*160];event(utensil(kind).querySelector('[data-geometry-instrument]'),'pointerdown',p,92);event(work,'pointermove',q,92);event(work,'pointerup',q,92);expectDock(kind,sign===1?rulerPose.size-t.size:0);
           }
@@ -3617,6 +3619,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       action('remove').click();assert(work.querySelectorAll('[data-ag-utensil-kind="ruler"]').length===1,'Local removal affects only the duplicate');
       const remaining=utensil('ruler');event(remaining.querySelector('rect'),'pointerdown',[origin[0]+10,origin[1]-100],76);event(work,'pointerup',[origin[0]+10,origin[1]-100],76);
       action('remove').click();assert(!utensil('ruler')&&work.querySelectorAll('[data-ag-utensil]').length===3,'Remove affects only the selected measuring utensil');
+      {const square=utensil('square45'),m=square.transform.baseVal.getItem(0).matrix;event(square,'pointerdown',[m.e,m.f],93);event(work,'pointerup',[m.e,m.f],93);assert(!action('square-dock')&&doc.querySelector('.gd-ag-utensils .gd-ag-inspect-message').textContent.includes('Add a ruler, position it'),'Set square explains docking prerequisites when no ruler is present')}
       action('visibility').click();assert(!work.querySelector('[data-ag-utensil]'),'Hide removes all utensil graphics without deleting them');
       action('visibility').click();assert(work.querySelectorAll('[data-ag-utensil]').length===3,'Show restores independently placed utensils');
       action('visibility').click();tool('measuring-tools').click();max.click();await tick(150);
