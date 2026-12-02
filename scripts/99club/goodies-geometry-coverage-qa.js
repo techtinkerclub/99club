@@ -234,6 +234,23 @@ for(const [id,label,mode,year] of M.FAMILIES){
    }
    assert(ans.length===3&&ans.every((v,i)=>near(v,expected[i])),'Linked geometry agrees with independent geometry: '+id);
   }
+  if(['linked-isosceles','linked-right-triangle'].includes(id)){
+   const m=M.linkedGeometry(t),[A,B,C]=m.points,answers=t.parts.map(p=>p.answer),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+   const angle=(a,o,b)=>{const u=[a[0]-o[0],a[1]-o[1]],v=[b[0]-o[0],b[1]-o[1]];return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
+   let expected;
+   if(id==='linked-isosceles'){
+    const left=angle(B,A,C),right=angle(A,B,C),apex=angle(A,C,B),extension=[B[0]+B[0]-A[0],B[1]+B[1]-A[1]];
+    assert(near(dist(A,C),dist(B,C))&&near(apex,t.linkedApex)&&near(left+right+apex,180),'Isosceles diagram matches equal-side marks and given apex');
+    expected=[left,right,angle(extension,B,C)];
+    assert(near(right+expected[2],180),'Exterior angle uses the actual extended baseline');
+   }else{
+    const ab=dist(A,B),ac=dist(A,C),bc=dist(B,C),area=Math.abs((B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]))/2;
+    assert(near(angle(B,A,C),90)&&near(ab,t.baseLength)&&near(ac,t.length)&&near(bc,t.hypotenuse),'Right-triangle diagram matches the given legs and Pythagorean triple');
+    assert(near(ab*ab+ac*ac,bc*bc),'Pythagorean relationship holds');
+    expected=[bc,ab+ac+bc,area];
+   }
+   assert(answers.length===expected.length&&answers.every((v,i)=>near(v,expected[i])),'Independent linked triangle answer: '+id);
+  }
   if(['linked-equal-area-triangle','linked-equal-area-parallelogram','linked-l-area'].includes(id)){
    const m=M.linkedGeometry(t),p=m.points,answers=t.parts.map(q=>q.answer),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
    // Independent shoelace area and Euclidean perimeter, from the actual
