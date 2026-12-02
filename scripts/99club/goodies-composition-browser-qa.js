@@ -5159,7 +5159,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
         const t=M.generate({type,enrichment:false},rng),m=M.linkedGeometry(t),r=m.points.slice(0,4),shape=m.points.slice(4,-1);
         const A=M.polygonArea(r),B=M.polygonArea(shape),h=Math.hypot(m.top[0]-m.foot[0],m.top[1]-m.foot[1]);
         assert(Math.abs(A-B)<1e-8&&A===t.parts[0].answer&&Math.abs(h-t.parts[1].answer)<1e-8,'Independent polygon area and perpendicular height agree with answers: '+type);
-        assert(t.parts.length===2&&G.challengeKit.pupilAnswerCorrect(M.pupilSpec(t),t.parts.map(p=>String(p.answer)),t.answer),'Both linked answers assess correctly');
+        assert(t.parts.length===2&&G.challengeKit.pupilAnswerCorrect(G.angles.pupilSpec(t),t.parts.map(p=>String(p.answer)),t.answer),'Both linked answers assess correctly');
       }
       const t=M.generate({type},()=>.37),item=P.record(id,'challenge',t),pupil=P.renderItem(item,false),key=P.answerGraphic(item);
       for(const svg of [pupil,key]){
