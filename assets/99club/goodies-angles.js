@@ -5332,7 +5332,8 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    const body=layer.children[before];if(body){body.setAttribute('data-ag-instrument-pose',kind);body.setAttribute('data-ag-instrument-retained',String(!selected))}
    if(!selected)return;
    if(docked&&kind.startsWith('square')){const {v}=squareGeometry(centre,start,kind,corner,direction);el('line',{x1:centre[0],y1:centre[1],x2:v[0],y2:v[1],stroke:'#16796e','stroke-width':2.6,'data-ag-docked-square-base':'1'})}
-   const zero=polar(...centre,handleRadius,start);
+   // The drawing handle must use the same exact geometry as the instrument edge.
+   const zero=exactPolar(...centre,handleRadius,start);
    el('line',{x1:centre[0],y1:centre[1],x2:zero[0],y2:zero[1],stroke:'#b77b32','stroke-width':2.5});
    el('circle',{cx:centre[0],cy:centre[1],r:7,fill:'#fff',stroke:'#287c70','stroke-width':2,'data-ag-measure-centre':'1'});
    el('circle',{cx:zero[0],cy:zero[1],r:8,fill:'#e4b56a',stroke:'#fff','stroke-width':2,'data-ag-measure-handle':'1'});
