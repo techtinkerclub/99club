@@ -678,9 +678,16 @@ async function run(){
     assert(P.canGenerate('geoboard')&&G.types().length===84,'Geoboard supports all eighty-four publication families');
     const multi=id=>['cut-four-four-squares-rectangle','cut-four-two-triangles','cut-four-three-squares','cut-three-four-squares','cut-three-square-quarters','cut-three-triangle-quarters','cut-junction-thirds','cut-junction-squares','cut-junction-mixed','cut-square-thirds','cut-rectangle-three-squares','cut-rectangle-three-rectangles','cut-square-quarters','cut-rectangle-four-triangles','cut-triangle-thirds'].includes(id);
     const reflection=id=>id.startsWith('reflect-')||id==='symmetry-complete-half';
-    const draft=P.createDocument();
-    for(const {id} of G.types())draft.generate('geoboard',{gridSize:11,responseLines:2},1,id,()=>0.15);
-    const items=draft.list(),build=items.find(item=>item.data.type==='build-area');
+    // The catalogue is larger than the per-worksheet 80-item safety limit.
+    // Exercise every family across independent, bounded publication drafts.
+    const types=G.types(),items=[];
+    for(let start=0;start<types.length;start+=40){
+      const draft=P.createDocument();
+      for(const {id} of types.slice(start,start+40))draft.generate('geoboard',{gridSize:11,responseLines:2},1,id,()=>0.15);
+      items.push(...draft.list());
+    }
+    assert(items.length===types.length&&new Set(items.map(item=>item.data.type)).size===types.length,'Every Geoboard family generated across bounded drafts');
+    const build=items.find(item=>item.data.type==='build-area');
     const pupil=P.renderItem(build,false),teacher=P.answerGraphic(build);
     assert(pupil.querySelectorAll('[data-ge-paper-pin]').length===121&&teacher.querySelectorAll('[data-ge-paper-pin]').length===121,'11 by 11 grid renders exactly 121 pins');
     assert(!pupil.querySelector('[data-ge-paper-shape]')&&teacher.querySelector('[data-ge-paper-shape]'),'Construction pupil grid is blank and teacher diagram is solved');
