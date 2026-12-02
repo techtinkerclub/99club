@@ -5309,7 +5309,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
     const given=JSON.parse(JSON.stringify(cap()));
     doc.querySelector('[data-co-challenge-type="plot-coordinate"]').click();doc.getElementById('co-generate').click();await tick();
     const svg=doc.getElementById('co-svg'),r=svg.getBoundingClientRect(),min=Number(svg.dataset.coMin),max=Number(svg.dataset.coMax),step=516/(max-min);
-    const match=cap().challenge.targetCoordinate.match(/-?\d+/g).map(Number);
+    const match=cap().challenge.targetCoordinate.match(/-?[0-9]+/g).map(Number);
     svg.dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:r.left+(42+(match[0]-min)*step)/600*r.width,clientY:r.top+(42+(max-match[1])*step)/600*r.height}));
     await tick();assert(cap().diagram.points.length===1&&cap().diagram.points[0].x===match[0]&&cap().diagram.points[0].y===match[1],'Plot challenge records pupil point');
     doc.querySelector('[data-gd-pupil-check]').click();await tick();
