@@ -3486,6 +3486,15 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       doc.querySelector('[data-ag-tool="zoom-in"]').click();verifyBisectors('A4 full board zoomed in');doc.querySelector('[data-ag-tool="zoom-out"]').click();
       const original=JSON.stringify(cap().demo.labDrawing),tool=id=>doc.querySelector('[data-ag-tool="'+id+'"]'),add=kind=>doc.querySelector('[data-ag-utensil-add="'+kind+'"]').click(),action=id=>doc.querySelector('[data-ag-utensil-action="'+id+'"]'),utensil=kind=>work.querySelector('[data-ag-utensil-kind="'+kind+'"]');
       tool('measuring-tools').click();
+      const emptyPencil=tool('physical-pencil'),emptyKind=doc.querySelector('[data-ag-physical-pencil-kind]');
+      emptyPencil.click();
+      for(const kind of ['segment','ray','line']){
+        emptyKind.value=kind;emptyKind.dispatchEvent(new win.Event('change',{bubbles:true}));
+        for(const p of [[70,120],[220,180]]){previewPointer('pointerdown',p);previewPointer('pointerup',p)}
+        assert(JSON.stringify(cap().demo.labDrawing)===original&&!work.querySelector('[data-ag-construction-edge-guide]'),'Physical pencil cannot draw '+kind+' without an instrument');
+      }
+      emptyKind.value='segment';emptyKind.dispatchEvent(new win.Event('change',{bubbles:true}));tool('position-utensils').click();
+      const eraser=tool('physical-eraser');assert(doc.querySelector('[data-ag-physical-panel]').contains(eraser),'Geometry set contains its own eraser');eraser.click();assert(eraser.getAttribute('aria-pressed')==='true','Physical eraser selects the shared erase tool');tool('position-utensils').click();
       for(const kind of ['ruler','protractor','square45','square30']){
         tool('segment').click();previewPointer('pointerdown',[70,120]);previewPointer('pointerup',[70,120]);assert(tool('segment').getAttribute('aria-pressed')==='true','Construction tool can be selected while measuring palette is open');
         add(kind);assert(tool('select').getAttribute('aria-pressed')==='true'&&JSON.stringify(cap().demo.labDrawing)===original,'Adding '+kind+' cancels construction without committing provisional points');
