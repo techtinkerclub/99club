@@ -3892,14 +3892,14 @@ function methodPublication(data,teacher=false){
 }
 // Small purpose-specific diagrams keep the main explorer uncluttered.
 // Teaching graphics share the same collision-aware, upright edge labels as geometry diagrams.
-function teachingDimensions(add,{bounds,lines=[],size=13,reserved=[]}={}){
+function teachingDimensions(add,{bounds,lines=[],size=13,reserved=[],exteriorPolygons=[]}={}){
  const occupied=reserved.slice();
  return (a,b,value,options={})=>{
-   const fontSize=options.size||size,placement=dimensionPlacement(a,b,value,{size:fontSize,offset:options.offset||16,outside:options.outside,lines:[...lines,...(options.lines||[])],occupied,bounds});
+   const fontSize=options.size||size,polygons=options.exteriorPolygons??exteriorPolygons,placement=dimensionPlacement(a,b,value,{size:fontSize,offset:options.offset||16,outside:options.outside,lines:[...lines,...(options.lines||[])],occupied,bounds,exteriorPolygons:polygons});
    if(!placement)return null;
    occupied.push(placement.box);
    const [x,y]=placement.p;
-   return add('text',{x,y,'font-family':'Arial,sans-serif','font-size':fontSize,'text-anchor':'middle','dominant-baseline':'central',fill:'#263e43','paint-order':'stroke',stroke:'#fff','stroke-width':3,transform:'rotate('+placement.angle+' '+x+' '+y+')','data-ag-teaching-dimension':'1',...(options.attrs||{})},value);
+   return add('text',{x,y,'font-family':'Arial,sans-serif','font-size':fontSize,'text-anchor':'middle','dominant-baseline':'central',fill:'#263e43','paint-order':'stroke',stroke:'#fff','stroke-width':3,transform:'rotate('+placement.angle+' '+x+' '+y+')','data-ag-teaching-dimension':'1',...(polygons.length?{'data-ag-dimension-position':placement.exterior?'outside':'inside-fallback'}:{}),...(options.attrs||{})},value);
  };
 }
 function shapeReferenceGraphic(m,kind){
@@ -3943,10 +3943,10 @@ function shapeReferenceGraphic(m,kind){
      add('polyline',{points:corner.map(v=>v.join(',')).join(' '),fill:'none',stroke:'#b56d2c','stroke-width':1.5,'data-ag-reference-right-angle':'1'});
      if(parallelSide)line(...parallelSide.map(map),{stroke:'#277b70','stroke-width':3,'data-ag-reference-parallel-base':'1'});
      const dimensions=teachingDimensions(add,{size:10,bounds:[3,3,W-3,163],lines:[...v.map((point,i)=>[point,v[(i+1)%n]]),[Q,F],...(extension?[extension]:[]),[corner[0],corner[1]],[corner[1],corner[2]]]});
-     dimensions(A,B,'b = '+fmt(labDist(a,b)/LAB_UNIT)+' cm',{outside:labAt(mid(A,B),h1,-20)});
+     dimensions(A,B,'b = '+fmt(labDist(a,b)/LAB_UNIT)+' cm',{outside:labAt(mid(A,B),h1,-20),exteriorPolygons:[v]});
      dimensions(F,Q,'h = '+fmt(labDist(q,f)/LAB_UNIT)+' cm',{outside:labAt(mid(F,Q),u1,labDot(labSub(F,A),u1)<ul/2?-20:20)});
      const trapezium=n===4&&m.quad.parallelPairs.length===1;
-     if(trapezium&&parallelSide){const [C,D]=parallelSide.map(map);dimensions(C,D,'a = '+fmt(labDist(...parallelSide)/LAB_UNIT)+' cm',{outside:labAt(mid(C,D),h1,20),attrs:{'data-ag-reference-second-base':'1'}})}
+     if(trapezium&&parallelSide){const [C,D]=parallelSide.map(map);dimensions(C,D,'a = '+fmt(labDist(...parallelSide)/LAB_UNIT)+' cm',{outside:labAt(mid(C,D),h1,20),exteriorPolygons:[v],attrs:{'data-ag-reference-second-base':'1'}})}
      label([160,174],n===3?'A = ½ × b × h':trapezium?'A = ½ × (a + b) × h':'A = b × h');
    }else if(m.quad?.kind==='Kite'){
      line(v[0],v[2],{'data-ag-reference-area-diagonal':'AC'});line(v[1],v[3],{stroke:'#b56d2c','data-ag-reference-area-diagonal':'BD'});
@@ -3985,9 +3985,9 @@ function areaComparisonGraphic(m,reveal=true,challenge=false,interactive=false){
    if(interactive&&i===1){const p=map(m.kind==='base-height'?[s.apex,s.height]:[s.width,0]);add('circle',{cx:p[0],cy:p[1],r:12,fill:'#fff',stroke:'#a56a2e','stroke-width':2.5,'data-ag-comparison-handle':'1','data-ag-comparison-origin':origin,'data-ag-comparison-scale':scale});add('path',{d:'M '+(p[0]-7)+' '+p[1]+' H '+(p[0]+7)+' M '+(p[0]-7)+' '+p[1]+' l 4 -4 m -4 4 l 4 4 M '+(p[0]+7)+' '+p[1]+' l -4 -4 m 4 4 l -4 4',fill:'none',stroke:'#a56a2e','stroke-width':1.8,'pointer-events':'none'});}
    const left=map([0,0]),right=map([s.width,0]),heightBottom=map([m.kind==='base-height'?s.apex:0,0]),heightTop=map([m.kind==='base-height'?s.apex:0,s.height]),edges=v.map((p,j)=>[p,v[(j+1)%v.length]]),dims=teachingDimensions(add,{bounds:[i*320+4,56,(i+1)*320-4,247],size:interactive?12:17,lines:[...edges,[heightBottom,heightTop]]});
    const widthText=(m.kind==='base-height'?'b = ':'w = ')+fmt(s.width)+' cm',heightText='h = '+(hidden?'?':fmt(s.height)+' cm');
-   if(!dims(left,right,widthText,{outside:[cx,230],attrs:{'data-ag-area-comparison-width':i}}))dims(left,right,widthText,{size:10,outside:[cx,230],attrs:{'data-ag-area-comparison-width':i}});
+   if(!dims(left,right,widthText,{outside:[cx,230],exteriorPolygons:[v],attrs:{'data-ag-area-comparison-width':i}}))dims(left,right,widthText,{size:10,outside:[cx,230],exteriorPolygons:[v],attrs:{'data-ag-area-comparison-width':i}});
    const side=m.kind==='base-height'&&s.apex>s.width/2?1:-1;
-   if(!dims(heightBottom,heightTop,heightText,{outside:[heightBottom[0]+side*30,(heightBottom[1]+heightTop[1])/2],attrs:{'data-ag-area-comparison-height-label':i}}))dims(heightBottom,heightTop,heightText,{size:10,outside:[heightBottom[0]+side*30,(heightBottom[1]+heightTop[1])/2],attrs:{'data-ag-area-comparison-height-label':i}});
+   if(!dims(heightBottom,heightTop,heightText,{exteriorPolygons:m.kind==='base-height'?[]:[v],outside:[heightBottom[0]+side*30,(heightBottom[1]+heightTop[1])/2],attrs:{'data-ag-area-comparison-height-label':i}}))dims(heightBottom,heightTop,heightText,{size:10,exteriorPolygons:m.kind==='base-height'?[]:[v],outside:[heightBottom[0]+side*30,(heightBottom[1]+heightTop[1])/2],attrs:{'data-ag-area-comparison-height-label':i}});
    // A challenge must preserve the stated givens while hiding only the target
    // and any intermediate unknown. Prediction mode still hides both metrics.
    const areaKnown=reveal||challenge&&(i===0||m.kind==='area'),perimeterKnown=reveal||challenge&&(i===0||m.kind==='perimeter');
@@ -4042,7 +4042,7 @@ function shapeMeasureGraphic(m,mode='area',count){
      line(c,p,{stroke:'#996221','stroke-width':2,'stroke-dasharray':'5 4','data-ag-measure-height':'1'});
      const r=labAt(p,side,mark),q=labAt(p,up,mark);add('path',{d:'M '+r.join(' ')+' L '+labAt(r,up,mark).join(' ')+' L '+q.join(' '),stroke:'#35565a',fill:'none','stroke-width':1.4,'data-ag-measure-right':'1'});
      const dimensions=teachingDimensions(add,{bounds:[4,4,W-4,239],lines:[...v.map((point,i)=>[point,v[(i+1)%n]]),[c,p],...(t<0?[[a,p]]:t>len?[[b,p]]:[])]});
-     dimensions(a,b,'b = '+fmt(m.edges[0].length)+' cm',{outside:labAt(labAt(a,u,.5),up,-20),attrs:{'data-ag-measure-base-label':'1'}});
+     dimensions(a,b,'b = '+fmt(m.edges[0].length)+' cm',{outside:labAt(labAt(a,u,.5),up,-20),exteriorPolygons:[v],attrs:{'data-ag-measure-base-label':'1'}});
      dimensions(p,c,'h = '+fmt(2*m.area/m.edges[0].length)+' cm',{outside:labAt(labAt(p,h,.5),along,t<len/2?-20:20),attrs:{'data-ag-measure-height-label':'1'}});
    }
    const subtotal=progress.subtotal;label(250,253,n===3?'Area is the space inside the triangle':'Piece '+count+': '+fmt(progress.added)+' cm²'+(progress.complete?' · All pieces counted':''),{'data-ag-measure-added':'area'});label(250,278,(progress.complete?'Total area: ':'Area so far: ')+fmt(subtotal)+' cm²',{'font-weight':700,'data-ag-measure-total':'area'});
@@ -4050,7 +4050,7 @@ function shapeMeasureGraphic(m,mode='area',count){
    poly(v,{fill:'none',stroke:progress.complete?'#b56d2c':'#9caeab','stroke-width':progress.complete?5:2.5,'stroke-linejoin':'round','data-ag-measure-boundary':'1'});
    if(!progress.complete)for(const e of m.edges.slice(0,count)){const a=v[e.from],b=v[e.to];add('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:e.from===count-1?'#a56a2e':'#277b70','stroke-width':e.from===count-1?6:4,'stroke-linecap':'round','data-ag-measure-counted-edge':e.from})}
    const reserved=[];for(const [i,p] of v.entries()){const q=vertexLabel(p,v[(i+n-1)%n],v[(i+1)%n],16);reserved.push(labelBox(q,0,pointName(i),14));label(q[0],q[1],pointName(i),{'font-size':14,'dominant-baseline':'central','paint-order':'stroke',stroke:'#fff','stroke-width':3,'data-ag-measure-vertex':i})}
-   const dimensions=teachingDimensions(add,{bounds:[4,4,W-4,239],lines:v.map((point,i)=>[point,v[(i+1)%n]]),reserved});
+   const dimensions=teachingDimensions(add,{bounds:[4,4,W-4,239],lines:v.map((point,i)=>[point,v[(i+1)%n]]),reserved,exteriorPolygons:[v]});
    const shown=progress.complete?(n<=6?m.edges:m.regular?[m.edges[0]]:[]):[m.edges[count-1]];
    for(const e of shown){const a=v[e.from],b=v[e.to],mid=labAt(a,labSub(b,a),.5),u=labSub(b,a),len=Math.hypot(...u),normal=[u[1]/len,-u[0]/len],probe=labAt(mid,normal,5),sign=labContains(v,probe)?-1:1;dimensions(a,b,fmt(e.length)+' cm',{outside:labAt(mid,normal,sign*20),attrs:{'data-ag-measure-side':e.from}})}
    label(250,253,progress.complete?'Add the '+n+' outside sides':pointName(m.edges[count-1].from)+pointName(m.edges[count-1].to)+' = '+fmt(progress.added)+' cm · '+count+' of '+n+' sides',{'data-ag-measure-added':'perimeter'});label(250,278,(progress.complete?'Perimeter: ':'Distance so far: ')+fmt(progress.subtotal)+' cm',{'font-weight':700,'data-ag-measure-total':'perimeter'});
@@ -4120,7 +4120,7 @@ function basicAreaProgress(m,step){
 }
 function basicAreaGraphic(m,show=true,step){
  const progress=basicAreaProgress(m,step);
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=500,H=310,s=Math.min(340/m.w,190/m.h),x=250-m.w*s/2,y=130-m.h*s/2,pt=(a,b)=>[x+a*s,y+b*s];
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=500,H=310,s=Math.min(340/m.w,(m.kind==='Kite'?190:170)/m.h),x=250-m.w*s/2,y=130-m.h*s/2,pt=(a,b)=>[x+a*s,y+b*s];
  const add=(tag,attrs,value)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(value!=null)el.textContent=value;svg.append(el);return el},label=(x,y,t,attrs={})=>add('text',{x,y,'font-family':'Arial,sans-serif','font-size':16,'text-anchor':'middle',fill:'#27494c',...attrs},t),fmt=v=>Number(v.toFixed(2));
  const line=(a,b,attrs={})=>{const p=pt(...a),q=pt(...b);add('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:'#277b70','stroke-width':1.5,...attrs})};
  const poly=(pts,attrs)=>add('polygon',{points:pts.map(q=>pt(...q).join(',')).join(' '),...attrs});
@@ -4140,7 +4140,7 @@ function basicAreaGraphic(m,show=true,step){
  const rectangle=[[0,0],[m.w,0],[m.w,m.h],[0,m.h]],outline=m.kind==='Kite'?[[0,m.b],[m.a,0],[m.w,m.b],[m.a,m.h]]:rectangle;
  const segments=points=>points.map((p,i)=>[pt(...p),pt(...points[(i+1)%points.length])]);
  const lines=[...segments(outline),...(m.kind==='Kite'?[[pt(0,m.b),pt(m.w,m.b)],[pt(m.a,0),pt(m.a,m.h)],...(show?segments(rectangle):[])]:[])];
- const dims=teachingDimensions(add,{bounds:[4,4,W-4,246],size:14,lines});
+ const dims=teachingDimensions(add,{bounds:[4,4,W-4,246],size:14,lines,exteriorPolygons:m.kind==='Kite'?[]:[rectangle.map(p=>pt(...p))]});
  if(m.kind==='Kite'){
    const horizontal='d₁ = '+fmt(m.w)+' cm',vertical='d₂ = '+fmt(m.h)+' cm';
    const left=pt(0,m.b),right=pt(m.w,m.b),top=pt(m.a,0),bottom=pt(m.a,m.h);
@@ -4167,7 +4167,7 @@ function pythagorasSquaresGraphic(p){
  svg.setAttribute('viewBox','0 0 500 330');svg.dataset.agPythagorasSquares='1';svg.setAttribute('role','img');svg.setAttribute('aria-label','The areas of the squares on the two shorter sides add to the area of the square on the hypotenuse.');
  add('rect',{width:500,height:330,fill:'#fff'});regions.forEach((r,i)=>{poly(r,{fill:['#c9e8db','#c9e1ef','#f5dcac'][i],stroke:'#52676e','stroke-width':1.8,'data-ag-pythagoras-side-square':i});const q=map([0,1].map(k=>r.reduce((sum,p)=>sum+p[k],0)/4)),v=[p.a,p.b,p.c][i];label(q[0],q[1],['a²','b²','c²'][i],{'font-weight':700,'font-size':Math.min(18,v*s/4)});if(v*s>75)label(q[0],q[1]+17,fmt(v*v)+' cm²',{'font-size':12})});poly([a,b,c],{fill:'#fff',stroke:'#35565a','stroke-width':2,'data-ag-pythagoras-triangle':'1'});const q=map(a),mark=Math.min(9,p.a*s*.18,p.b*s*.18),corner=[[q[0]+mark,q[1]],[q[0]+mark,q[1]-mark],[q[0],q[1]-mark]];add('polyline',{points:corner.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#35565a','stroke-width':1.5});
  const edges=regions.flatMap(r=>r.map((p,i)=>[map(p),map(r[(i+1)%r.length])])),reserved=regions.flatMap((r,i)=>{const q=map([0,1].map(k=>r.reduce((sum,p)=>sum+p[k],0)/4)),v=[p.a,p.b,p.c][i];return [labelBox([q[0],q[1]-5],0,['a²','b²','c²'][i],Math.min(18,v*s/4)),...(v*s>75?[labelBox([q[0],q[1]+12],0,fmt(v*v)+' cm²',12)]:[])]});
- const dims=teachingDimensions(add,{bounds:[3,3,497,291],size:12,lines:[...edges,[corner[0],corner[1]],[corner[1],corner[2]]],reserved});for(const [name,u,v,side] of [['a',a,b,c],['b',a,c,b],['c',b,c,a]])dims(map(u),map(v),name,{outside:map(side),offset:10,attrs:{'data-ag-pythagoras-side-dimension':name}});label(250,305,'a² + b² = c²',{'font-size':22,'font-weight':700});label(250,325,fmt(p.a*p.a)+' + '+fmt(p.b*p.b)+' ≈ '+fmt(p.c*p.c)+' cm²',{'font-size':13});return svg;
+ const dims=teachingDimensions(add,{bounds:[3,3,497,291],size:12,lines:[...edges,[corner[0],corner[1]],[corner[1],corner[2]]],reserved,exteriorPolygons:[[a,b,c].map(map)]});for(const [name,u,v,side] of [['a',a,b,c],['b',a,c,b],['c',b,c,a]])dims(map(u),map(v),name,{outside:labAt(labAt(map(u),labSub(map(v),map(u)),.5),labSub(labAt(map(u),labSub(map(v),map(u)),.5),map(side)),1),offset:10,attrs:{'data-ag-pythagoras-side-dimension':name}});label(250,305,'a² + b² = c²',{'font-size':22,'font-weight':700});label(250,325,fmt(p.a*p.a)+' + '+fmt(p.b*p.b)+' ≈ '+fmt(p.c*p.c)+' cm²',{'font-size':13});return svg;
 }
 function pythagorasGraphic(p,index){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),W=500,H=265,scale=190/p.L;
@@ -4260,7 +4260,7 @@ function measurementGraphic(m){
    const x=175,y=42,size=210,cell=size/10,small=m.unit==='m'?10:1;
    rect(x,y,size,size,{'data-ag-measurement-unit-square':'1'});rect(x,y,cell,cell,{fill:'#f3d9a8',stroke:'none','data-ag-measurement-unit-cell':'1'});
    for(let i=1;i<10;i++){line([x+i*cell,y],[x+i*cell,y+size],{stroke:'#92b8b0','stroke-width':1});line([x,y+i*cell],[x+size,y+i*cell],{stroke:'#92b8b0','stroke-width':1})}
-   const dims=teachingDimensions(add,{bounds:[5,5,W-5,290],lines:[[[x,y],[x+size,y]],[[x,y],[x,y+size]],[[x+size,y],[x+size,y+size]],[[x,y+size],[x+size,y+size]]],size:15});
+   const dims=teachingDimensions(add,{bounds:[5,5,W-5,290],exteriorPolygons:[[[x,y],[x+size,y],[x+size,y+size],[x,y+size]]],lines:[[[x,y],[x+size,y]],[[x,y],[x,y+size]],[[x+size,y],[x+size,y+size]],[[x,y+size],[x+size,y+size]]],size:15});
    dims([x,y],[x+size,y],'1 '+m.unit+' = '+m.linearFactor+' '+m.smallUnit,{outside:[280,20]});dims([x,y],[x,y+size],'1 '+m.unit+' = '+m.linearFactor+' '+m.smallUnit,{outside:[145,147]});
    line([x+cell,y+cell/2],[420,70],{stroke:'#b56d2c','stroke-dasharray':'4 3'});label(468,65,small+' '+m.smallUnit+' × '+small+' '+m.smallUnit,{'font-size':13});label(468,84,(small*small)+' '+m.smallUnit+'²',{'font-size':13});
    label(280,296,'10 × 10 equal squares',{'font-weight':700});if(m.reveal)label(280,320,'100 × '+small*small+' = '+m.areaFactor+' '+m.smallUnit+'²',{'data-ag-measurement-answer':'1'});
@@ -4274,7 +4274,7 @@ function measurementGraphic(m){
      add('polygon',{points:v.map(p=>p.join(',')).join(' '),fill:m.reveal&&m.method==='split'?'none':'#d9eee6',stroke:'#277b70','stroke-width':2.5,'data-ag-measurement-compound':'1'});
      if(m.reveal&&m.method==='split'){line([x,p[1]],p,{stroke:'#b56d2c','stroke-dasharray':'5 4','data-ag-measurement-split':'1'});label(x+m.width*scale/2,y+(m.height-m.notchHeight)*scale/2,'1',{'font-weight':700});label(x+(m.width-m.notchWidth)*scale/2,p[1]+m.notchHeight*scale/2,'2',{'font-weight':700})}
    }
-   const dims=teachingDimensions(add,{bounds:[8,8,W-8,282],lines:edges,size:14});
+   const dims=teachingDimensions(add,{bounds:[8,8,W-8,282],lines:edges,size:14,exteriorPolygons:[v]});
    const lengths=m.kind==='scale'?[m.width,m.height,m.width,m.height]:[m.width,m.height-m.notchHeight,m.notchWidth,m.notchHeight,m.width-m.notchWidth,m.height];
    for(let i=0;i<edges.length;i++){if(m.kind==='scale'&&i>1)continue;const [a,b]=edges[i],u=labSub(b,a),n=Math.hypot(...u),mid=labAt(a,u,.5),outside=labAt(mid,[u[1]/n,-u[0]/n],22);dims(a,b,lengths[i]+' cm',{outside,attrs:{'data-ag-measurement-edge':i}});}
    label(280,296,m.kind==='scale'?'Drawing dimensions in centimetres':'All boundary lengths in centimetres',{'font-weight':700});if(m.reveal)label(280,320,m.kind==='scale'?'Real area '+(Math.abs(m.actualArea-Number(m.actualArea.toFixed(2)))>1e-9?'≈ ':'= ')+Number(m.actualArea.toFixed(2))+' m²':'Area = '+m.area+' cm²',{'data-ag-measurement-answer':'1'});
@@ -4441,7 +4441,7 @@ function classificationPicture(points){
    const dir=d[0]<-1e-8||Math.abs(d[0])<=1e-8&&d[1]<0?d.map(z=>-z):d;
    for(let j=0;j<=k;j++){const tip=labAt(labAt(a,u,.73),dir,(j-k/2)*8),back=labAt(tip,dir,-6);add('polyline',{points:[labAt(back,normal,4),tip,labAt(back,normal,-4)].map(q=>q.join(',')).join(' '),fill:'none',stroke:'#35565a','stroke-width':1.8,'data-ag-classification-parallel':pair,'data-ag-classification-edge':i})}
  }});
- if(n===3){const dims=teachingDimensions(add,{bounds:[4,4,W-4,228],size:12,lines:v.map((q,i)=>[q,v[(i+1)%n]])});for(let i=0;i<n;i++){const a=v[i],b=v[(i+1)%n],mid=labAt(a,labSub(b,a),.5);dims(a,b,Number((p.lengths[i]/LAB_UNIT).toFixed(2))+' cm',{outside:labAt(mid,labSub(mid,v[(i+2)%n]),1),offset:17,attrs:{'data-ag-classification-length':i}})}}
+ if(n===3){const dims=teachingDimensions(add,{bounds:[4,4,W-4,228],size:12,lines:v.map((q,i)=>[q,v[(i+1)%n]]),exteriorPolygons:[v]});for(let i=0;i<n;i++){const a=v[i],b=v[(i+1)%n],mid=labAt(a,labSub(b,a),.5);dims(a,b,Number((p.lengths[i]/LAB_UNIT).toFixed(2))+' cm',{outside:labAt(mid,labSub(mid,v[(i+2)%n]),1),offset:17,attrs:{'data-ag-classification-length':i}})}}
  label([210,246],quad?'Ticks: equal lengths · arrows: parallel sides':'Matching ticks show equal side lengths',{'font-weight':700});return svg;
 }
 function mountQuadrilateralFamily(container,m,demo){
