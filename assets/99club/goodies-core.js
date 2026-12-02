@@ -266,12 +266,12 @@ const INSTRUMENT_ICONS={
    function move(e){if(drag&&drag.id!==e.pointerId){e.stopImmediatePropagation();return}if(drag?.id!==e.pointerId)return;const p=locate(e);if(!p)return;e.preventDefault();e.stopImmediatePropagation();const changed=instruments.moveGesture(drag,p,instruments.screenScale(getSvg()),{spec:specs[drag.t.kind],step:unitsPerCm/10,align,read,precision:precision()});if(changed)onPaint()}
    function finish(e){if(drag&&drag.id!==e.pointerId){e.stopImmediatePropagation();return}if(drag?.id!==e.pointerId)return;if(e.type==='pointerup'){const p=locate(e);if(p)instruments.moveGesture(drag,p,instruments.screenScale(getSvg()),{spec:specs[drag.t.kind],step:unitsPerCm/10,align,read,precision:precision()})}instruments.finishGesture(drag,e.type==='pointerup');if(e.type==='pointerup'&&drag.moved&&(drag.t.kind==='ruler'||drag.handle==='rotate'||drag.handle==='resize'))releaseDock(drag.t);drag=null;e.stopImmediatePropagation();onPaint()}
    const svg=getSvg();svg.addEventListener('pointerdown',down,true);svg.addEventListener('pointermove',move,true);for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(type,finish,true);
-   function nearMeasuringEdge(p){
+   function nearMeasuringEdge(p,threshold=null){
      if(!visible)return null;
-     const m=getSvg().getScreenCTM(),tol=Math.min(8,4/Math.max(.001,Math.hypot(m?.a||1,m?.b||0))),matches=[];
+     const m=getSvg().getScreenCTM(),tol=threshold??Math.min(8,4/Math.max(.001,Math.hypot(m?.a||1,m?.b||0))),matches=[];
      for(const t of items){
        const a=[t.x,t.y],b=polar(...a,t.size,t.angle);
-       const near=(u,v)=>{const d=labSub(v,u),k=Math.max(0,Math.min(1,labDot(labSub(p,u),d)/(labDot(d,d)||1))),distance=labDist(p,labAt(u,d,k));if(distance<=tol)matches.push({angle:labAngle(u,v),distance,selected:t.id===selected})};
+       const near=(u,v)=>{const d=labSub(v,u),k=Math.max(0,Math.min(1,labDot(labSub(p,u),d)/(labDot(d,d)||1))),distance=labDist(p,labAt(u,d,k));if(distance<=tol)matches.push({a:u.slice(),b:v.slice(),angle:labAngle(u,v),distance,selected:t.id===selected})};
        if(t.kind==='protractor')near(polar(...a,t.size,t.angle+180),b);
        else if(t.kind.startsWith('square')){const c=polar(...a,t.size*(t.kind==='square30'?Math.sqrt(3):1),t.angle+90);near(a,b);near(a,c);near(b,c)}
        else near(a,b);
@@ -279,7 +279,7 @@ const INSTRUMENT_ICONS={
      matches.sort((a,b)=>Number(b.selected)-Number(a.selected)||a.distance-b.distance);
      return matches[0]||null;
    }
-   return {bar,paint,nearMeasuringEdge,add,cancelGesture,clear:()=>{cancelGesture();items=[];selected=null;onPaint()},toggle:()=>{cancelGesture();opened=!opened;if(!opened)selected=null;onPaint()},isOpen:()=>opened};
+   return {bar,paint,nearMeasuringEdge,hasDrawingEdges:()=>visible&&items.length>0,add,cancelGesture,clear:()=>{cancelGesture();items=[];selected=null;onPaint()},toggle:()=>{cancelGesture();opened=!opened;if(!opened)selected=null;onPaint()},isOpen:()=>opened};
  }
 
 // Shared magnetic alignment accepts only visible points and straight edges.
