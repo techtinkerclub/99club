@@ -2011,7 +2011,17 @@ async function run(){
       const instrumentUnchanged=()=>overlay.querySelector('[data-geometry-instrument="square45"]')&&JSON.stringify(handlePosition(inspectSvg,'centre'))===JSON.stringify(placedCentre)&&JSON.stringify(handlePosition(inspectSvg,'handle'))===JSON.stringify(placedHandle);
       drawMarks.click();assert(instrumentUnchanged(),'Draw marks keeps the aligned instrument in place');
       inspectTap(0);inspectTap(1);
-      assert(auxiliary.querySelectorAll('[data-ag-aux-mark="segment"]').length===1&&instrumentUnchanged(),'Draw guided segment without moving or removing the set square');
+      const firstSegment=auxiliary.querySelector('[data-ag-aux-mark="segment"]');
+      assert(firstSegment&&instrumentUnchanged(),'Draw guided segment without moving or removing the set square');
+      assert([['x1','y1'],['x2','y2']].every((keys,i)=>Math.hypot(...keys.map((k,j)=>+firstSegment.getAttribute(k)-inspectPoints[i][j]))<1e-5),'Starting at a shared square corner chooses the edge indicated by the second point');
+      // Start at the very same corner, then deliberately choose the other leg.
+      const squareOutline=overlay.querySelector('[data-me-square-body]').getAttribute('d').split(' Z')[0].split(' L ').map(v=>v.replace('M ','').split(' ').map(Number));
+      const otherLeg=squareOutline[2],tapSquare=p=>{const v=new iw.DOMPoint(...p).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:v.x,clientY:v.y}))};
+      tapSquare(placedCentre);tapSquare(otherLeg);
+      const squareMarks=[...auxiliary.querySelectorAll('[data-ag-aux-mark="segment"]')],otherMark=squareMarks[1],uOther=otherLeg.map((v,i)=>v-placedCentre[i]);
+      assert(squareMarks.length===2&&otherMark&&instrumentUnchanged(),'The same corner can guide a segment along the other leg');
+      assert([['x1','y1'],['x2','y2']].every(keys=>{const p=keys.map(k=>+otherMark.getAttribute(k));return Math.abs((p[0]-placedCentre[0])*uOther[1]-(p[1]-placedCentre[1])*uOther[0])/Math.hypot(...uOther)<1e-5}),'Second segment follows the other actual edge');
+      doc.querySelector('[data-ag-aux="undo"]').click();assert(auxiliary.querySelectorAll('[data-ag-aux-mark="segment"]').length===1,'Undo retains the first corner-guided segment');
       for(const kind of ['ray','line']){
         doc.querySelector('[data-ag-aux="'+kind+'"]').click();inspectTap(0);inspectTap(1);
         const mark=auxiliary.querySelector('[data-ag-aux-mark="'+kind+'"]'),a=[+mark.getAttribute('x1'),+mark.getAttribute('y1')],b=[+mark.getAttribute('x2'),+mark.getAttribute('y2')],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
