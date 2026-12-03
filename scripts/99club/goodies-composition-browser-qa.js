@@ -1977,6 +1977,10 @@ async function run(){
       const instrumentPicker=doc.querySelector('[data-ag-instrument]'),overlay=inspectSvg.querySelector('[data-ag-measure-overlay]'),physicalBtn=instrumentPicker.querySelector('[data-ag-instrument-choice="protractor"]');
       doc.querySelector('[data-ag-inspect="geometry-set"]').click();
       assert(instrumentPicker&&!instrumentPicker.closest('.gd-ag-inspect-tools').hidden&&instrumentPicker.querySelectorAll('[data-ag-instrument-choice]').length===5&&!doc.querySelector('[data-ag-inspect="ruler"],[data-ag-inspect="angle"],[data-ag-inspect="protractor"]'),'One visible physical toolbar without legacy guided shortcuts');
+      const toolTiles=[...instrumentPicker.children],tileRects=toolTiles.map(e=>e.getBoundingClientRect());
+      assert(toolTiles.length===6&&toolTiles[5].dataset.agInspect==='auxiliary'&&toolTiles[2].dataset.agInstrumentChoice==='compass','Geometry set contains five instruments and a pencil in the same grid');
+      assert(iw.getComputedStyle(instrumentPicker).display==='grid'&&tileRects.every(r=>Math.abs(r.width-tileRects[0].width)<2&&Math.abs(r.height-tileRects[0].height)<2),'Geometry set tiles have equal dimensions');
+      assert(tileRects[0].top===tileRects[2].top&&tileRects[3].top===tileRects[5].top&&tileRects[3].top>tileRects[0].top,'Geometry set tiles form two rows of three');
       physicalBtn.click();
       assert(overlay.querySelector('[data-geometry-instrument="protractor"]'),'One click immediately places physical protractor');
       dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
