@@ -18,6 +18,15 @@ assert(new Set(library.methods.map(m=>m.id)).size===library.methods.length,'Dupl
 assert(Object.keys(mapped).length===M.labTypes.length&&M.labTypes.every(id=>methods.has(mapped[id])),'Missing assessed construction mapping');
 assert(methods.size===new Set(Object.values(mapped)).size&&[...methods].every(id=>Object.values(mapped).includes(id)),'Unmapped illustrated method');
 for(const m of library.methods)assert(m.steps.length===m.graphics.frames.length,'Guide stage mismatch: '+m.id);
+for(const [id,answer,truths] of [['equilateral-isosceles','Always',[true]],['right-scalene','Sometimes',[true,false]],['equilateral-obtuse','Never',[false]]]){
+ const m=M.geometryReasoning(id);
+ assert(m.id===id&&m.answer===answer&&JSON.stringify(m.examples.map(e=>e.truth))===JSON.stringify(truths),'New reasoning statement has correct witnesses: '+id);
+ if(id==='equilateral-obtuse')assert(M.reasoningDrawingCheck({}, {type:'geometry-reasoning',reasoningId:id}).manual,'Impossible equilateral angle requires a general proof');
+ else{
+   const st={points:[],segments:[]};for(const ex of m.examples){const p=ex.points[0],start=st.points.length;st.points.push(...p.map(v=>[v[0]+start*500,v[1]]));st.segments.push(...p.map((_,i)=>[start+i,start+(i+1)%p.length]))}
+   assert(M.reasoningDrawingCheck(st,{type:'geometry-reasoning',reasoningId:id}).complete,'Relevant drawing witnesses accepted: '+id);
+ }
+}
 let seed=12345;
 const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const counts={generated:0,choice:0,multipart:0,construction:0,response:0};
@@ -77,6 +86,16 @@ for(const [id,label,mode,year] of M.FAMILIES){
    const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
+  }
+  if(['linked-triangle-angle-ratio','linked-point-angle-ratio'].includes(id)){
+   const m=M.linkedGeometry(t),tri=id==='linked-triangle-angle-ratio',total=tri?180:360,near=(a,b)=>Math.abs(a-b)<1e-7,angles=t.parts.map(p=>p.answer),r=t.angles;
+   assert(angles.every(a=>Number.isInteger(a)&&a>0&&a<total)&&near(angles.reduce((a,b)=>a+b,0),total)&&angles.every((a,i)=>near(a*r[0],angles[0]*r[i])),'Integer angles preserve ratio and correct total');
+   const vector=(a,b)=>a.map((v,i)=>v-b[i]),cross=(u,v)=>u[0]*v[1]-u[1]*v[0],dot=(u,v)=>u[0]*v[0]+u[1]*v[1],opening=(u,v)=>Math.atan2(Math.abs(cross(u,v)),dot(u,v))*180/Math.PI;
+   const p=m.points,actual=tri?p.map((v,i)=>opening(vector(p[(i+2)%3],v),vector(p[(i+1)%3],v))):p.slice(1).map((v,i)=>{const u=vector(v,p[0]),w=vector(p[1+(i+1)%3],p[0]);return ((Math.atan2(-cross(u,w),dot(u,w))*180/Math.PI)%360+360)%360});
+   assert(actual.every((a,i)=>near(a,angles[i])),'Independently measured geometric openings match ratio answers, including reflex turns');
+   const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight original equivalent wordings');
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved angle-ratio wording is reproducible');
   }
   if(['linked-rectangle-packing-grid','linked-rectangle-packing-mixed'].includes(id)){
    const m=M.linkedGeometry(t),W=t.width,H=t.height,a=t.baseLength,b=t.length,unit=a*b,area=M.polygonArea,near=(a,b)=>Math.abs(a-b)<1e-7;
