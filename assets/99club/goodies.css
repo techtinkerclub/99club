@@ -3067,8 +3067,8 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag
 #tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-full-panel-head strong {flex:1}
 #tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-full-panel-content {gap:6px}
 #tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-inspect-tools {justify-content:flex-start;gap:5px;margin:0;padding:0;border:0;background:transparent}
-#tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-instrument] {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px!important;width:100%;flex:1 0 100%;align-items:stretch!important}
-#tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-instrument] > .gd-ag-inspect-btn {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;width:100%;min-height:58px!important;height:auto!important;padding:5px 3px!important;white-space:normal;text-align:center}
+#tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-instrument] {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:5px!important;width:100%;flex:1 0 100%;align-items:stretch!important}
+#tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-instrument] > .gd-ag-inspect-btn {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;width:100%;min-height:58px!important;height:100%!important;box-sizing:border-box;padding:5px 3px!important;white-space:normal;text-align:center}
 #tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-instrument] > .gd-ag-inspect-btn svg {width:25px!important;height:25px!important}
 #tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-instrument] > .gd-ag-inspect-btn span {overflow-wrap:anywhere}
 #tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-measure="keep-instruments"] {margin-top:2px!important;width:100%;justify-content:flex-start}
