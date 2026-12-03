@@ -213,6 +213,7 @@ function timeAnswer(v,periodRequired=false){
   return {h:m[3]?(+m[1]%12)+(m[3]==='pm'?12:0):+m[1],m:+m[2],period:m[3]};
 }
 function orderedPartCorrect(part,value){
+ if(Array.isArray(part.choices))return part.choices.some(v=>cleanAnswer(v)===cleanAnswer(value))&&cleanAnswer(part.answer)===cleanAnswer(value);
  const actual=numericAnswer(value),expected=Number(part.answer),tolerance=Number(part.tolerance);
  return Number.isFinite(actual)&&Number.isFinite(expected)&&Math.abs(actual-expected)<=(Number.isFinite(tolerance)&&tolerance>0?tolerance+1e-8:1e-8);
 }
@@ -403,7 +404,7 @@ function pupilFields(spec){
   if(spec.kind==='quotient-remainder')return [{label:'Quotient',hint:'Number'},{label:'Remainder',hint:'0 if exact'}];
   if(spec.kind==='coordinate')return [{label:'x',hint:'x'},{label:'y',hint:'y'}];
   if(spec.kind==='metrics')return [{label:'Perimeter',hint:'units'},{label:'Area',hint:'square units'}];
-  if(spec.kind==='ordered-parts')return spec.parts.map(p=>({label:p.label,hint:'Number',unit:p.unit}));
+  if(spec.kind==='ordered-parts')return spec.parts.map(p=>({label:p.label,hint:'Number',unit:p.unit,choices:p.choices}));
   if(spec.kind==='partials')return spec.products.map((_,i)=>({label:'Part '+(i+1),hint:'Product'})).concat({label:'Total',hint:'Total'});
   return [{label:'Answer',hint:spec.hint||({number:'Number',money:'e.g. £2.50',fraction:'e.g. 2/3','fraction-form':'e.g. 2/3',mixed:'e.g. 1 2/3','clock-face':'e.g. 3:25','clock-24':'e.g. 15:25','clock-12':'e.g. 3:25 pm',set:'e.g. 1, 2, 4'}[spec.kind]||'Type your answer'),unit:spec.unit}];
 }
@@ -427,7 +428,7 @@ function pupilResponseHtml(challenge,spec){
   }else{
     const defs=pupilFields(spec);
     s.values=defs.map((_,i)=>s.values[i]||'');
-    fields=defs.map((f,i)=>'<label class="gd-pupil-field"><span>'+esc(f.label)+'</span><input type="text" '+(['number','unit','coordinate','metrics','partials','ordered-parts','quotient-remainder','money','fraction','fraction-form','mixed','clock-face','clock-24','clock-12','spoken','set','addition-equation','multiplication-equation','equation','expression','target-expression','fact','fact-family','multiplication'].includes(spec.kind)?'data-gd-keypad="'+esc(spec.kind)+'" inputmode="none"':'inputmode="text"')+' autocomplete="off" maxlength="240" data-gd-pupil-field="'+i+'" value="'+esc(s.values[i])+'" placeholder="'+esc(f.hint||'')+'"'+(s.correct||challenge.revealed?' disabled':'')+'>'+(f.unit?'<span>'+esc(f.unit)+'</span>':'')+'</label>').join('');
+    fields=defs.map((f,i)=>Array.isArray(f.choices)?'<div class="gd-pupil-part-choice"><span id="gd-part-label-'+i+'">'+esc(f.label)+'</span><div class="gd-pupil-choices" role="group" aria-labelledby="gd-part-label-'+i+'">'+f.choices.map(v=>'<button type="button" class="gd-btn" data-gd-pupil-choice="'+esc(v)+'" data-gd-pupil-part-index="'+i+'" aria-pressed="'+String(s.values[i]===v)+'"'+(s.correct||challenge.revealed?' disabled':'')+'>'+esc(v)+'</button>').join('')+'</div></div>':'<label class="gd-pupil-field"><span>'+esc(f.label)+'</span><input type="text" '+(['number','unit','coordinate','metrics','partials','ordered-parts','quotient-remainder','money','fraction','fraction-form','mixed','clock-face','clock-24','clock-12','spoken','set','addition-equation','multiplication-equation','equation','expression','target-expression','fact','fact-family','multiplication'].includes(spec.kind)?'data-gd-keypad="'+esc(spec.kind)+'" inputmode="none"':'inputmode="text"')+' autocomplete="off" maxlength="240" data-gd-pupil-field="'+i+'" value="'+esc(s.values[i])+'" placeholder="'+esc(f.hint||'')+'"'+(s.correct||challenge.revealed?' disabled':'')+'>'+(f.unit?'<span>'+esc(f.unit)+'</span>':'')+'</label>').join('');
   }
   return '<div class="gd-pupil-response">'+fields+'<button type="button" class="gd-btn gd-btn--primary" data-gd-pupil-check'+(!pupilReady(s)||s.correct||challenge.revealed?' disabled':'')+'>Check</button><span role="status" aria-live="polite" class="gd-pupil-feedback'+(challenge.revealed?'':s.correct?' is-correct':s.status?' is-wrong':'')+'">'+esc(challenge.revealed?'Answer shown':s.status)+'</span></div>';
 }
@@ -437,7 +438,7 @@ function updatePupilUi(panel,s){
   if(feedback){feedback.textContent=s.status;feedback.classList.toggle('is-correct',s.correct);feedback.classList.toggle('is-wrong',!!s.status&&!s.correct&&s.status!=='Answer shown')}
   panel.querySelectorAll('[data-gd-pupil-field],[data-gd-pupil-choice]').forEach(el=>{
     el.disabled=s.correct||s.challenge.revealed;
-    if(el.hasAttribute('data-gd-pupil-choice'))el.setAttribute('aria-pressed',String(el.dataset.gdPupilChoice===s.values[0]));
+    if(el.hasAttribute('data-gd-pupil-choice'))el.setAttribute('aria-pressed',String(el.dataset.gdPupilChoice===s.values[Number(el.dataset.gdPupilPartIndex||0)]));
   });
   const reveal=panel.closest('.gd-challenge-banner')?.querySelector('[data-board-action="reveal"]');
   if(reveal)reveal.hidden=s.correct&&!s.spec.explain;
@@ -461,7 +462,7 @@ function pupilEvent(e){
   if(!panel||!s||!panel.isConnected)return;
   const field=e.target.closest('[data-gd-pupil-field]'),choice=e.target.closest('[data-gd-pupil-choice]'),check=e.target.closest('[data-gd-pupil-check]');
   if(e.type==='input'&&field){s.values[Number(field.dataset.gdPupilField)]=field.value;s.status='';updatePupilUi(panel,s)}
-  if(e.type==='click'&&choice&&!choice.disabled){e.preventDefault();e.stopPropagation();s.values=[choice.dataset.gdPupilChoice];s.status='';updatePupilUi(panel,s)}
+  if(e.type==='click'&&choice&&!choice.disabled){e.preventDefault();e.stopPropagation();if(choice.hasAttribute('data-gd-pupil-part-index'))s.values[Number(choice.dataset.gdPupilPartIndex)]=choice.dataset.gdPupilChoice;else s.values=[choice.dataset.gdPupilChoice];s.status='';updatePupilUi(panel,s)}
   if((e.type==='click'&&check&&!check.disabled)||(e.type==='keydown'&&field&&e.key==='Enter')){e.preventDefault();e.stopPropagation();checkPupil(panel,s)}
 }
 if(typeof document!=='undefined'){

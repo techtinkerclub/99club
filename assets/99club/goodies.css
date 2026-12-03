@@ -3077,3 +3077,8 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag
  #tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-inspect-btn {min-height:44px!important;height:auto!important}
  #tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-full-panel-head button {min-width:36px;min-height:36px!important}
 }
+/* Independent choice rows for mixed multi-part and reasoning tasks. */
+#tt99-goodies-root .gd-pupil-part-choice{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;flex:1 0 100%;min-width:0;box-sizing:border-box;padding:7px 0;border-bottom:1px solid #d8e4e0}
+#tt99-goodies-root .gd-pupil-part-choice>.gd-pupil-choices{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;min-width:0}
+#tt99-goodies-root .gd-pupil-part-choice>span{overflow-wrap:anywhere;line-height:1.4}
+@media(max-width:680px){#tt99-goodies-root .gd-pupil-part-choice{grid-template-columns:1fr}#tt99-goodies-root .gd-pupil-part-choice>.gd-pupil-choices{justify-content:flex-start}}

@@ -1925,6 +1925,16 @@ async function run(){
       doc.querySelector('[data-ag-inspect="clear"]').click();
       assert(!svg.querySelector('[data-ag-aux-mark]'),'Clear removes only investigation overlays');
     }
+    {
+      doc.querySelector('[data-ag-challenge-mode="geometry-reasoning-table"]').click();await tick();
+      const t=cap().task,rows=[...doc.querySelectorAll('.gd-pupil-part-choice')],check=doc.querySelector('[data-gd-pupil-check]');
+      assert(rows.length===t.parts.length&&check.disabled,'Reasoning table has independent unanswered rows');
+      rows.forEach((row,i)=>[...row.querySelectorAll('button')].find(b=>b.dataset.gdPupilChoice===(i===0?t.parts[i].choices.find(v=>v!==t.parts[i].answer):t.parts[i].answer)).click());
+      assert(rows.every(r=>r.querySelectorAll('[aria-pressed="true"]').length===1)&&!check.disabled,'One selected answer per statement');
+      check.click();assert(doc.querySelector('.gd-pupil-feedback').textContent.includes((rows.length-1)+' of '+rows.length+' correct'),'Incorrect row gets partial credit feedback');
+      [...rows[0].querySelectorAll('button')].find(b=>b.dataset.gdPupilChoice===t.parts[0].answer).click();check.click();
+      assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'All correct rows pass');
+    }
     for(const type of ['measure-side-angle','measure-longest-largest','measure-quad-features']){
       doc.querySelector('[data-ag-challenge-mode="'+type+'"]').click();await tick();
       const t=cap().task,m=M.calibratedGeometry(t),svg=doc.querySelector('.gd-ag-visual>svg'),w=doc.defaultView,picker=doc.querySelector('[data-ag-instrument]');
@@ -5619,6 +5629,13 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       G.lessonState.restore(id,saved);await tick();
       }
 
+      {
+        const t=M.generate({type:'geometry-reasoning-table',level:'hard'}),item=P.record(id,'challenge',t),pupil=P.renderItem(item,false),key=P.answerGraphic(item);
+        assert(pupil.querySelectorAll('[data-ag-reasoning-row]').length===5&&!pupil.querySelector('[data-ag-reasoning-table-answer]'),'Printed reasoning table contains five blank rows');
+        assert(key.querySelectorAll('[data-ag-reasoning-table-answer]').length===5,'Teacher table marks one answer per row');
+        const ck=win.TT99Goodies.challengeKit,spec=ck.pupilSpec('ordered-parts',{parts:[{label:'Direction',answer:'North',choices:['North','South']},{label:'Length',answer:5,unit:'cm'}]});
+        assert(ck.pupilAnswerCorrect(spec,['North','5'],'North; 5 cm')&&!ck.pupilAnswerCorrect(spec,['South','5'],'North; 5 cm')&&!ck.pupilAnswerCorrect(spec,['North','6'],'North; 5 cm'),'Mixed choice and numeric responses mark independently');
+      }
       const linkedGroups=M.challengeGroups({enrichment:true});for(const type of ['linked-isosceles','linked-l-area','linked-right-triangle'])assert(linkedGroups.filter(g=>g.ids.includes(type)).length===1,'Linked challenge appears in exactly one group: '+type);
       for(const type of ['linked-isosceles','linked-l-area','linked-right-triangle'])for(let i=0;i<60;i++){
         const t=M.generate({type,enrichment:true},()=> (i+.5)/60),m=M.linkedGeometry(t),parts=m.parts,near=(x,y)=>Math.abs(x-y)<1e-8;
