@@ -504,7 +504,7 @@ const FAMILIES=[
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
  ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
  ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6],
- ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6]
+ ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -576,8 +576,8 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='point'){const a=angle(40,110),b=angle(40,110),c=360-a-b;return task({angles:[a,b,c],rotation:rotation},'Find the missing angle x around the point.',c,'Angles around a point total 360°. Subtract '+a+'° and '+b+'° from 360°.')}
  if(type==='opposite'){const a=angle(30,150);return task({angles:[a,180-a,a,180-a]},'Find the angle x vertically opposite the labelled angle.',a,'Vertically opposite angles are equal.')}
  if(type==='right-count'){const shape=pick(rng,['Rectangle','Right-angled triangle','Triangle with no right angle','Parallelogram with no right angles']);return task({shape},'How many right angles does the shape have?',shape==='Rectangle'?4:shape==='Right-angled triangle'?1:0,'Look for square corners, including when the shape has been rotated.');}
- if(type==='route-direction'||type==='measure-route-distance'){
-   const heading=rand(rng,0,7),turn=pick(rng,[-3,-2,2,3]),next=(heading+turn+8)%8,a=rand(rng,4,7)/2,b=rand(rng,4,7)/2,step=(h,r)=>[r*Math.sin(h*Math.PI/4),-r*Math.cos(h*Math.PI/4)],B=step(heading,a),v=step(next,b),measurePoints=[[0,0],B,[B[0]+v[0],B[1]+v[1]]],wording=rand(rng,0,7),contexts=[
+ if(type==='route-direction'||type==='measure-route-distance'||type==='route-compass-turn'){
+   const heading=rand(rng,0,7),turn=pick(rng,type==='route-compass-turn'?(cfg.level==='easy'?[-2,2]:[-3,-2,-1,1,2,3]):[-3,-2,2,3]),next=(heading+turn+8)%8,a=rand(rng,4,7)/2,b=rand(rng,4,7)/2,step=(h,r)=>[r*Math.sin(h*Math.PI/4),-r*Math.cos(h*Math.PI/4)],B=step(heading,a),v=step(next,b),measurePoints=[[0,0],B,[B[0]+v[0],B[1]+v[1]]],wording=rand(rng,0,7),contexts=[
      'Three activity stations at an outdoor centre are marked A, B and C.',
      'A nature trail connects three marked locations A, B and C.',
      'A school orienteering course has three checkpoints labelled A, B and C.',
@@ -589,6 +589,19 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    ],intro=contexts[wording],m=calibratedGeometry({measurePoints,rotation:0}),distance=m.lengths.map(x=>Math.round(x*10)/10),extra={measurePoints,rotation:0,wording,heading,next};
    if(type==='route-direction'){
      const answer=ROUTE_DIRECTIONS[next];return task(extra,intro+' Starting at A, travel to B and then to C. In which compass direction do you travel from B to C?',answer,'Use the north arrow as your reference. The direction from B towards C is '+answer+'.',ROUTE_DIRECTIONS.slice());
+   }
+   if(type==='route-compass-turn'){
+     const questions=[
+       'Walk from A to B, then turn to face C. What is the smaller turn at B, including its direction?',
+       'You are travelling from A towards B. At B you change direction to head towards C. Choose the smaller turn you make.',
+       'Follow the course A → B → C. At checkpoint B, through what angle and in which direction must you turn to follow the next leg?',
+       'Imagine arriving at B from A. To face C without turning more than half a revolution, which turn is needed?',
+       'A player walks from A to B and then faces C. Which describes the smaller change in the direction they are facing?',
+       'Travel along AB towards B, then continue along BC towards C. How far and in which direction do you turn at B?',
+       'At B, you are facing along the direction in which you travelled from A. Choose the smaller rotation needed to face C.',
+       'Start by moving from A to B. Before setting off for C, make the shorter turn at B. Which turn is it?'
+     ],sense=turn>0?'clockwise':'anticlockwise',degrees=Math.abs(turn)*45,answer=degrees+'° '+sense,choices=[45,90,135].flatMap(n=>[n+'° clockwise',n+'° anticlockwise']);
+     return task({...extra,turn},intro+' '+questions[wording],answer,'The incoming heading is '+ROUTE_DIRECTIONS[heading]+' and the outgoing heading is '+ROUTE_DIRECTIONS[next]+'. Each step around the eight-point compass is 45°. The smaller turn is '+answer+'.',choices);
    }
    const total=Math.round(m.lengths.reduce((sum,x)=>sum+x,0)*10)/10,parts=distance.map((answer,i)=>({label:['a) A to B','b) B to C','c) C to A'][i],answer,unit:'cm',tolerance:.1})).concat({label:'d) Total journey',answer:total,unit:'cm',tolerance:.3});
    return task({...extra,parts},intro+' Measure each straight leg of the route A to B to C and back to A using a ruler. Give all lengths on the map to the nearest millimetre, in centimetres. Find the total length of the whole journey as well.',parts.map(p=>p.label+' = '+p.answer+' '+p.unit).join('; '),'Measure each of the three legs, then add them. Approximate lengths: '+distance.join(' cm, ')+' cm. Total: '+total+' cm. Allow 1 mm for individual readings and 3 mm for the total.');
@@ -3045,16 +3058,16 @@ function diagramRaw(d,teacher=false,options={}){
  function corner(points,i,label){const p=points[i],prev=points[(i+points.length-1)%points.length],next=points[(i+1)%points.length],dir=v=>mod(Math.atan2(p[1]-v[1],v[0]-p[0])/D);let start=dir(prev),v=mod(dir(next)-start);if(v>180){start=dir(next);v=360-v}labelArc(...p,Math.min(38,Math.hypot(next[0]-p[0],next[1]-p[1])*.22,Math.hypot(prev[0]-p[0],prev[1]-p[1])*.22),start,v,label)}
  function fit(points){const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),s=Math.min(540/Math.max(1,maxX-minX),300/Math.max(1,maxY-minY));return points.map(([x,y])=>[400+(x-(minX+maxX)/2)*s,210+(y-(minY+maxY)/2)*s])}
  function polygonFrame(points,pad=76){const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs)-pad,y=Math.min(...ys)-pad;return frame(x,y,Math.max(...xs)-x+pad,Math.max(...ys)-y+pad)}
- if(type==='route-direction'||type==='measure-route-distance'){
+ if(type==='route-direction'||type==='measure-route-distance'||type==='route-compass-turn'){
    const m=calibratedGeometry(d),p=m.points,centre=p.reduce((q,v)=>[q[0]+v[0]/3,q[1]+v[1]/3],[0,0]),extent=p.slice();
    for(let i=0;i<3;i++){
-     const a=p[i],b=p[(i+1)%3];line(a,b,ink,2.6,{'data-ag-route-leg':i,'data-ag-inspect-segment':'1',...(i===2?{'stroke-dasharray':'7 5'}:{})});
+     const a=p[i],b=p[(i+1)%3];if(i!==2||type!=='route-compass-turn')line(a,b,ink,2.6,{'data-ag-route-leg':i,'data-ag-inspect-segment':'1',...(i===2?{'stroke-dasharray':'7 5'}:{})});
      circle(a,4,teal);const dx=a[0]-centre[0],dy=a[1]-centre[1],len=Math.hypot(dx,dy)||1,pos=[a[0]+26*dx/len,a[1]+26*dy/len];text(pos[0],pos[1]+6,'ABC'[i],22,{'data-ag-point-label':'ABC'[i],'paint-order':'stroke',stroke:'#fff','stroke-width':3});extent.push(pos);
    }
    const left=Math.min(...p.map(v=>v[0]))-65,top=Math.min(...p.map(v=>v[1]));
    line([left,top+48],[left,top],ink,2);line([left,top],[left-9,top+13],ink,2);line([left,top],[left+9,top+13],ink,2);text(left,top-14,'N',20,{'data-ag-north-arrow':'1'});extent.push([left-12,top-25],[left+12,top+48]);
-   if(teacher){const y=Math.max(...extent.map(v=>v[1]))+45;if(d.parts){d.parts.forEach((q,i)=>text(400,y+30*i,q.label+' = '+q.answer+' '+q.unit,20,{'data-ag-calibrated-answer':i}));extent.push([240,y],[560,y+90])}else{text(400,y,'B to C: '+d.answer,20,{'data-ag-route-answer':'1'});extent.push([280,y],[520,y])}}
-   return options.paper||teacher||type==='route-direction'?polygonFrame(extent,45):frame(0,-65,800,570);
+   if(teacher){const y=Math.max(...extent.map(v=>v[1]))+45;if(d.parts){d.parts.forEach((q,i)=>text(400,y+30*i,q.label+' = '+q.answer+' '+q.unit,20,{'data-ag-calibrated-answer':i}));extent.push([240,y],[560,y+90])}else{text(400,y,(type==='route-compass-turn'?'Turn at B: ':'B to C: ')+d.answer,20,{'data-ag-route-answer':'1'});extent.push([280,y],[520,y])}}
+   return options.paper||teacher||type!=='measure-route-distance'?polygonFrame(extent,45):frame(0,-65,800,570);
  }
  if(calibratedTypes.includes(type)){
    const m=calibratedGeometry(d);polygon(m.points);
