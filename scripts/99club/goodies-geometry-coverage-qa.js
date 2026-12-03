@@ -78,6 +78,31 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
   }
+  if(['linked-rectangle-packing-grid','linked-rectangle-packing-mixed'].includes(id)){
+   const m=M.linkedGeometry(t),W=t.width,H=t.height,a=t.baseLength,b=t.length,unit=a*b,area=M.polygonArea,near=(a,b)=>Math.abs(a-b)<1e-7;
+   assert(a>b&&near(area(m.points),W*H)&&near(area(m.tile),unit),'Distinct side lengths and exact rectangular areas');
+   const occupied=new Set(),orientations=new Set();
+   for(const q of m.tiles){
+     const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),w=x1-x0,h=y1-y0;
+     assert(q.length===4&&q.every(p=>Number.isInteger(p[0])&&Number.isInteger(p[1]))&&x0>=0&&y0>=0&&x1<=W&&y1<=H&&near(area(q),unit)&&((w===a&&h===b)||(w===b&&h===a)),'Every fitted tile is congruent and completely within the rectangle');
+     orientations.add(w);
+     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const k=x+','+y;assert(!occupied.has(k),'No overlapping fitted tiles');occupied.add(k)}
+   }
+   const count=(w,h)=>{let n=0;for(let y=h;y<=H;y+=h)for(let x=w;x<=W;x+=w)n++;return n},n1=count(a,b),n2=count(b,a),N=m.tiles.length,unused=W*H-occupied.size;
+   assert(occupied.size===N*unit&&unused>=0,'Unused area is the actual uncovered area');
+   let expected;
+   if(id==='linked-rectangle-packing-grid'){
+     assert(orientations.size===1&&N===Math.max(n1,n2),'Maximum of two uniform grid counts, not unrestricted packing');
+     expected=[n1,n2,N,unused];
+   }else{
+     assert(orientations.size===2&&N===Math.floor(W*H/unit)&&N>Math.max(n1,n2),'Constructive mixed orientation solution reaches global area upper bound and beats both uniform grids');
+     expected=[N,unused];
+   }
+   assert(t.parts.length===expected.length&&t.parts.every((p,i)=>near(p.answer,expected[i])),'Independent rectangular packing answers: '+id);
+   const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)),'Eight equivalent original contexts: '+id);
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved wording and solution reproducible: '+id);
+  }
   if(['linked-shared-height-regions','linked-hexagon-triangle-mosaic'].includes(id)){
    const m=M.linkedGeometry(t),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),area=M.polygonArea;
    let expected;

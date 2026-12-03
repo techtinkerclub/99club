@@ -504,7 +504,7 @@ const FAMILIES=[
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
  ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
  ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6],
- ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6]
+ ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -629,7 +629,9 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='parallel-count'){const shape=pick(rng,['Square','Rectangle','Rhombus (not square)','Parallelogram (not rectangle)','Trapezium']);return task({shape},'How many pairs of parallel sides does this shape have?',shape==='Trapezium'?1:2,'Parallel sides remain the same distance apart.')}
  if(type.startsWith('linked-')){
    let extra;
-   if(type==='linked-shared-height-regions'){extra={width:rand(rng,4,8),baseLength:rand(rng,4,8),length:rand(rng,4,8),height:2*rand(rng,2,cfg.level==='hard'?8:5),wording:rand(rng,0,7)}}
+   if(type==='linked-rectangle-packing-grid'){const a=rand(rng,2,4),b=a+rand(rng,1,3),w=b*rand(rng,2,4)+rand(rng,0,b-1),h=a*rand(rng,2,5)+rand(rng,0,a-1);extra={width:w,height:h,baseLength:b,length:a,wording:rand(rng,0,7)}}
+   else if(type==='linked-rectangle-packing-mixed'){const k=rand(rng,2,cfg.level==='hard'?5:4),cols=rand(rng,1,cfg.level==='easy'?1:2),r=rand(rng,1,2),s=cfg.level==='hard'?pick(rng,[1,3]):1,rem=cfg.level==='easy'?0:rand(rng,0,Math.floor((k-1)/cols));extra={width:6*k*cols,height:k*(2*r+3*s)+rem,baseLength:3*k,length:2*k,rows:r,offset:s,wording:rand(rng,0,7)}}
+   else if(type==='linked-shared-height-regions'){extra={width:rand(rng,4,8),baseLength:rand(rng,4,8),length:rand(rng,4,8),height:2*rand(rng,2,cfg.level==='hard'?8:5),wording:rand(rng,0,7)}}
    else if(type==='linked-hexagon-triangle-mosaic'){extra={n:rand(rng,2,5),length:rand(rng,2,cfg.level==='hard'?20:10),offset:rand(rng,0,5),shadeHex:rng()<.5,rotation:rand(rng,0,11)*30,wording:rand(rng,0,7)}}
    else if(type==='linked-overlapping-regular-shapes'){extra={angle:pick(rng,cfg.level==='easy'?[10,15,20]:[10,12,14,16,18,20,22]),wording:rand(rng,0,7)}}
    else if(type==='linked-boundary-posts'){const spacing=rand(rng,2,5);extra={spacing,cols:rand(rng,3,cfg.level==='hard'?20:10),rows:rand(rng,2,cfg.level==='hard'?15:7),wording:rand(rng,0,7)}}
@@ -2253,6 +2255,25 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const part=(label,answer,unit)=>({label,answer,unit});
    const wording=variants=>variants[(Number.isInteger(d.wording)?d.wording:0)%variants.length]||variants[0];
    const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y-h],[x,y-h]];
+   if(['linked-rectangle-packing-grid','linked-rectangle-packing-mixed'].includes(d.type)){
+     const W=d.width,H=d.height,a=d.baseLength,b=d.length,area=a*b,mixed=d.type==='linked-rectangle-packing-mixed',n1=Math.floor(W/a)*Math.floor(H/b),n2=Math.floor(W/b)*Math.floor(H/a);
+     const box=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],grid=(w,h,y,rows)=>Array.from({length:rows*Math.floor(W/w)},(_,i)=>box(i%Math.floor(W/w)*w,y+Math.floor(i/Math.floor(W/w))*h,w,h));
+     const tiles=mixed?[...grid(a,b,0,d.rows),...grid(b,a,d.rows*b,d.offset)]:n1>=n2?grid(a,b,0,Math.floor(H/b)):grid(b,a,0,Math.floor(H/a)),N=tiles.length,left=W*H-N*area;
+     const context=wording([
+       ['A craft club places rectangular stickers on a sheet of card.','stickers','card'],
+       ['A printer arranges identical rectangular labels on a backing sheet.','labels','sheet'],
+       ['A designer fits rectangular tiles onto a display panel.','tiles','panel'],
+       ['A teacher arranges rectangular name cards on a noticeboard.','name cards','noticeboard'],
+       ['A shop prepares rectangular price labels on a printing sheet.','labels','sheet'],
+       ['A maker places rectangular patches on a fabric panel.','patches','panel'],
+       ['A puzzle uses identical rectangular pieces on a rectangular board.','pieces','board'],
+       ['An artist arranges rectangular paper pieces on a display sheet.','pieces','sheet']
+     ]),[intro,item,host]=context,givens=' The '+host+' is '+W+' cm wide and '+H+' cm high. Each of the '+item+' measures '+a+' cm by '+b+' cm. No cutting, overhang or overlap is allowed. ';
+     const parts=mixed?[part('a) Maximum number',N,'number'),part('b) Unused area',left,'cm²')]:[part('a) Long side horizontal',n1,'number'),part('b) Short side horizontal',n2,'number'),part('c) Best grid count',N,'number'),part('d) Unused area',left,'cm²')];
+     const prompt=intro+givens+(mixed?'Pieces must have edges parallel to the '+host+' edges, but may be turned through 90° independently. Find the greatest number that can fit and the unused area. Sketch or explain an arrangement that proves your answer.':'Arrange the pieces in straight rows and columns, all facing the same way. Find the count with the long side horizontal, the count with the short side horizontal, the larger count and the unused area in that best grid.');
+     const note=mixed?'Each piece has area '+area+' cm². The whole '+host+' has area '+W*H+' cm², so at most '+Math.floor(W*H/area)+' whole pieces can fit. Construct '+d.rows+' row(s) of '+Math.floor(W/a)+' pieces with long sides horizontal, followed by '+d.offset+' row(s) of '+Math.floor(W/b)+' rotated pieces. This fits '+N+' pieces, achieving the area upper bound. Unused area = '+W*H+' − '+N+' × '+area+' = '+left+' cm².':'Long side horizontal: '+Math.floor(W/a)+' columns × '+Math.floor(H/b)+' rows = '+n1+'. Short side horizontal: '+Math.floor(W/b)+' columns × '+Math.floor(H/a)+' rows = '+n2+'. The best of these two grids fits '+N+' pieces. Unused area = '+W*H+' − '+N+' × '+area+' = '+left+' cm².';
+     return {points:box(0,0,W,H),tile:box(0,0,a,b),tiles,parts,prompt,note};
+   }
    if(d.type==='linked-shared-height-regions'){
      const l=d.width,m=d.baseLength,r=d.length,h=d.height,W=l+m+r,A=[0,0],B=[W,0],C=[l+m*.4,-h],D0=[l,0],E=[l+m,0],H=[C[0],0],S=m*h/2,T=W*h/2;
      const intro=wording([
@@ -3597,6 +3618,15 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(['linked-rectangle-packing-grid','linked-rectangle-packing-mixed'].includes(type)){
+     const W=d.width,H=d.height,a=d.baseLength,b=d.length,scale=Math.min(340/W,220/H),x=265-W*scale/2,y=218-H*scale/2,ts=Math.min(105/a,105/b),tx=635-a*ts/2,ty=218-b*ts/2;
+     const map=(q,s,x,y)=>q.map(p=>[x+s*p[0],y+s*p[1]]),board=map(m.points,scale,x,y),tile=map(m.tile,ts,tx,ty),poly=(q,attrs={})=>add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':2.4,...attrs});
+     poly(board,{'data-ag-packing-board':'1'});poly(tile,{'data-ag-packing-unit':'1'});
+     text(265,55,'Whole rectangle',22,{'font-weight':700});text(635,55,'One piece',22,{'font-weight':700});
+     for(const [q,w,h,cx] of [[board,W,H,265],[tile,a,b,635]]){const es=q.map((p,i)=>[p,q[(i+1)%4]]);dimension(q[3],q[2],w+' cm',{outside:[cx,455],lines:es,size:19,offset:25,independent:true,exteriorPolygons:[q]});dimension(q[0],q[3],h+' cm',{outside:[0,218],lines:es,size:19,offset:25,independent:true,exteriorPolygons:[q]})}
+     if(teacher){for(const q of m.tiles)poly(map(q,scale,x,y),{fill:'#87bfb1','fill-opacity':.55,'stroke-width':1.5,'data-ag-linked-answer':'1','data-ag-packing-fitted-piece':'1'});text(265,430,'Best arrangement: '+m.tiles.length+' pieces',22,{'data-ag-linked-answer':'1'})}
+     return frame(0,0,800,teacher?465:420);
+   }
    if(type==='linked-shared-height-regions'){
      const [A,B,C,D0,E,H]=pts,poly=q=>q.map(p=>p.join(',')).join(' ');
      add('polygon',{points:poly([D0,E,C]),fill:'#87bfb1',stroke:'none','data-ag-shaded-shared-height':'1'});
