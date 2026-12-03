@@ -504,7 +504,7 @@ const FAMILIES=[
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
  ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
  ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6],
- ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6]
+ ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -629,7 +629,12 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='parallel-count'){const shape=pick(rng,['Square','Rectangle','Rhombus (not square)','Parallelogram (not rectangle)','Trapezium']);return task({shape},'How many pairs of parallel sides does this shape have?',shape==='Trapezium'?1:2,'Parallel sides remain the same distance apart.')}
  if(type.startsWith('linked-')){
    let extra;
-   if(type==='linked-rectangle-packing-grid'){const a=rand(rng,2,4),b=a+rand(rng,1,3),w=b*rand(rng,2,4)+rand(rng,0,b-1),h=a*rand(rng,2,5)+rand(rng,0,a-1);extra={width:w,height:h,baseLength:b,length:a,wording:rand(rng,0,7)}}
+   if(['linked-triangle-angle-ratio','linked-point-angle-ratio'].includes(type)){
+     const pool=cfg.level==='easy'?[[1,1,2],[1,2,3],[1,2,2]]:cfg.level==='medium'?[[1,1,2],[1,2,3],[1,2,2],[2,3,4],[1,3,5],[2,2,5]]:[[2,3,4],[1,3,5],[2,2,5],[3,4,5],[3,5,7],[1,2,6]];
+     const ratio=pick(rng,pool).slice();for(let i=ratio.length-1;i>0;i--){const j=rand(rng,0,i);[ratio[i],ratio[j]]=[ratio[j],ratio[i]]}
+     extra={angles:ratio,wording:rand(rng,0,7)};
+   }
+   else if(type==='linked-rectangle-packing-grid'){const a=rand(rng,2,4),b=a+rand(rng,1,3),w=b*rand(rng,2,4)+rand(rng,0,b-1),h=a*rand(rng,2,5)+rand(rng,0,a-1);extra={width:w,height:h,baseLength:b,length:a,wording:rand(rng,0,7)}}
    else if(type==='linked-rectangle-packing-mixed'){const k=rand(rng,2,cfg.level==='hard'?5:4),cols=rand(rng,1,cfg.level==='easy'?1:2),r=rand(rng,1,2),s=cfg.level==='hard'?pick(rng,[1,3]):1,rem=cfg.level==='easy'?0:rand(rng,0,Math.floor((k-1)/cols));extra={width:6*k*cols,height:k*(2*r+3*s)+rem,baseLength:3*k,length:2*k,rows:r,offset:s,wording:rand(rng,0,7)}}
    else if(type==='linked-shared-height-regions'){extra={width:rand(rng,4,8),baseLength:rand(rng,4,8),length:rand(rng,4,8),height:2*rand(rng,2,cfg.level==='hard'?8:5),wording:rand(rng,0,7)}}
    else if(type==='linked-hexagon-triangle-mosaic'){extra={n:rand(rng,2,5),length:rand(rng,2,cfg.level==='hard'?20:10),offset:rand(rng,0,5),shadeHex:rng()<.5,rotation:rand(rng,0,11)*30,wording:rand(rng,0,7)}}
@@ -1895,6 +1900,9 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    {id:'concave-reflex',prompt:'A simple concave polygon has at least one reflex interior angle.',answer:'Always',note:'A simple polygon is concave precisely when it has an inward turn, corresponding to an interior angle greater than 180°.',examples:[['quad','Concave quadrilateral']]},
    {id:'perimeter-area',prompt:'Two rectangles with the same perimeter have the same area.',answer:'Sometimes',note:'A 6 × 4 and a 4 × 6 rectangle have equal areas and perimeters. A 6 × 4 and a 3 × 7 rectangle both have perimeter 20 cm, but areas 24 and 21 cm².',examples:[['pair','perimeter',4],['pair','perimeter',3]]},
    {id:'area-perimeter',prompt:'Two rectangles with the same area have the same perimeter.',answer:'Sometimes',note:'A 6 × 4 and a 4 × 6 rectangle have equal areas and perimeters. A 6 × 4 and a 3 × 8 rectangle both have area 24 cm², but perimeters 20 and 22 cm.',examples:[['pair','area',4],['pair','area',3]]},
+   {id:'equilateral-isosceles',prompt:'An equilateral triangle has at least two equal sides.',answer:'Always',note:'Every equilateral triangle has three equal sides, so it necessarily has at least two. Under the inclusive definition it is also isosceles.',examples:[['triangle','Equilateral','Acute']]},
+   {id:'right-scalene',prompt:'A right-angled triangle has three unequal sides.',answer:'Sometimes',note:'A 30°, 60°, 90° triangle has three unequal sides. A 45°, 45°, 90° triangle has two equal sides, so is not scalene.',examples:[['triangle','Scalene','Right-angled'],['triangle','Isosceles','Right-angled']]},
+   {id:'equilateral-obtuse',prompt:'An equilateral triangle has an obtuse angle.',answer:'Never',note:'Three equal sides imply three equal angles. Each angle is 180° ÷ 3 = 60°, so none can be obtuse.',examples:[['triangle','Equilateral','Acute']]},
    {id:'triangle-three-right',prompt:'A triangle has three right angles.',answer:'Never',note:'Three right angles total 270°, but the interior angle sum of a triangle is 180°.',examples:[['triangle','Scalene','Right-angled'],['triangle','Equilateral','Acute']]}
  ];
  function geometryReasoning(id){
@@ -1909,6 +1917,9 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
      let truth=false,evidence='';
      switch(row.id){
        case 'isosceles-right':truth=t.kind==='Right-angled';break;
+       case 'equilateral-isosceles':truth=t.alsoIsosceles;break;
+       case 'right-scalene':truth=t.sides==='Scalene';break;
+       case 'equilateral-obtuse':truth=t.kind==='Obtuse';break;
        case 'two-obtuse':truth=t.angles.filter(a=>a>90+1e-8).length===2;break;
        case 'triangle-three-right':truth=t.angles.filter(a=>near(a,90)).length===3;break;
        case 'equilateral-rotation':truth=shapeSymmetry(pts).rotation===3;evidence='Rotational order: '+shapeSymmetry(pts).rotation+'. ';break;
@@ -1934,7 +1945,7 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  function reasoningDrawingCheck(st,task){
    const id=task?.quadStatement||task?.reasoningId,row=[...QUAD_REASONING,...GEOMETRY_REASONING].find(r=>r.id===id);
    if(!row)return {supported:false,complete:false,message:'No drawing assessment is defined.'};
-   if(['three-right','two-obtuse','triangle-three-right'].includes(id))return {supported:true,manual:true,complete:false,message:'Use your drawing to support your explanation. This statement requires a general angle-sum argument, not a drawing that proves impossibility.'};
+   if(['three-right','two-obtuse','triangle-three-right','equilateral-obtuse'].includes(id))return {supported:true,manual:true,complete:false,message:'Use your drawing to support your explanation. This statement requires a general angle-sum argument, not a drawing that proves impossibility.'};
    if(!st?.points?.length)return {supported:true,complete:false,message:'Draw and close at least one relevant polygon using straight segments.'};
    const pts=st.points,adj=pts.map(()=>new Set()),polys=[],seen=new Set(),maxSides=['equal-side-regular','concave-reflex'].includes(id)?12:4;
    for(const e of st.segments||[]){const [a,b]=e;if(a!==b&&pts[a]&&pts[b]&&labVisible(st,'segments',e)&&!labConstruction(st,'segments',e)){adj[a].add(b);adj[b].add(a)}}
@@ -1977,6 +1988,8 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
        case 'kite-parallel':return a.kite?a.parallel===2:null;
        case 'concave-square':return a.n===4&&!a.m.convex?a.square:null;
        case 'isosceles-right':return a.iso?a.right===1:null;
+       case 'equilateral-isosceles':return a.n===3&&a.allEqual?a.iso:null;
+       case 'right-scalene':return a.n===3&&a.right===1?!a.iso:null;
        case 'equilateral-rotation':return a.n===3&&a.allEqual?a.regular:null;
        case 'equal-side-regular':return a.allEqual?a.regular:null;
        case 'concave-reflex':return !a.m.convex?a.m.angles.some(v=>v>180+angleTol):null;
@@ -2255,6 +2268,19 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const part=(label,answer,unit)=>({label,answer,unit});
    const wording=variants=>variants[(Number.isInteger(d.wording)?d.wording:0)%variants.length]||variants[0];
    const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y-h],[x,y-h]];
+   if(['linked-triangle-angle-ratio','linked-point-angle-ratio'].includes(d.type)){
+     const tri=d.type==='linked-triangle-angle-ratio',r=d.angles,total=tri?180:360,sum=r.reduce((a,b)=>a+b,0),unit=total/sum,values=r.map(v=>v*unit),ratio=r.join(' : '),subject=tri?'the three interior angles of a triangle':'three consecutive angles around a point',intro=wording([
+       'The ratio of '+subject+' is '+ratio+'.',
+       'Divide '+total+'° between '+subject+' in the ratio '+ratio+'.',
+       'The sizes of '+subject+' are in the ratio '+ratio+'.',
+       'For every '+r[0]+' equal angle part(s) in x, there are '+r[1]+' in y and '+r[2]+' in z. These are '+subject+'.',
+       'A diagram shows '+subject+'. Their ratio x : y : z is '+ratio+'.',
+       'Three angles x, y and z make up '+(tri?'the interior of a triangle':'one full turn')+'. Their sizes are proportional to '+ratio+'.',
+       'An angle puzzle gives '+subject+' in the ratio '+ratio+'.',
+       'Use the angle sum for '+(tri?'a triangle':'a point')+'. The three marked angles x, y and z are in the ratio '+ratio+'.'
+     ]),points=tri?trianglePoints(values[0],values[1],0,0,6):[[0,0],exactPolar(0,0,3,d.rotation),exactPolar(0,0,3,d.rotation+values[0]),exactPolar(0,0,3,d.rotation+values[0]+values[1])];
+     return {points,parts:values.map((a,i)=>part(['a) x','b) y','c) z'][i],a,'°')),prompt:intro+' Find angles x, y and z in that order.',note:'The angles total '+total+'°. There are '+r.join(' + ')+' = '+sum+' equal ratio parts. One part is '+total+'° ÷ '+sum+' = '+unit+'°. Multiply one part by each ratio number: '+values.map(v=>v+'°').join(', ')+'.'};
+   }
    if(['linked-rectangle-packing-grid','linked-rectangle-packing-mixed'].includes(d.type)){
      const W=d.width,H=d.height,a=d.baseLength,b=d.length,area=a*b,mixed=d.type==='linked-rectangle-packing-mixed',n1=Math.floor(W/a)*Math.floor(H/b),n2=Math.floor(W/b)*Math.floor(H/a);
      const box=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],grid=(w,h,y,rows)=>Array.from({length:rows*Math.floor(W/w)},(_,i)=>box(i%Math.floor(W/w)*w,y+Math.floor(i/Math.floor(W/w))*h,w,h));
@@ -3618,6 +3644,14 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(type==='linked-triangle-angle-ratio'){
+     const [A,B,C]=pts;polygon(pts);corner([B,A,C],1,val(0));corner([A,B,C],1,val(1));corner([A,C,B],1,val(2));return polygonFrame(pts,95);
+   }
+   if(type==='linked-point-angle-ratio'){
+     const o=[400,210],r=125,a=d.rotation,values=m.parts.map(p=>p.answer),starts=[a,a+values[0],a+values[0]+values[1]];
+     for(let i=0;i<3;i++){line(o,exactPolar(...o,r,starts[i]),ink,2.5,{'data-ag-inspect-segment':'1'});labelArc(...o,45+i*12,starts[i],values[i],val(i))}
+     circle(o,3,ink);return frame(190,0,420,420);
+   }
    if(['linked-rectangle-packing-grid','linked-rectangle-packing-mixed'].includes(type)){
      const W=d.width,H=d.height,a=d.baseLength,b=d.length,scale=Math.min(340/W,220/H),x=265-W*scale/2,y=218-H*scale/2,ts=Math.min(105/a,105/b),tx=635-a*ts/2,ty=218-b*ts/2;
      const map=(q,s,x,y)=>q.map(p=>[x+s*p[0],y+s*p[1]]),board=map(m.points,scale,x,y),tile=map(m.tile,ts,tx,ty),poly=(q,attrs={})=>add('polygon',{points:q.map(p=>p.join(',')).join(' '),fill:'none',stroke:ink,'stroke-width':2.4,...attrs});
