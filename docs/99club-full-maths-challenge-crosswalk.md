@@ -162,7 +162,7 @@ Parent mapping: Geometry Lab / Coordinates / Geoboard / Clock / Custom Worksheet
 |---|---|---|
 | Polygons | G angles/regular,polygon-sum,linked-radial-fraction; geoboard properties | Composite coordinate polygons, linked area and dissection. |
 | Reflection | G coordinates/reflect-axis; geoboard/reflect-vertical,reflect-horizontal,reflect-diagonal | Reflect entire polygon, unknown mirror, combined transforms and area. |
-| Squares | G angles/build-square,build-square-diagonal,linked-nested-squares; geoboard | Rotated coordinate square from centre/vertex; exact set responses. |
+| Squares | G angles/build-square,build-square-diagonal,linked-nested-squares; geoboard | Tilted square with three consecutive vertices: implemented on this branch (`coordinate-tilted-square`, 16 authored stems); square from centre/vertex and unordered-set responses still pending. |
 | Position and direction | G angles/route-direction,route-compass-turn; coordinates | Multi-leg routes, inverse directions, gears and clock turns. |
 | Triangles | G angles/build-sss,triangle-type,linked-crossed-triangles,linked-triangle-angle-ratio | Linked classification and calculation, multi-region dissection, exact geometry. |
 | Cubes and cuboids | W volume,same_volume_cuboids; shape-property providers | 3D views, unit cube stacks, packing, reverse dimensions from face areas. |
