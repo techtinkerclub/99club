@@ -3774,10 +3774,10 @@ function diagramRaw(d,teacher=false,options={}){
          line(p,q,ink,1);
        }
        add('circle',{cx,cy,r:3,fill:ink});
-       text(cx,cy-10,['A','B','C'][i],25,{'font-weight':700});text(cx,cy+20,counts[i]+' teeth',18);
+       text(cx,cy-10,['A','B','C'][i],25,{'font-weight':700});text(cx,cy+20,String(counts[i]),20);
        if(i===0)text(cx,cy+r+28,m.turns[0]+'° CW',18,{'data-ag-linked-given':'1'});
      }
-     text(400,357,'Pitch circles shown schematically',19);
+     text(400,357,'Tooth counts shown on schematic pitch circles',19);
      if(teacher)text(400,397,'B: '+m.turns[1]+'° anticlockwise; C: '+m.turns[2]+'° clockwise',20,{'data-ag-linked-answer':'1'});
      return frame(0,0,800,430);
    }
