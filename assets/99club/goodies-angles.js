@@ -5313,20 +5313,34 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   function auxModel(){const ps=points.map(p=>p.slice()),edges=segments.map(e=>e.slice()),circles=[],rays=[];const index=p=>{let i=ps.findIndex(q=>labDist(p,q)<.001);if(i<0){i=ps.length;ps.push(p.slice())}return i};for(const m of auxMarks){if(m.kind==='annotation')continue;const i=index(m.a);if(m.kind==='segment')edges.push([i,index(m.b)]);else if(m.kind==='circle'||m.kind==='arc')circles.push({i,r:m.r,...(m.kind==='arc'?{start:m.start,sweep:m.sweep}:{})});else if(m.kind==='ray'||m.kind==='line')rays.push({i,angle:labAngle(m.a,m.b),infinite:m.kind==='line'})}return {given:false,points:ps,segments:edges,circles,rays}}
   const straightMode=()=>['segment','ray','line'].includes(auxMode);
   function edgeProjection(edge,p,finite=false){const v=labSub(edge.b,edge.a),t=labDot(labSub(p,edge.a),v)/(labDot(v,v)||1);return labAt(edge.a,v,finite?Math.max(0,Math.min(1,t)):t)}
+  function snapOnGuide(model,edge,raw,tol){
+    const i=model.points.length,extended={...model,points:[...model.points,edge.a.slice()],rays:[...model.rays,{i,angle:labAngle(edge.a,edge.b),infinite:true}]};
+    const candidates=[...model.points,...labIntersections(extended).map(x=>x.p)].filter(v=>labDist(v,edgeProjection(edge,v))<1e-5&&labDist(v,raw)<=tol).sort((a,b)=>labDist(a,raw)-labDist(b,raw));
+    return candidates.length?candidates[0].slice():edgeProjection(edge,raw);
+  }
   function auxPosition(e){
-    const m=svg.getScreenCTM();if(!m)return null;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),raw=[q.x,q.y],tol=Math.min(42,20/Math.hypot(m.a,m.b)),model=auxModel();
-    let p=labSnap(model,raw,tol,true).p,edge=null;
+    const m=svg.getScreenCTM();if(!m)return null;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),raw=[q.x,q.y],scale=Math.hypot(m.a,m.b),tol=Math.min(42,20/scale),model=auxModel();
+    let p=labSnap(model,raw,tol,true).p,edge=null,start=null;
     if(physicalMode.isActive()&&straightMode()){
       edge=lockedEdge;
-      if(!auxStart){const threshold=Math.min(18,10/Math.hypot(m.a,m.b));edge=physicalMode.drawingEdges().map(edge=>({...edge,d:labDist(raw,edgeProjection(edge,raw,true))})).filter(e=>e.d<=threshold).sort((a,b)=>a.d-b.d)[0]||null}
-      if(edge){
-        p=edgeProjection(edge,raw);
-        const i=model.points.length;model.points.push(edge.a.slice());model.rays.push({i,angle:labAngle(edge.a,edge.b),infinite:true});
-        const candidates=[...model.points.slice(0,i),...labIntersections(model).map(x=>x.p)].filter(v=>labDist(v,edgeProjection(edge,v))<1e-5&&labDist(v,raw)<=tol).sort((a,b)=>labDist(a,raw)-labDist(b,raw));
-        if(candidates.length)p=candidates[0].slice();
+      if(!auxStart){
+        const threshold=Math.min(18,10/scale),hits=physicalMode.drawingEdges().map(edge=>({...edge,d:labDist(raw,edgeProjection(edge,raw,true))})).filter(e=>e.d<=threshold).sort((a,b)=>a.d-b.d);
+        if(hits.length){
+          const first=hits[0],contact=edgeProjection(first,raw,true),junctionTol=Math.min(4,2/scale);
+          // A corner or crossing can belong to more than one real edge.
+          // Keep only edges sharing the same contact, not arbitrary nearby edges.
+          const options=hits.filter(h=>labDist(contact,edgeProjection(h,raw,true))<=junctionTol&&h.d<=first.d+junctionTol);
+          edge={...first,options,rawStart:raw.slice(),startTol:tol};
+        }
+      }else if(edge?.options?.length>1){
+        const score=h=>labDist(raw,edgeProjection(h,raw));
+        const best=edge.options.reduce((a,b)=>score(b)<score(a)-1e-7?b:a);
+        edge={...edge,a:best.a,b:best.b};
+        start=snapOnGuide(model,edge,edge.rawStart,edge.startTol);
       }
+      if(edge)p=snapOnGuide(model,edge,raw,tol);
     }
-    return {raw,p,tol,edge,needsEdge:physicalMode.isActive()&&straightMode()&&!edge}
+    return {raw,p,tol,edge,start,needsEdge:physicalMode.isActive()&&straightMode()&&!edge}
   }
   function compassAngle(p,tol){const pose=physicalMode.compassPose();if(!pose||labDist(p,pose.centre)<1e-6)return null;const model=auxModel(),i=model.points.length;model.points.push(pose.centre);model.circles.push({i,r:pose.radius});const hit=labSnap(model,p,tol,true).p;return labAngle(pose.centre,Math.abs(labDist(hit,pose.centre)-pose.radius)<1e-5?hit:p)}
   function compassSweep(a,b){return arcHand*mod((b-a)*arcHand)}
@@ -5357,8 +5371,8 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
   const annotateButton=instrumentButton(bar,'annotate','Annotate','Add pupil markings and dimensions without changing the question',()=>{auxBar.hidden=false;auxToggle.setAttribute('aria-pressed','true');chooseAux('annotate');physicalMode.refresh()},'agInspect');annotateButton.dataset.agInspect='annotate';
   const clear=instrumentButton(bar,'clear','Clear','Remove instruments and auxiliary marks',()=>{stopAux();physicalMode.deactivate();if(auxMarks.length){auxSnapshot();auxMarks=[];paintAux()}},'agInspect');clear.classList.add('gd-ag-inspect-btn');
   const auxToggle=instrumentButton(bar,'segment','Draw marks','Add temporary construction marks while keeping the instrument in place',()=>{if(auxMode){stopAux();return}auxBar.hidden=false;auxToggle.setAttribute('aria-pressed','true');chooseAux('segment');physicalMode.refresh()},'agInspect');auxToggle.dataset.agInspect='auxiliary';auxToggle.classList.add('gd-ag-inspect-btn');auxToggle.setAttribute('aria-pressed','false');box.insertBefore(auxBar,svg);if(activate)physicalMode.activate();
-  svg.addEventListener('pointermove',e=>{if(auxMode){const q=auxPosition(e);if(q&&auxMode==='compass-arc'&&arcStart!==null&&!arcEndChosen){arcEnd=compassAngle(q.raw,q.tol);paintAux()}else if(q&&auxStart){auxPreview=q.p;paintAux()}}});
-  svg.addEventListener('pointerdown',e=>{if(auxMode&&e.button===0){const q=auxPosition(e);if(!q)return;e.preventDefault();if(q.needsEdge){paintAux();return}if(auxMode==='annotate'){annotate(q);paintAux();return}if(auxMode==='compass-arc'){const pose=physicalMode.compassPose(),a=compassAngle(q.raw,q.tol);if(!pose||a===null)return;if(arcStart===null)arcStart=a;else{arcEnd=a;arcEndChosen=true}}else if(auxMode==='erase'){const hits=auxMarks.map((m,i)=>({i,d:auxDistance(m,q.raw)})).filter(m=>m.d<=q.tol).sort((a,b)=>a.d-b.d);if(hits.length){auxSnapshot();auxMarks.splice(hits[0].i,1)}}else if(auxMode==='point'){if(!auxMarks.some(m=>m.kind==='point'&&labDist(m.a,q.p)<.001)){auxSnapshot();auxMarks.push({kind:'point',a:q.p})}}else if(!auxStart){auxStart=q.p;auxPreview=q.p;lockedEdge=q.edge}else if(labDist(auxStart,q.p)>1){auxSnapshot();auxMarks.push(auxMode==='circle'?{kind:'circle',a:auxStart,r:labDist(auxStart,q.p)}:{kind:auxMode,a:auxStart,b:q.p});auxStart=null;auxPreview=null;lockedEdge=null}paintAux();return}});
+  svg.addEventListener('pointermove',e=>{if(auxMode){const q=auxPosition(e);if(q&&auxMode==='compass-arc'&&arcStart!==null&&!arcEndChosen){arcEnd=compassAngle(q.raw,q.tol);paintAux()}else if(q&&auxStart){if(q.start){auxStart=q.start;lockedEdge=q.edge}auxPreview=q.p;paintAux()}}});
+  svg.addEventListener('pointerdown',e=>{if(auxMode&&e.button===0){const q=auxPosition(e);if(!q)return;e.preventDefault();if(q.needsEdge){paintAux();return}if(auxMode==='annotate'){annotate(q);paintAux();return}if(auxMode==='compass-arc'){const pose=physicalMode.compassPose(),a=compassAngle(q.raw,q.tol);if(!pose||a===null)return;if(arcStart===null)arcStart=a;else{arcEnd=a;arcEndChosen=true}}else if(auxMode==='erase'){const hits=auxMarks.map((m,i)=>({i,d:auxDistance(m,q.raw)})).filter(m=>m.d<=q.tol).sort((a,b)=>a.d-b.d);if(hits.length){auxSnapshot();auxMarks.splice(hits[0].i,1)}}else if(auxMode==='point'){if(!auxMarks.some(m=>m.kind==='point'&&labDist(m.a,q.p)<.001)){auxSnapshot();auxMarks.push({kind:'point',a:q.p})}}else if(!auxStart){auxStart=q.p;auxPreview=q.p;lockedEdge=q.edge}else if(labDist(q.start||auxStart,q.p)>1){const first=q.start||auxStart;auxSnapshot();auxMarks.push(auxMode==='circle'?{kind:'circle',a:first,r:labDist(first,q.p)}:{kind:auxMode,a:first,b:q.p});auxStart=null;auxPreview=null;lockedEdge=null}paintAux();return}});
  }
 
 
