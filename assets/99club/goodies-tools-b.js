@@ -444,6 +444,7 @@ const {q,qa,esc,clamp,num,gcd,field,btn,setPanels}=G;
     {id:'coordinate-midpoint',category:'reason',title:'Find the midpoint',desc:'Find the point halfway between two given endpoints.'},
     {id:'coordinate-missing-endpoint',category:'reason',title:'Find the missing endpoint',desc:'Use a midpoint and one endpoint to recover the other endpoint.'},
     {id:'coordinate-rectangle-corner',category:'reason',title:'Complete the rectangle',desc:'Find the missing corner of a rectangle whose sides are parallel to the axes.'},
+    {id:'coordinate-tilted-square',category:'reason',title:'Complete a tilted square',desc:'Find the missing fourth vertex of a square whose sides are not parallel to the axes.'},
     {id:'identify-quadrant',category:'reason',title:'Which quadrant?',desc:'Identify the quadrant containing an unlabelled point.'}
   ];
 
@@ -472,6 +473,34 @@ function coGenerate(type,settings={},rng=Math.random){
      const reverse=rng()<.5,a=points[reverse?1:0],b=points[reverse?0:1];points=[a,m];target=b;
      challenge=task('M is the midpoint of the straight line AB. A and M are shown. What are the coordinates of B?',coord(b),{solutionPoint:b,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'M'}});
    }else challenge=task('A and B are joined by a straight line. What are the coordinates of its midpoint M?',coord(m),{solutionPoint:m,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'B'}});
+ }else if(type==='coordinate-tilted-square'){
+   const vectors=[];
+   for(const dx of [-3,-2,-1,1,2,3])for(const dy of [-3,-2,-1,1,2,3])for(const sense of [-1,1]){
+     if(Math.abs(dx)===Math.abs(dy))continue;
+     const u=[dx,dy],v=[-sense*dy,sense*dx],relative=[[0,0],u,[u[0]+v[0],u[1]+v[1]],v],xs=relative.map(p=>p[0]),ys=relative.map(p=>p[1]);
+     if(Math.max(...xs)-Math.min(...xs)<=max-min-2&&Math.max(...ys)-Math.min(...ys)<=max-min-2)vectors.push({relative,xs,ys});
+   }
+   const {relative,xs,ys}=vectors[rand(0,vectors.length-1)],x=rand(min+1-Math.min(...xs),max-1-Math.max(...xs)),y=rand(min+1-Math.min(...ys),max-1-Math.max(...ys)),corners=relative.map(p=>({x:x+p[0],y:y+p[1]}));
+   points=corners.slice(0,3);target=corners[3];
+   const stems=[
+     'A, B and C are consecutive vertices of square ABCD. The sides are slanted on the grid. Find the coordinates of the missing vertex D.',
+     'A square has been partly drawn on this coordinate grid. A, B and C appear in order around its boundary. Where must D be plotted to finish the square?',
+     'Three neighbouring corners of square ABCD are marked. Complete the square by working out the coordinates of D.',
+     'The two segments AB and BC are adjacent sides of a square. What are the coordinates of the fourth corner D?',
+     'A designer marks three consecutive corners of a tilted square on a plan. Determine the position of D, the remaining corner.',
+     'A square-shaped tile has been turned so that none of its edges follows a grid line. Its first three corners are A, B and C. Find the coordinate pair for D.',
+     'Imagine tracing the boundary of square ABCD, beginning at A and passing through B and C. Which grid point is the final corner D?',
+     'A pupil has plotted A, B and C correctly as consecutive corners of a square but has left D blank. Calculate the missing coordinates.',
+     'The diagram shows two sides of square ABCD meeting at B. Extend the drawing to make the complete square. State the coordinates of D.',
+     'A mapmaker draws the outline of a square courtyard. The corners A, B and C are already positioned in boundary order. Work out the position of D.',
+     'Use the fact that opposite sides of a square are equal and parallel. A, B and C are consecutive corners. Find the coordinates of D.',
+     'Starting at A, move along AB and then BC. These are the first two sides of a square. Where will the next side end, at D?',
+     'Square ABCD is not aligned with the horizontal and vertical axes. Its corners A, B and C are shown in sequence. Identify the missing corner D.',
+     'A pattern on squared paper contains a tilted square. Only three successive corners have been marked: A, B and C. Give the coordinates of its fourth corner D.',
+     'An unfinished square on the coordinate grid has adjacent sides AB and BC. Locate D so that the four corners form the complete square ABCD.',
+     'The movement from B to C must be repeated from A to D to form square ABCD. Use the plotted points to calculate D.'
+   ],wording=rand(0,stems.length-1);
+   challenge=task(stems[wording],coord(target),{wording,solutionPoint:target,hiddenPointLabels:[0,1,2],pointLabelOverrides:{0:'A',1:'B',2:'C'},solutionExplanation:'Opposite sides are parallel and equal. From B to C the displacement is ('+(points[2].x-points[1].x)+', '+(points[2].y-points[1].y)+'). Apply the same displacement to A to find D = '+coord(target)+'.'});
  }else if(type==='coordinate-rectangle-corner'){
    const x=rand(min+1,max-1),y=rand(min+1,max-1),otherX=[],otherY=[];
    for(let v=min;v<=max;v++){if(Math.abs(v-x)>=2&&Math.abs(v-x)<=6)otherX.push(v);if(Math.abs(v-y)>=2&&Math.abs(v-y)<=6)otherY.push(v)}
@@ -507,10 +536,10 @@ function coReasoningEdges(c,points,reveal=false){
  const edges=[],t=c?.solutionPoint;
  if(c?.type==='coordinate-midpoint'&&points.length===2)edges.push({a:points[0],b:points[1],tag:'midpoint-segment'});
  if(c?.type==='coordinate-missing-endpoint'&&points.length===2){edges.push({a:points[0],b:points[1],tag:'endpoint-segment'});if(reveal&&t)edges.push({a:points[1],b:t,tag:'endpoint-completion',answer:true})}
- if(c?.type==='coordinate-rectangle-corner'&&points.length===3){edges.push({a:points[0],b:points[1],tag:'rectangle-side'},{a:points[1],b:points[2],tag:'rectangle-side'});if(reveal&&t)edges.push({a:points[2],b:t,tag:'rectangle-completion',answer:true},{a:t,b:points[0],tag:'rectangle-completion',answer:true})}
+ if(['coordinate-rectangle-corner','coordinate-tilted-square'].includes(c?.type)&&points.length===3){edges.push({a:points[0],b:points[1],tag:'rectangle-side'},{a:points[1],b:points[2],tag:'rectangle-side'});if(reveal&&t)edges.push({a:points[2],b:t,tag:'rectangle-completion',answer:true},{a:t,b:points[0],tag:'rectangle-completion',answer:true})}
  return edges;
 }
-const coReasoningName=c=>({'coordinate-midpoint':'M','coordinate-missing-endpoint':'B','coordinate-rectangle-corner':'D'}[c?.type]||null);
+const coReasoningName=c=>({'coordinate-midpoint':'M','coordinate-missing-endpoint':'B','coordinate-rectangle-corner':'D','coordinate-tilted-square':'D'}[c?.type]||null);
 function coPaper(data,teacher=false){
  const d=data.diagram,c=data.challenge,four=!!d.fourQuadrants,min=four?-10:0,max=10,task=!!c,plot=c?.type==='plot-coordinate',transform=['reflect-axis','translate-point','inverse-translation'].includes(c?.type),reasoningName=coReasoningName(c),solution=coSolution(c);
  const W=740,H=740,pad=58,size=W-2*pad,step=size/(max-min);
@@ -573,7 +602,7 @@ if(G.publishing)G.publishing.register('coordinates',{
  capture(model){const d=coData(model);return [G.publishing.record('coordinates',d.challenge?'challenge':'diagram',d,d.challenge?{type:d.type,settings:d.settings}:null)]},
  answerSummary:item=>item.data.challenge.answer,
  answerGraphic:item=>G.exportTools.withAnswerDiagram(()=>coPaper(item.data,true)),
- answerNote:item=>{const c=item.data.challenge;if(c.type==='plot-coordinate')return 'Point A must be on the exact intersection, with x read before y.';if(c.type==='reflect-axis')return 'The image must be the same perpendicular distance from the mirror axis on its opposite side.';if(c.type==='translate-point')return 'Accept equivalent working; the horizontal and vertical moves must give the stated final coordinate.';if(c.type==='identify-quadrant')return 'Accept the matching quadrant number in Roman or Arabic numerals.';if(c.type==='coordinate-midpoint')return 'Find halfway between the two x-values and halfway between the two y-values.';if(c.type==='inverse-translation')return 'Reverse both horizontal and vertical moves to recover the starting point.';if(c.type==='coordinate-missing-endpoint')return 'Continue from M by the same horizontal and vertical displacement as from A to M.';if(c.type==='coordinate-rectangle-corner')return 'The missing corner shares one coordinate with A and the other with C; opposite sides are parallel and equal.';return ''},
+ answerNote:item=>{const c=item.data.challenge;if(c.type==='plot-coordinate')return 'Point A must be on the exact intersection, with x read before y.';if(c.type==='reflect-axis')return 'The image must be the same perpendicular distance from the mirror axis on its opposite side.';if(c.type==='translate-point')return 'Accept equivalent working; the horizontal and vertical moves must give the stated final coordinate.';if(c.type==='identify-quadrant')return 'Accept the matching quadrant number in Roman or Arabic numerals.';if(c.type==='coordinate-midpoint')return 'Find halfway between the two x-values and halfway between the two y-values.';if(c.type==='inverse-translation')return 'Reverse both horizontal and vertical moves to recover the starting point.';if(c.type==='coordinate-missing-endpoint')return 'Continue from M by the same horizontal and vertical displacement as from A to M.';if(c.type==='coordinate-rectangle-corner')return 'The missing corner shares one coordinate with A and the other with C; opposite sides are parallel and equal.';if(c.type==='coordinate-tilted-square')return c.solutionExplanation;return ''},
  render(item,teacher){return coPaper(item.data,teacher)}
 });
 
