@@ -445,6 +445,8 @@ const {q,qa,esc,clamp,num,gcd,field,btn,setPanels}=G;
     {id:'coordinate-missing-endpoint',category:'reason',title:'Find the missing endpoint',desc:'Use a midpoint and one endpoint to recover the other endpoint.'},
     {id:'coordinate-rectangle-corner',category:'reason',title:'Complete the rectangle',desc:'Find the missing corner of a rectangle whose sides are parallel to the axes.'},
     {id:'coordinate-tilted-square',category:'reason',title:'Complete a tilted square',desc:'Find the missing fourth vertex of a square whose sides are not parallel to the axes.'},
+    {id:'coordinate-square-centre',category:'reason',title:'Square from its centre and a vertex',desc:'Use quarter-turns about the centre to recover all three missing vertices.'},
+    {id:'coordinate-reflected-triangle-area',category:'transform',title:'Reflect a triangle and find its area',desc:'Find the reflected vertices and the unchanged area of a triangle.'},
     {id:'identify-quadrant',category:'reason',title:'Which quadrant?',desc:'Identify the quadrant containing an unlabelled point.'}
   ];
 
@@ -452,11 +454,11 @@ function coSettings(model={}){
  const src=model.generationSettings||model;
  return {scope:['mixed','first','four'].includes(src.scope)?src.scope:'mixed',responseLines:Math.max(1,Math.min(4,Math.round(Number(model.responseLines)||1)))};
 }
-function coTypes(model){const cfg=coSettings(model);return CO_TEMPLATES.filter(t=>cfg.scope!=='first'||!['reflect-axis','identify-quadrant'].includes(t.id)).map(t=>({id:t.id,label:t.title}))}
+function coTypes(model){const cfg=coSettings(model);return CO_TEMPLATES.filter(t=>cfg.scope!=='first'||!['reflect-axis','identify-quadrant','coordinate-reflected-triangle-area'].includes(t.id)).map(t=>({id:t.id,label:t.title}))}
 function coGenerate(type,settings={},rng=Math.random){
  const cfg=coSettings(settings),template=CO_TEMPLATES.find(t=>t.id===type);
  if(!template||!coTypes(cfg).some(t=>t.id===type))throw Error('Choose a compatible coordinate-grid question.');
- const four=cfg.scope==='four'||['reflect-axis','identify-quadrant'].includes(type);
+ const four=cfg.scope==='four'||['reflect-axis','identify-quadrant','coordinate-reflected-triangle-area'].includes(type);
  const min=four?-10:0,max=10,rand=(a,b)=>a+Math.floor(rng()*(b-a+1)),signed=()=>rand(1,8)*(rng()<.5?-1:1),coord=p=>'('+p.x+', '+p.y+')';
  let point=four?{x:rand(-9,9),y:rand(-9,9)}:{x:rand(1,9),y:rand(1,9)},points=[point],target=null,challenge;
  function task(prompt,answer,extra={}){return {mode:'standard',type,category:template.category,title:'',prompt,promptHtml:prompt,answer:String(answer),answerMode:'manual',answerSource:'',revealed:false,hiddenPointLabels:[],pointLabelOverrides:{},freezePoints:true,...extra}}
@@ -473,6 +475,51 @@ function coGenerate(type,settings={},rng=Math.random){
      const reverse=rng()<.5,a=points[reverse?1:0],b=points[reverse?0:1];points=[a,m];target=b;
      challenge=task('M is the midpoint of the straight line AB. A and M are shown. What are the coordinates of B?',coord(b),{solutionPoint:b,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'M'}});
    }else challenge=task('A and B are joined by a straight line. What are the coordinates of its midpoint M?',coord(m),{solutionPoint:m,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'B'}});
+ }else if(type==='coordinate-square-centre'){
+   const offsets=[[1,2],[1,3],[2,3],[2,1],[3,1],[3,2]],u=offsets[rand(0,offsets.length-1)].map(v=>v*(rng()<.5?-1:1)),radius=Math.max(...u.map(Math.abs)),o={x:rand(min+radius+1,max-radius-1),y:rand(min+radius+1,max-radius-1)},vertex=(x,y)=>({x:o.x+x,y:o.y+y}),vertices=[vertex(...u),vertex(-u[1],u[0]),vertex(-u[0],-u[1]),vertex(u[1],-u[0])],solutionPoints=vertices.slice(1);
+   points=[o,vertices[0]];
+   const stems=[
+     'O is the centre of a square and A is one vertex. Find the coordinates of the other three vertices, in any order.',
+     'Only the centre O and one corner A of a square are marked. Work out the three missing corner positions. Enter the coordinate pairs in any order.',
+     'A designer places a square around centre O. One corner is fixed at A. Give the coordinates of all the other corners in any order.',
+     'Imagine turning A through a quarter-turn about O three times. These turns produce the remaining vertices of a square. List their coordinates in any order.',
+     'A square-shaped tile is centred on O, with A at one corner. Where are its three unmarked corners? Enter the coordinates in any order.',
+     'Recover a square from the two marked points. O is its centre and A is a vertex. Give the other three vertices in any order.',
+     'A pupil has plotted the centre O and a corner A of a tilted square. Complete the coordinate list by finding all three missing corners, in any order.',
+     'A square has rotational symmetry of order four about O. If A is one corner, which three other coordinate pairs are corners? Give them in any order.',
+     'The diagonals of a square meet at O. One endpoint of a diagonal is A. Determine the three remaining vertices in any order.',
+     'A square courtyard is drawn on a plan. Its centre is O and a corner lies at A. Locate the remaining corners and enter their coordinates in any order.',
+     'Use the grid to make a square with O at its centre and A on its boundary as a vertex. State the other three vertices, in any order.',
+     'The four corners of a square are equally far from its centre O. A is one of those corners. Find the coordinates of the others in any order.',
+     'A square has been erased except for its centre O and one vertex A. Reconstruct it by listing the three other corner coordinates in any order.',
+     'A is a vertex of a square with centre O. Rotate the displacement from O to A by 90°, 180° and 270°. Enter the resulting three coordinates in any order.',
+     'On this grid, O is the midpoint of both diagonals of a square, and A is one of its vertices. Which points complete the square? List all three in any order.',
+     'A pattern uses a square centred on O. Its first corner is A. Find every remaining corner position, giving the three coordinates in any order.'
+   ],wording=rand(0,stems.length-1);
+   challenge=task(stems[wording],solutionPoints.map(coord).join('; '),{wording,solutionPoints,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'O',1:'A'},solutionExplanation:'The displacement from O to A is ('+u.join(', ')+'). Rotate this vector about O by successive quarter-turns: ('+[-u[1],u[0]].join(', ')+'), ('+[-u[0],-u[1]].join(', ')+'), ('+[u[1],-u[0]].join(', ')+'). Add each displacement to O. The three remaining vertices are '+solutionPoints.map(coord).join('; ')+'.'});
+ }else if(type==='coordinate-reflected-triangle-area'){
+   const axis=rng()<.5?'x':'y',sx=rng()<.5?-1:1,sy=rng()<.5?-1:1,b=rand(2,5),h=rand(2,5),shift=rand(1,b-1),x=rand(1,9-b),y=rand(1,9-h),p=(u,v)=>({x:sx*u,y:sy*v});
+   points=[p(x,y),p(x+b,y),p(x+shift,y+h)];
+   const solutionPoints=points.map(q=>axis==='x'?{x:q.x,y:-q.y}:{x:-q.x,y:q.y}),area=b*h/2,mirror=axis+'-axis';
+   const stems=[
+     'Triangle ABC is reflected in the '+mirror+'. Find the three image vertices in any order and the area of the image in square units.',
+     'A mirror image of the plotted triangle is made across the '+mirror+'. List its corner coordinates in any order, then calculate its area in square units.',
+     'Reflect the whole triangle across the '+mirror+'. What are the coordinates of its new vertices, in any order, and its area in square units?',
+     'A designer mirrors a triangular motif in the '+mirror+'. Give the three new corner positions in any order and the area of the reflected motif in square units.',
+     'The triangle is copied to the other side of the '+mirror+' by reflection. Record the image coordinates in any order and work out the area in square units.',
+     'Imagine folding the grid along the '+mirror+'. Where do the three vertices land? Enter their coordinates in any order and give the resulting area in square units.',
+     'A pupil reflects triangle ABC in the '+mirror+'. Complete the pupil’s answer with the three reflected vertices in any order and the area in square units.',
+     'Use equal perpendicular distances from the '+mirror+' to locate the reflected vertices. List them in any order and calculate the reflected triangle’s area in square units.',
+     'A triangular sign on a coordinate plan is reflected in the '+mirror+'. Find the image corner positions in any order and the area enclosed by them in square units.',
+     'The '+mirror+' is a line of reflection for this task. Produce the image of the triangle, enter its three corner coordinates in any order and state its area in square units.',
+     'Each marked vertex must move to the opposite side of the '+mirror+' at the same perpendicular distance. Find the three image coordinates in any order and the image area in square units.',
+     'A grid drawing contains a triangle on one side of the '+mirror+'. Construct its mirror image and report the vertices in any order and its area in square units.',
+     'Calculate the area of the original triangle and use the properties of reflection to find the area of its image in square units. Also give the three image coordinates in any order after reflection in the '+mirror+'.',
+     'A triangular tile is reflected across the '+mirror+' without changing its size. State the three new coordinate pairs in any order and the area in square units.',
+     'Find the triangle obtained when ABC is reflected in the '+mirror+'. Give all three new vertices in any order, followed by the area in square units.',
+     'A reflection changes position but preserves area. Reflect ABC in the '+mirror+', list the image vertices in any order and calculate the preserved area in square units.'
+   ],wording=rand(0,stems.length-1);
+   challenge=task(stems[wording],solutionPoints.map(coord).join('; ')+'; area = '+area+' square units',{wording,solutionPoints,solutionArea:area,reflectionAxis:axis,hiddenPointLabels:[0,1,2],pointLabelOverrides:{0:'A',1:'B',2:'C'},solutionExplanation:'Reflecting in the '+mirror+' reverses the sign of the '+(axis==='x'?'y':'x')+'-coordinate and preserves the other. The image vertices are '+solutionPoints.map(coord).join('; ')+'. Base = '+b+', perpendicular height = '+h+', so area = '+b+' × '+h+' ÷ 2 = '+area+' square units. Reflection preserves area.'});
  }else if(type==='coordinate-tilted-square'){
    const vectors=[];
    for(const dx of [-3,-2,-1,1,2,3])for(const dy of [-3,-2,-1,1,2,3])for(const sense of [-1,1]){
@@ -534,6 +581,8 @@ function coSolution(c){
 // Shared given and solution edges keep online and worksheet graphics identical.
 function coReasoningEdges(c,points,reveal=false){
  const edges=[],t=c?.solutionPoint;
+ if(c?.type==='coordinate-square-centre'&&reveal&&points.length===2&&c.solutionPoints?.length===3){const all=[points[1],...c.solutionPoints];all.forEach((a,i)=>edges.push({a,b:all[(i+1)%4],tag:'set-completion',answer:true}))}
+ if(c?.type==='coordinate-reflected-triangle-area'&&points.length===3){points.forEach((a,i)=>edges.push({a,b:points[(i+1)%3],tag:'polygon-side'}));if(reveal&&c.solutionPoints?.length===3)c.solutionPoints.forEach((a,i)=>edges.push({a,b:c.solutionPoints[(i+1)%3],tag:'set-completion',answer:true}))}
  if(c?.type==='coordinate-midpoint'&&points.length===2)edges.push({a:points[0],b:points[1],tag:'midpoint-segment'});
  if(c?.type==='coordinate-missing-endpoint'&&points.length===2){edges.push({a:points[0],b:points[1],tag:'endpoint-segment'});if(reveal&&t)edges.push({a:points[1],b:t,tag:'endpoint-completion',answer:true})}
  if(['coordinate-rectangle-corner','coordinate-tilted-square'].includes(c?.type)&&points.length===3){edges.push({a:points[0],b:points[1],tag:'rectangle-side'},{a:points[1],b:points[2],tag:'rectangle-side'});if(reveal&&t)edges.push({a:points[2],b:t,tag:'rectangle-completion',answer:true},{a:t,b:points[0],tag:'rectangle-completion',answer:true})}
@@ -563,6 +612,7 @@ function coPaper(data,teacher=false){
  text(W-pad+26,zero.y+5,'x',{'font-weight':700});text(zero.x,pad-23,'y',{'font-weight':700,'text-anchor':'middle'});
  let points=plot?(teacher&&solution?[solution]:[]):(d.points||[]).filter(p=>p.x>=min&&p.x<=max&&p.y>=min&&p.y<=max);
  for(const edge of coReasoningEdges(c,points,teacher)){const a=pos(edge.a),b=pos(edge.b);add('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:edge.answer?'#b76926':'#52676b','stroke-width':2.6,...(edge.answer?{'stroke-dasharray':'6 5'}:{}),['data-co-'+edge.tag]:'1'})}
+ const setStart=points.length;if(teacher&&c?.solutionPoints)points=[...points,...c.solutionPoints];
  if(reasoningName&&teacher&&solution)points=[...points,solution];
  if(teacher&&transform&&solution&&points.length){
    const a=pos(points[0]),b=pos(solution);
@@ -572,8 +622,8 @@ function coPaper(data,teacher=false){
  }
  const boxes=[];
  points.forEach((p,i)=>{
-   const {x,y}=pos(p),answer=teacher&&(plot||(transform||reasoningName)&&i===points.length-1),hidden=!teacher&&c?.hiddenPointLabels?.map(Number).includes(i);
-   const label=answer?(reasoningName?reasoningName+' ':plot||c.type==='inverse-translation'?'A ':'A′ ')+raw(p):reasoningName?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i))+(teacher?' '+raw(p):''):c?.type==='inverse-translation'?'A′ '+raw(p):hidden?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i)):task?'A '+raw(p):raw(p);
+   const {x,y}=pos(p),setAnswer=teacher&&c?.solutionPoints&&i>=setStart,answer=setAnswer||teacher&&(plot||(transform||reasoningName)&&i===points.length-1),hidden=!teacher&&c?.hiddenPointLabels?.map(Number).includes(i);
+   const label=c?.solutionPoints?(setAnswer?raw(p):String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i))+(teacher?' '+raw(p):'')):answer?(reasoningName?reasoningName+' ':plot||c.type==='inverse-translation'?'A ':'A′ ')+raw(p):reasoningName?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i))+(teacher?' '+raw(p):''):c?.type==='inverse-translation'?'A′ '+raw(p):hidden?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i)):task?'A '+raw(p):raw(p);
    add('circle',{cx:x,cy:y,r:6,fill:answer?'#b76926':'#147d75',stroke:'#fff','stroke-width':1.5,'data-co-paper-point':i,'data-co-x':p.x,'data-co-y':p.y});
    const w=label.length*10+8,h=22,choices=[[11,-11],[-11,-11],[11,24],[-11,24],[11,-34],[-11,-34]];
    const options=choices.map(([dx,dy])=>{const tx=x+dx,ty=y+dy,left=dx<0?tx-w:tx;return {tx,ty,left,right:left+w,top:ty-h,bottom:ty+4,anchor:dx<0?'end':'start'}});
@@ -602,7 +652,7 @@ if(G.publishing)G.publishing.register('coordinates',{
  capture(model){const d=coData(model);return [G.publishing.record('coordinates',d.challenge?'challenge':'diagram',d,d.challenge?{type:d.type,settings:d.settings}:null)]},
  answerSummary:item=>item.data.challenge.answer,
  answerGraphic:item=>G.exportTools.withAnswerDiagram(()=>coPaper(item.data,true)),
- answerNote:item=>{const c=item.data.challenge;if(c.type==='plot-coordinate')return 'Point A must be on the exact intersection, with x read before y.';if(c.type==='reflect-axis')return 'The image must be the same perpendicular distance from the mirror axis on its opposite side.';if(c.type==='translate-point')return 'Accept equivalent working; the horizontal and vertical moves must give the stated final coordinate.';if(c.type==='identify-quadrant')return 'Accept the matching quadrant number in Roman or Arabic numerals.';if(c.type==='coordinate-midpoint')return 'Find halfway between the two x-values and halfway between the two y-values.';if(c.type==='inverse-translation')return 'Reverse both horizontal and vertical moves to recover the starting point.';if(c.type==='coordinate-missing-endpoint')return 'Continue from M by the same horizontal and vertical displacement as from A to M.';if(c.type==='coordinate-rectangle-corner')return 'The missing corner shares one coordinate with A and the other with C; opposite sides are parallel and equal.';if(c.type==='coordinate-tilted-square')return c.solutionExplanation;return ''},
+ answerNote:item=>{const c=item.data.challenge;if(c.type==='plot-coordinate')return 'Point A must be on the exact intersection, with x read before y.';if(c.type==='reflect-axis')return 'The image must be the same perpendicular distance from the mirror axis on its opposite side.';if(c.type==='translate-point')return 'Accept equivalent working; the horizontal and vertical moves must give the stated final coordinate.';if(c.type==='identify-quadrant')return 'Accept the matching quadrant number in Roman or Arabic numerals.';if(c.type==='coordinate-midpoint')return 'Find halfway between the two x-values and halfway between the two y-values.';if(c.type==='inverse-translation')return 'Reverse both horizontal and vertical moves to recover the starting point.';if(c.type==='coordinate-missing-endpoint')return 'Continue from M by the same horizontal and vertical displacement as from A to M.';if(c.type==='coordinate-rectangle-corner')return 'The missing corner shares one coordinate with A and the other with C; opposite sides are parallel and equal.';if(c.solutionExplanation)return c.solutionExplanation;return ''},
  render(item,teacher){return coPaper(item.data,teacher)}
 });
 
@@ -677,7 +727,7 @@ function coordinateTool(){
   }
   function pointLabel(index,p){
     if(challenge?.mode==='standard'&&challenge.type==='plot-coordinate')return pointName(index);
-    if(coReasoningName(challenge))return String(challenge.pointLabelOverrides?.[index]??pointName(index));
+    if(coReasoningName(challenge)||challenge?.solutionPoints)return String(challenge.pointLabelOverrides?.[index]??pointName(index));
     if(challenge?.type==='inverse-translation')return 'A′ '+rawCoordinate(p);
     if(!hiddenPoint(index))return rawCoordinate(p);
     const overrides=challenge&&challenge.pointLabelOverrides&&typeof challenge.pointLabelOverrides==='object'?challenge.pointLabelOverrides:{};
@@ -1173,7 +1223,8 @@ function coordinateTool(){
       if(isMidpoint&&points.length===2&&points[0].x===points[1].x){l.x=v.x-12;l.anchor='end'}
       reasoningOverlay+='<g data-co-reasoning-answer="1" pointer-events="none"><circle cx="'+v.x+'" cy="'+v.y+'" r="7" fill="#b76926" stroke="white" stroke-width="2"/><text class="gd-co-point-label" x="'+l.x+'" y="'+l.y+'" text-anchor="'+l.anchor+'">'+(coReasoningName(challenge)||'A')+'</text></g>'
     }
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    if(challenge?.revealed&&Array.isArray(challenge.solutionPoints))for(const p of challenge.solutionPoints){const v=pointPx(p),l=pointLabelLayout(v.x,v.y,pad,pad,W-pad);reasoningOverlay+='<g data-co-set-answer="1" pointer-events="none"><circle cx="'+v.x+'" cy="'+v.y+'" r="7" fill="#b76926" stroke="white" stroke-width="2"/><text class="gd-co-point-label" x="'+l.x+'" y="'+l.y+'" text-anchor="'+l.anchor+'">'+esc(rawCoordinate(p))+'</text></g>'}
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.solutionPoints?CK.pupilSpec('coordinate-set',{points:challenge.solutionPoints,area:challenge.solutionArea,explain:true}):challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-coord gd-coordinate-direct">'+
       '<svg id="co-svg" data-co-min="'+view.min+'" data-co-max="'+view.max+'" viewBox="0 0 '+W+' '+W+'" aria-label="Interactive coordinate grid">'+
         lines+
