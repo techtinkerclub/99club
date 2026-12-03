@@ -3558,7 +3558,18 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       assert(frame.classList.contains('is-geometry-board'),'Full board entered for instrument scale checks');
       checkRuler();verifyInstruments('A4 full board');verifyBisectors('A4 full board');verifyDrawingSnap('A4 full board');verifyGraduations('A4 full board');verifyAngularGraduations('A4 full board');verifyFinePlacement('A4 full board');
       doc.querySelector('[data-ag-tool="zoom-in"]').click();verifyBisectors('A4 full board zoomed in');
-      {const r=work.getBoundingClientRect(),x=r.left+r.width*.31,y=r.top+r.height*.42,world=()=>new win.DOMPoint(x,y).matrixTransform(work.getScreenCTM().inverse()),p=world(),v=work.viewBox.baseVal.width,before=JSON.stringify(cap().demo.labDrawing);work.dispatchEvent(new win.WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:x,clientY:y,deltaY:-100}));const q=world();assert(work.viewBox.baseVal.width<v&&Math.hypot(q.x-p.x,q.y-p.y)<.05,'Wheel zoom keeps the geometry under the cursor stationary: error '+Math.hypot(q.x-p.x,q.y-p.y)+', view width '+work.viewBox.baseVal.width+' from '+v);work.dispatchEvent(new win.WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:x,clientY:y,deltaY:100}));assert(Math.abs(work.viewBox.baseVal.width-v)<.05&&JSON.stringify(cap().demo.labDrawing)===before,'Reversing wheel zoom restores scale without changing ink');}
+      {
+        const r=work.getBoundingClientRect(),x=r.left+r.width*.31,y=r.top+r.height*.42;
+        const wheel=deltaY=>new win.WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:x,clientY:y,deltaY});
+        const event=wheel(-100),world=e=>new win.DOMPoint(e.clientX,e.clientY).matrixTransform(work.getScreenCTM().inverse()),p=world(event),v=work.viewBox.baseVal.width,before=JSON.stringify(cap().demo.labDrawing);
+        // Chromium may quantise synthetic MouseEvent coordinates. Measure the
+        // actual dispatched position, not the fractional constructor inputs.
+        work.dispatchEvent(event);const q=world(event),error=Math.hypot(q.x-p.x,q.y-p.y);
+        assert(work.viewBox.baseVal.width<v&&error<.05,'Wheel zoom keeps geometry under the actual event cursor stationary: error '+error+', event '+event.clientX+','+event.clientY+', requested '+x+','+y);
+        const reverse=wheel(100),prior=world(reverse);work.dispatchEvent(reverse);const restored=world(reverse);
+        assert(Math.hypot(restored.x-prior.x,restored.y-prior.y)<.05,'Wheel zoom out preserves the actual cursor anchor');
+        assert(Math.abs(work.viewBox.baseVal.width-v)<.05&&JSON.stringify(cap().demo.labDrawing)===before,'Reversing wheel zoom restores scale without changing ink');
+      }
       {const before=JSON.stringify(cap().demo.labDrawing),v=work.viewBox.baseVal,x=v.x,y=v.y,active=doc.querySelector('[data-ag-tool="segment"]').getAttribute('aria-pressed'),p=work.getBoundingClientRect();for(const [type,dx,dy] of [['pointerdown',0,0],['pointermove',65,35],['pointerup',65,35]])work.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'mouse',pointerId:177,button:type==='pointerdown'?1:0,buttons:type==='pointerup'?0:4,clientX:p.left+80+dx,clientY:p.top+80+dy}));assert(Math.hypot(work.viewBox.baseVal.x-x,work.viewBox.baseVal.y-y)>1&&JSON.stringify(cap().demo.labDrawing)===before&&doc.querySelector('[data-ag-tool="segment"]').getAttribute('aria-pressed')===active,'Middle-button pan changes camera, not drawing or active tool');}doc.querySelector('[data-ag-tool="zoom-out"]').click();
       const original=JSON.stringify(cap().demo.labDrawing),tool=id=>doc.querySelector('[data-ag-tool="'+id+'"]'),add=kind=>doc.querySelector('[data-ag-utensil-add="'+kind+'"]').click(),action=id=>doc.querySelector('[data-ag-utensil-action="'+id+'"]'),utensil=kind=>work.querySelector('[data-ag-utensil-kind="'+kind+'"]');
       tool('measuring-tools').click();
