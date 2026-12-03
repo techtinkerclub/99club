@@ -598,7 +598,7 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type.startsWith('linked-')){
    let extra;
    if(type==='linked-boundary-posts'){const spacing=rand(rng,2,5);extra={spacing,cols:rand(rng,3,cfg.level==='hard'?20:10),rows:rand(rng,2,cfg.level==='hard'?15:7),wording:rand(rng,0,7)}}
-   else if(type==='linked-reverse-area-percent'){const percent=pick(rng,cfg.level==='easy'?[10,20,25,50]:[10,20,25,30,40,50,60,75,80]);extra={percent,width:10*rand(rng,1,3),height:rand(rng,3,12),wording:rand(rng,0,7)}}
+   else if(type==='linked-reverse-area-percent'){const percent=pick(rng,cfg.level==='easy'?[10,20,25,50]:[10,20,25,30,40,50,60,75,80]);const divisor=percent===50?2:percent%25===0?4:percent%20===0?5:10,width=divisor*rand(rng,1,2);extra={percent,width,height:width+rand(rng,1,8),wording:rand(rng,0,7)}}
    else if(type==='linked-crossed-triangles'){const angle=rand(rng,5,9)*5,rightAngle=rand(rng,7,11)*5;extra={angle,rightAngle,offset:rand(rng,4,Math.min(11,Math.floor((angle+rightAngle-20)/5)))*5,wording:rand(rng,0,7)}}
    else if(type==='linked-radial-fraction'){const n=pick(rng,[5,8,10,12]),part=pick(rng,Array.from({length:n-1},(_,i)=>i+1).filter(k=>100*k%n===0));extra={n,part,star:cfg.level!=='easy'&&rng()<.6,rotation:rand(rng,0,7)*45,wording:rand(rng,0,7)}}
    else if(type==='linked-parallel-equal-angles'){extra={angle:rand(rng,25,cfg.level==='easy'?35:40),wording:rand(rng,0,7)}}
@@ -2226,7 +2226,7 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    }
    if(d.type==='linked-reverse-area-percent'){
      const W=d.width,H=d.height,p=d.percent,A=W*H,S=A*p/100;
-     const contexts=[['A rectangular room','carpeted'],['A rectangular garden','planted with flowers'],['A rectangular courtyard','paved'],['A rectangular allotment','used for vegetables'],['A rectangular school yard','painted'],['A rectangular display panel','covered with a mural'],['A rectangular patio','covered with tiles'],['A rectangular outdoor activity area','covered with rubber matting']];
+     const contexts=[['A rectangular room','carpeted'],['A rectangular garden','planted with flowers'],['A rectangular courtyard','paved'],['A rectangular allotment','used for vegetables'],['A rectangular school yard','painted'],['A rectangular display wall','covered with a mural'],['A rectangular patio','covered with tiles'],['A rectangular outdoor activity area','covered with rubber matting']];
      const [subject,verb]=wording(contexts);
      return {points:rect(0,0,W,H),shaded:rect(0,0,W*p/100,H),parts:[part('a) Whole area',A,'m²'),part('b) Missing length',H,'m'),part('c) Remaining area',A-S,'m²')],prompt:subject+' is '+W+' m wide. Exactly '+p+'% of its total area is '+verb+', covering '+S+' m². Work out (a) the total area, (b) the length of the rectangle and (c) the area that is not '+verb+'.',note:p+'% corresponds to '+S+' m². Total area = '+S+' × 100 ÷ '+p+' = '+A+' m². Length = '+A+' ÷ '+W+' = '+H+' m. Remaining area = '+A+' − '+S+' = '+(A-S)+' m².'};
    }
