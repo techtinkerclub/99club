@@ -87,6 +87,35 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
   }
+  if(['linked-tetromino-repeat','linked-tetromino-strip'].includes(id)){
+   const m=M.linkedGeometry(t),W=t.width,H=t.height,strip=id==='linked-tetromino-strip',occupied=new Set();
+   assert(m.tiles.length>0&&M.polygonArea(m.points)===W*H,'Board area agrees with geometry');
+   for(const tile of m.tiles){
+     const keys=new Set(tile.map(p=>p.join(',')));
+     assert(tile.length===4&&keys.size===4&&tile.every(([x,y])=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<W&&y>=0&&y<H),'Each tile contains four distinct in-bounds unit cells');
+     const neighbors=tile.map(([x,y])=>tile.filter(([a,b])=>Math.abs(a-x)+Math.abs(b-y)===1).length).sort((a,b)=>a-b);
+     assert(neighbors.join(',')==='1,1,1,3','Tile has the exact T tetromino adjacency graph');
+     for(const key of keys){assert(!occupied.has(key),'Tiles never overlap');occupied.add(key)}
+   }
+   let maximum;
+   if(strip){
+     // Independent exhaustive occupancy search on a two-row strip.
+     // Branch on the first unresolved cell, either leave it empty or cover it
+     // with a legal rotated T. Memoisation avoids re-solving suffixes.
+     const masks=[];for(let x=0;x<W-2;x++)for(let y=0;y<2;y++)masks.push([[x,y],[x+1,y],[x+2,y],[x+1,1-y]].reduce((n,[a,b])=>n|(1<<(2*a+b)),0));
+     const full=(1<<(2*W))-1,memo=new Map();
+     const best=used=>{if(used===full)return 0;if(memo.has(used))return memo.get(used);const free=(~used)&full,bit=free&-free;let count=best(used|bit);for(const mask of masks)if((mask&bit)&&!(mask&used))count=Math.max(count,1+best(used|mask));memo.set(used,count);return count};
+     maximum=best(0);
+     assert(maximum===m.tiles.length&&maximum<W*H/4,'Exact search verifies maximum and disproves area-only packing bound');
+     assert(t.parts.map(p=>p.answer).join(',')===[W*H/4,maximum,W*H-occupied.size].join(','),'Strip answers agree with independent maximum search and occupancy');
+   }else{
+     assert(W%4===0&&H%4===0&&occupied.size===W*H,'Constructive repeated layout covers every cell exactly once');
+     assert(t.parts.map(p=>p.answer).join(',')===[W*H/16,W*H/4,0].join(','),'Block, tile and uncovered counts exact');
+   }
+   const variants=Array.from({length:16},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===16&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Sixteen original wordings preserve geometry and answers');
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved wording remains reproducible');
+  }
   if(['linked-rectangle-algebra','linked-tiled-area-units'].includes(id)){
    const m=M.linkedGeometry(t),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),area=M.polygonArea,W=dist(m.points[0],m.points[1]),H=dist(m.points[1],m.points[2]);let expected;
    if(id==='linked-rectangle-algebra'){
