@@ -2137,6 +2137,17 @@ async function run(){
       const setButton=doc.querySelector('[data-ag-inspect="geometry-set"]'),setPanel=doc.querySelector('[data-ag-investigation-geometry]');
       setPanel.querySelector('[data-ag-close-panel]').click();assert(setPanel.hidden&&overlay.children.length&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Closing geometry set retains instrument and marks');
       setButton.click();assert(!setPanel.hidden&&Math.hypot(...handlePosition(inspectSvg,'centre').map((v,i)=>v-origin[i]))<1e-6,'Reopening geometry set retains ruler position');
+      // Floating panels use the workspace's local coordinates, even if an ancestor is scaled.
+      const panelHost=setPanel.parentElement,oldTransform=panelHost.style.transform,oldOrigin=panelHost.style.transformOrigin;
+      panelHost.style.transformOrigin='top left';panelHost.style.transform='scale(.8)';
+      const head=setPanel.querySelector('.gd-ag-full-panel-head'),hr=head.getBoundingClientRect(),bounds=panelHost.getBoundingClientRect();
+      for(const [type,x,y] of [['pointerdown',hr.left+5,hr.top+5],['pointermove',bounds.left-120,bounds.top-120],['pointerup',bounds.left-120,bounds.top-120]])head.dispatchEvent(new iw.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:401,button:0,clientX:x,clientY:y}));
+      let pr=setPanel.getBoundingClientRect();assert(pr.left>=bounds.left-1&&pr.top>=bounds.top-1,'Scaled geometry palette cannot escape its top-left workspace corner');
+      const hr2=head.getBoundingClientRect();
+      for(const [type,x,y] of [['pointerdown',hr2.left+5,hr2.top+5],['pointermove',bounds.right+120,bounds.bottom+120],['pointerup',bounds.right+120,bounds.bottom+120]])head.dispatchEvent(new iw.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:402,button:0,clientX:x,clientY:y}));
+      pr=setPanel.getBoundingClientRect();assert(pr.right<=bounds.right+1&&pr.bottom<=bounds.bottom+1,'Scaled geometry palette cannot escape its bottom-right workspace corner');
+      panelHost.style.transform=oldTransform;panelHost.style.transformOrigin=oldOrigin;setPanel.querySelector('[data-ag-close-panel]').click();setButton.click();
+
       instrumentPicker.querySelector('[data-ag-instrument-choice="ruler"]').click();
       instrumentPicker.querySelector('[data-ag-instrument-choice="compass"]').click();
       dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
