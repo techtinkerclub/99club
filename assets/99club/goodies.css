@@ -3060,3 +3060,20 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag
 #tt99-goodies-root [data-ag-physical-panel] .gd-ag-lab-button{display:inline-flex;align-items:center;gap:4px}
 #tt99-goodies-root [data-ag-tool="measuring-tools"][aria-expanded="true"]{background:#e0f0eb;border-color:#75ac9c;color:#185e51}
 @media(max-width:560px){#tt99-goodies-root [data-ag-physical-panel]{width:min(270px,calc(100% - 8px));max-width:min(270px,calc(100% - 8px))}}
+
+/* Investigation geometry set: stable tool grid and contextual controls. */
+#tt99-goodies-root [data-ag-investigation-geometry] {width:306px;max-width:calc(100% - 8px);padding:6px;border-radius:12px}
+#tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-full-panel-head {gap:5px;padding:2px 3px 7px;font-size:13px}
+#tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-full-panel-head strong {flex:1}
+#tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-full-panel-content {gap:6px}
+#tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-inspect-tools {justify-content:flex-start;gap:5px;margin:0;padding:0;border:0;background:transparent}
+#tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-instrument] {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px!important;width:100%;flex:1 0 100%;align-items:stretch!important}
+#tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-instrument] > .gd-ag-inspect-btn {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0;width:100%;min-height:58px!important;height:auto!important;padding:5px 3px!important;white-space:normal;text-align:center}
+#tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-instrument] > .gd-ag-inspect-btn svg {width:25px!important;height:25px!important}
+#tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-instrument] > .gd-ag-inspect-btn span {overflow-wrap:anywhere}
+#tt99-goodies-root [data-ag-geometry-set-controls] > [data-ag-measure="keep-instruments"] {margin-top:2px!important;width:100%;justify-content:flex-start}
+#tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-inspect-message {flex:1 0 100%;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left;white-space:normal;overflow-wrap:anywhere}
+@media(pointer:coarse){
+ #tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-inspect-btn {min-height:44px!important;height:auto!important}
+ #tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-full-panel-head button {min-width:36px;min-height:36px!important}
+}
