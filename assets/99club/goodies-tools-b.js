@@ -449,6 +449,8 @@ const {q,qa,esc,clamp,num,gcd,field,btn,setPanels}=G;
     {id:'coordinate-reflected-triangle-area',category:'transform',title:'Reflect a triangle and find its area',desc:'Find the reflected vertices and the unchanged area of a triangle.'},
     {id:'coordinate-composite-region',category:'reason',title:'Area and perimeter of a coordinate region',desc:'Work out both measures of an L-shaped region by reading its grid coordinates.'},
     {id:'coordinate-infer-mirror',category:'transform',title:'Find the mirror line between two triangles',desc:'Infer the equation of a horizontal or vertical mirror line from corresponding vertices.'},
+    {id:'coordinate-reflected-quadrilateral',category:'transform',title:'Reflect a quadrilateral in an offset mirror line',desc:'Find all four image vertices and the preserved area after reflection in x = k or y = k.'},
+    {id:'coordinate-rotate-translate',category:'transform',title:'Rotate and translate a polygon in order',desc:'Apply two transformations in the stated order and find all final vertices.'},
     {id:'identify-quadrant',category:'reason',title:'Which quadrant?',desc:'Identify the quadrant containing an unlabelled point.'}
   ];
 
@@ -456,11 +458,11 @@ function coSettings(model={}){
  const src=model.generationSettings||model;
  return {scope:['mixed','first','four'].includes(src.scope)?src.scope:'mixed',responseLines:Math.max(1,Math.min(4,Math.round(Number(model.responseLines)||1)))};
 }
-function coTypes(model){const cfg=coSettings(model);return CO_TEMPLATES.filter(t=>cfg.scope!=='first'||!['reflect-axis','identify-quadrant','coordinate-reflected-triangle-area'].includes(t.id)).map(t=>({id:t.id,label:t.title}))}
+function coTypes(model){const cfg=coSettings(model);return CO_TEMPLATES.filter(t=>cfg.scope!=='first'||!['reflect-axis','identify-quadrant','coordinate-reflected-triangle-area','coordinate-rotate-translate'].includes(t.id)).map(t=>({id:t.id,label:t.title}))}
 function coGenerate(type,settings={},rng=Math.random){
  const cfg=coSettings(settings),template=CO_TEMPLATES.find(t=>t.id===type);
  if(!template||!coTypes(cfg).some(t=>t.id===type))throw Error('Choose a compatible coordinate-grid question.');
- const four=cfg.scope==='four'||['reflect-axis','identify-quadrant','coordinate-reflected-triangle-area'].includes(type);
+ const four=cfg.scope==='four'||['reflect-axis','identify-quadrant','coordinate-reflected-triangle-area','coordinate-rotate-translate'].includes(type);
  const min=four?-10:0,max=10,rand=(a,b)=>a+Math.floor(rng()*(b-a+1)),signed=()=>rand(1,8)*(rng()<.5?-1:1),coord=p=>'('+p.x+', '+p.y+')';
  let point=four?{x:rand(-9,9),y:rand(-9,9)}:{x:rand(1,9),y:rand(1,9)},points=[point],target=null,challenge;
  function task(prompt,answer,extra={}){return {mode:'standard',type,category:template.category,title:'',prompt,promptHtml:prompt,answer:String(answer),answerMode:'manual',answerSource:'',revealed:false,hiddenPointLabels:[],pointLabelOverrides:{},freezePoints:true,...extra}}
@@ -477,6 +479,52 @@ function coGenerate(type,settings={},rng=Math.random){
      const reverse=rng()<.5,a=points[reverse?1:0],b=points[reverse?0:1];points=[a,m];target=b;
      challenge=task('M is the midpoint of the straight line AB. A and M are shown. What are the coordinates of B?',coord(b),{solutionPoint:b,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'M'}});
    }else challenge=task('A and B are joined by a straight line. What are the coordinates of its midpoint M?',coord(m),{solutionPoint:m,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'B'}});
+ }else if(type==='coordinate-reflected-quadrilateral'){
+   const axis=rng()<.5?'x':'y',k=four?(rng()<.5?-1:1)*rand(1,5):rand(4,6),sense=rng()<.5?-1:1,depth=rand(2,3),len=rand(3,5),t0=rand(min+1,max-len-1),p=(a,b)=>axis==='x'?{x:k+sense*a,y:b}:{x:b,y:k+sense*a},mirror=axis+' = '+k;
+   points=[p(1,t0),p(depth,t0),p(depth,t0+len-1),p(1,t0+len)];
+   const solutionPoints=points.map(q=>axis==='x'?{x:2*k-q.x,y:q.y}:{x:q.x,y:2*k-q.y}),area=(2*len-1)*(depth-1)/2;
+   const stems=[
+     'Reflect quadrilateral ABCD in the line '+mirror+'. List the four image vertices in any order and calculate the image area in square units.',
+     'The four-sided shape on the grid is mirrored across '+mirror+'. Where are its new corners? Enter their coordinates in any order, followed by the area in square units.',
+     'A designer reflects a trapezium-shaped motif in '+mirror+'. Give the four reflected corner coordinates in any order and the area of the new motif in square units.',
+     'Imagine folding this grid along the line '+mirror+'. Record the four points on which the original vertices land, in any order, and find the image area in square units.',
+     'The mirror line is '+mirror+', not a coordinate axis. Find the four image vertices in any order and calculate the area they enclose in square units.',
+     'A pupil has drawn a quadrilateral but not its reflection. Complete the calculation for reflection in '+mirror+': give the four image coordinates in any order and the image area in square units.',
+     'A four-sided tile is copied by reflection across '+mirror+'. State the four new vertex positions in any order and the area of the copy in square units.',
+     'Every vertex must move to the opposite side of '+mirror+' at the same perpendicular distance. Find the four resulting coordinates in any order and the enclosed area in square units.',
+     'A pattern contains two congruent trapezia related by reflection in '+mirror+'. The original is shown. Locate the four missing image vertices in any order and find the image area in square units.',
+     'Work out the area of ABCD, then reflect it in '+mirror+'. Report the four reflected coordinates in any order and the preserved area in square units.',
+     'A mapmaker draws a four-sided plot and its intended mirror line '+mirror+'. Find the vertices of the reflected plot in any order and its area in square units.',
+     'The line '+mirror+' is the perpendicular bisector of each segment joining a vertex to its image. Use this fact to find all four image coordinates in any order and their polygon area in square units.',
+     'Draw the mirror image of ABCD in '+mirror+' in your working. Enter its four corner coordinates in any order and give the area in square units.',
+     'A quadrilateral and its reflection have equal area. Reflect the shown shape in '+mirror+', list its four image vertices in any order and calculate that area in square units.',
+     'A trapezium is plotted on a coordinate plan. Its reflection is made in '+mirror+'. Calculate the four new coordinates in any order and the area of the reflected trapezium in square units.',
+     'Use the grid and the marked mirror line '+mirror+' to reconstruct the entire image of ABCD. Give the four vertices in any order and the image area in square units.'
+   ],wording=rand(0,stems.length-1);
+   challenge=task(stems[wording],solutionPoints.map(coord).join('; ')+'; area = '+area+' square units',{wording,solutionPoints,solutionArea:area,givenMirrorLine:{axis,k,min,max},hiddenPointLabels:[0,1,2,3],pointLabelOverrides:{0:'A',1:'B',2:'C',3:'D'},solutionExplanation:'For reflection in '+mirror+', replace '+axis+' by 2 × ('+k+') − '+axis+' and keep the other coordinate unchanged. The parallel sides of the trapezium have lengths '+len+' and '+(len-1)+' units, with perpendicular separation '+(depth-1)+' units. Area = ('+len+' + '+(len-1)+') × '+(depth-1)+' ÷ 2 = '+area+' square units. Reflection preserves area.'});
+ }else if(type==='coordinate-rotate-translate'){
+   const x=rand(3,4),y=rand(3,4),w=rand(2,3),h=rand(2,3),sense=rng()<.5?1:-1,dx=(rng()<.5?-1:1)*rand(1,2),dy=(rng()<.5?-1:1)*rand(1,2),rotateFirst=rng()<.5;
+   points=[{x,y},{x:x+w,y},{x:x+w,y:y+h-1},{x,y:y+h}];
+   const rotate=p=>({x:-sense*p.y,y:sense*p.x}),translate=p=>({x:p.x+dx,y:p.y+dy}),first=rotateFirst?rotate:translate,second=rotateFirst?translate:rotate,intermediate=points.map(first),solutionPoints=intermediate.map(second),area=w*(2*h-1)/2,turn='rotate 90° '+(sense===1?'anticlockwise':'clockwise')+' about the origin',move='translate '+Math.abs(dx)+' unit'+(Math.abs(dx)===1?'':'s')+' '+(dx>0?'right':'left')+' and '+Math.abs(dy)+' unit'+(Math.abs(dy)===1?'':'s')+' '+(dy>0?'up':'down'),sequence=(rotateFirst?turn+', then '+move:move+', then '+turn),steps='First '+sequence+'.';
+   const stems=[
+     'Transform quadrilateral ABCD in the stated order. '+steps+' Give the four final vertex coordinates in any order and the final area in square units.',
+     'A pupil moves a four-sided shape twice on the coordinate grid. '+steps+' List all four final corners in any order and calculate the final area in square units.',
+     'A designer repositions a trapezium-shaped motif. '+steps+' Where do its corners end up? Enter their coordinates in any order and the area in square units.',
+     'Follow the two instructions for the plotted polygon. '+steps+' Record the four final coordinates in any order, followed by the area in square units.',
+     'The order of transformations matters in this puzzle. '+steps+' Find the final vertices of ABCD in any order and the area enclosed in square units.',
+     'Imagine moving the entire tile, rather than a single point. '+steps+' Give all four final vertex coordinates in any order and its final area in square units.',
+     'An unfinished coordinate drawing needs two successive transformations. '+steps+' Calculate the four resulting corner coordinates in any order and the image area in square units.',
+     'Apply each movement to every vertex of the quadrilateral. '+steps+' State the final coordinates in any order and the preserved area in square units.',
+     'A mapmaker shifts and turns a four-sided plot using these instructions. '+steps+' Find the final vertex positions in any order and the area of the plot in square units.',
+     'Use the first transformation to create an intermediate image, then apply the second to that image. '+steps+' List the four final corners in any order and the final area in square units.',
+     'A square-grid puzzle uses a trapezium and two rigid movements. '+steps+' Determine all four final vertex coordinates in any order and the area in square units.',
+     'A student must move ABCD without stretching it. '+steps+' What are the coordinates of its four final vertices, in any order, and its area in square units?',
+     'Start with the given vertices of ABCD. '+steps+' Work through both steps, then give the four final coordinate pairs in any order and calculate the final area in square units.',
+     'The final position of a geometric motif depends on the order of these moves. '+steps+' Find every final corner in any order and the area enclosed in square units.',
+     'A trapezium on a coordinate grid is to be repositioned using two transformations. '+steps+' Give the four resulting vertices in any order and the image area in square units.',
+     'Calculate the final image of ABCD, not just the intermediate one. '+steps+' Report all four final coordinates in any order and its area in square units.'
+   ],wording=rand(0,stems.length-1);
+   challenge=task(stems[wording],solutionPoints.map(coord).join('; ')+'; area = '+area+' square units',{wording,solutionPoints,solutionArea:area,transformSequence:{sense,dx,dy,rotateFirst,intermediate},hiddenPointLabels:[0,1,2,3],pointLabelOverrides:{0:'A',1:'B',2:'C',3:'D'},solutionExplanation:steps+' After the first move: '+intermediate.map(coord).join('; ')+'. After the second: '+solutionPoints.map(coord).join('; ')+'. The parallel side lengths are '+h+' and '+(h-1)+' with separation '+w+'. Area = ('+h+' + '+(h-1)+') × '+w+' ÷ 2 = '+area+' square units. Both transformations preserve area.'});
  }else if(type==='coordinate-composite-region'){
    const w=rand(4,7),h=rand(4,7),nw=rand(1,w-2),nh=rand(1,h-2),sx=rng()<.5?-1:1,sy=rng()<.5?-1:1,x0=rand(min+1,max-w-1),y0=rand(min+1,max-h-1),p=(x,y)=>({x:x0+(sx===1?x:w-x),y:y0+(sy===1?y:h-y)});
    points=[[0,0],[w,0],[w,h-nh],[w-nw,h-nh],[w-nw,h],[0,h]].map(q=>p(...q));
@@ -630,7 +678,8 @@ function coReasoningEdges(c,points,reveal=false){
  if(c?.type==='coordinate-composite-region'&&points.length===6){points.forEach((a,i)=>edges.push({a,b:points[(i+1)%6],tag:'region-boundary'}));if(reveal&&c.regionPartition?.length===2)edges.push({a:c.regionPartition[0],b:c.regionPartition[1],tag:'region-partition',answer:true})}
  if(c?.type==='coordinate-infer-mirror'&&points.length===6){for(let j=0;j<6;j+=3)for(let i=0;i<3;i++)edges.push({a:points[j+i],b:points[j+(i+1)%3],tag:j?'mirror-image-side':'polygon-side'});if(reveal&&c.mirrorLine){const {axis,k,min,max}=c.mirrorLine,p=v=>axis==='x'?{x:k,y:v}:{x:v,y:k};edges.push({a:p(min),b:p(max),tag:'mirror-line',answer:true})}}
  if(c?.type==='coordinate-square-centre'&&reveal&&points.length===2&&c.solutionPoints?.length===3){const all=[points[1],...c.solutionPoints];all.forEach((a,i)=>edges.push({a,b:all[(i+1)%4],tag:'set-completion',answer:true}))}
- if(c?.type==='coordinate-reflected-triangle-area'&&points.length===3){points.forEach((a,i)=>edges.push({a,b:points[(i+1)%3],tag:'polygon-side'}));if(reveal&&c.solutionPoints?.length===3)c.solutionPoints.forEach((a,i)=>edges.push({a,b:c.solutionPoints[(i+1)%3],tag:'set-completion',answer:true}))}
+ if(['coordinate-reflected-triangle-area','coordinate-reflected-quadrilateral','coordinate-rotate-translate'].includes(c?.type)&&points.length>=3){points.forEach((a,i)=>edges.push({a,b:points[(i+1)%points.length],tag:'polygon-side'}));if(reveal&&c.solutionPoints?.length===points.length)c.solutionPoints.forEach((a,i)=>edges.push({a,b:c.solutionPoints[(i+1)%c.solutionPoints.length],tag:'set-completion',answer:true}))}
+ if(c?.givenMirrorLine){const {axis,k,min,max}=c.givenMirrorLine,p=v=>axis==='x'?{x:k,y:v}:{x:v,y:k};edges.push({a:p(min),b:p(max),tag:'given-mirror',answer:false})}
  if(c?.type==='coordinate-midpoint'&&points.length===2)edges.push({a:points[0],b:points[1],tag:'midpoint-segment'});
  if(c?.type==='coordinate-missing-endpoint'&&points.length===2){edges.push({a:points[0],b:points[1],tag:'endpoint-segment'});if(reveal&&t)edges.push({a:points[1],b:t,tag:'endpoint-completion',answer:true})}
  if(['coordinate-rectangle-corner','coordinate-tilted-square'].includes(c?.type)&&points.length===3){edges.push({a:points[0],b:points[1],tag:'rectangle-side'},{a:points[1],b:points[2],tag:'rectangle-side'});if(reveal&&t)edges.push({a:points[2],b:t,tag:'rectangle-completion',answer:true},{a:t,b:points[0],tag:'rectangle-completion',answer:true})}
@@ -681,7 +730,7 @@ function coPaper(data,teacher=false){
    text(b.tx,b.ty,label,{'text-anchor':b.anchor,'font-size':17,'font-weight':700,stroke:'#fff','stroke-width':4,'paint-order':'stroke'});
  });
  if(!task)return svg;
- const lines=Math.max(data.settings?.responseLines||1,c.category==='reason'?2:1);
+ const lines=Math.max(data.settings?.responseLines||1,c.solutionPoints?Math.min(4,c.solutionPoints.length+(c.solutionArea===undefined?0:1)):c.category==='reason'?2:1);
  return G.exportTools.composeWorksheetCardSvg(svg,{title:CO_TEMPLATES.find(t=>t.id===c.type)?.title||'Coordinates challenge',prompt:c.prompt+(c.mirrorChoices?' Choose from '+c.mirrorChoices.join('; ')+'.':''),responseMode:plot?'none':lines>1?'lines':'box',responseLabel:'Answer',responseLines:lines,paperStyle:'plain',answer:c.answer,showAnswer:teacher,diagramMaxHeight:650});
 }
 function coData(model){
