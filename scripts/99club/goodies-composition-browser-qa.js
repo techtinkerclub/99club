@@ -2025,6 +2025,22 @@ async function run(){
         undoNote();assert(arrow(),'Undo restores removed pointer arrow');
         doc.querySelector('[data-ag-aux="erase"]').click();tap([350,95]);assert(!arrow(),'Eraser hits the pointer arrow shaft');
         assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Paper arrow operations leave question geometry unchanged');
+        annotate.click();select('pen');
+        const strokeEvent=(type,p,pointerType='mouse',id=71)=>{const v=new iw.DOMPoint(...p).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent(type,{bubbles:true,cancelable:true,pointerType,pointerId:id,button:0,buttons:type==='pointerup'||type==='pointercancel'?0:1,clientX:v.x,clientY:v.y}))},ink=k=>layer.querySelector('[data-ag-aux-annotation="'+k+'"]');
+        strokeEvent('pointerdown',[260,80]);strokeEvent('pointermove',[280,90]);
+        assert(layer.querySelector('[data-ag-aux-ink-preview]')&&!ink('pen'),'Freehand pen previews before committing');
+        strokeEvent('pointerup',[300,80]);assert(ink('pen')&&!layer.querySelector('[data-ag-aux-ink-preview]')&&ink('pen').getAttribute('d').split(' L ').length===3,'Pen commits one stroke including final release point');
+        const penPath=ink('pen').getAttribute('d');select('highlighter');
+        strokeEvent('pointerdown',[260,140],'touch',72);strokeEvent('pointermove',[280,150],'touch',72);strokeEvent('pointerup',[300,140],'touch',72);
+        assert(ink('highlighter')&&+ink('highlighter').getAttribute('stroke-opacity')<.5&&+ink('highlighter').getAttribute('stroke-width')>+ink('pen').getAttribute('stroke-width'),'Highlighter is wider and translucent');
+        undoNote();assert(!ink('highlighter')&&ink('pen').getAttribute('d')===penPath,'One undo removes one complete stroke');
+        strokeEvent('pointerdown',[260,140],'touch',73);strokeEvent('pointermove',[300,140],'touch',73);strokeEvent('pointercancel',[300,140],'touch',73);
+        assert(!ink('highlighter')&&!layer.querySelector('[data-ag-aux-ink-preview]'),'Cancelled pointer stroke leaves no ink');
+        select('ink-edit');tap([280,90]);assert(ink('pen').hasAttribute('data-ag-aux-ink-selected'),'Select freehand stroke along its path');
+        noteAction('move').click();tap([260,180]);assert(ink('pen').getAttribute('d')!==penPath,'Move complete freehand stroke');undoNote();assert(ink('pen').getAttribute('d')===penPath,'Undo restores stroke coordinates');
+        doc.querySelector('[data-ag-aux="erase"]').click();tap([280,90]);assert(!ink('pen'),'Eraser removes an entire selected stroke');
+        undoNote();assert(ink('pen').getAttribute('d')===penPath,'Undo restores erased stroke');
+        assert(!layer.querySelector('[data-ag-aux-mark="segment"]')&&inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Freehand annotation never alters question geometry or creates a construction segment');
         doc.querySelector('[data-ag-inspect="clear"]').click();assert(!layer.children.length,'Clear removes pupil annotations, not question diagram');
       }
 
