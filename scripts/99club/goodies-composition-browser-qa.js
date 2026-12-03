@@ -2000,6 +2000,18 @@ async function run(){
         select('length');value.value='x';inspectTap(0);inspectTap(1);assert([...layer.querySelectorAll('[data-ag-aux-annotation-value]')].some(e=>e.textContent==='x'),'Custom unknown dimension is rendered without calculating an answer');
         assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Pupil annotations leave given geometry unchanged');
         doc.querySelector('[data-ag-aux="undo"]').click();assert(!layer.querySelector('[data-ag-aux-annotation="length"]')&&layer.querySelector('[data-ag-aux-annotation="angle1"]'),'Undo removes only latest annotation');
+        const paperPoint=[400,100],nextPoint=[450,140],note=()=>layer.querySelector('[data-ag-aux-note]'),noteAction=k=>doc.querySelector('[data-ag-aux-note="'+k+'"]'),undoNote=()=>doc.querySelector('[data-ag-aux="undo"]').click();
+        select('text');value.value='x + 45° = 180°';tap(paperPoint);
+        assert(note()?.textContent==='x + 45° = 180°'&&Math.hypot(+note().getAttribute('x')-paperPoint[0],+note().getAttribute('y')-paperPoint[1])<2,'Free maths text can be placed independently on the paper');
+        select('text-edit');tap(paperPoint);assert(note().hasAttribute('data-ag-aux-note-selected')&&value.value==='x + 45° = 180°','Tap an existing note to load its wording');
+        value.value='Reason: straight line';noteAction('apply').click();assert(note().textContent==='Reason: straight line','Edit updates note without adding a second label');
+        noteAction('move').click();tap(nextPoint);assert(Math.hypot(+note().getAttribute('x')-nextPoint[0],+note().getAttribute('y')-nextPoint[1])<2,'Reposition text independently of geometry');
+        undoNote();assert(note().textContent==='Reason: straight line'&&Math.hypot(+note().getAttribute('x')-paperPoint[0],+note().getAttribute('y')-paperPoint[1])<2,'Undo move retains edited wording at original position');
+        undoNote();assert(note().textContent==='x + 45° = 180°','Undo text edit restores wording');
+        tap(paperPoint);noteAction('remove').click();assert(!note()&&layer.querySelector('[data-ag-aux-annotation="angle1"]'),'Remove note leaves mathematical markings alone');
+        undoNote();assert(note()?.textContent==='x + 45° = 180°','Undo removal restores note');
+        doc.querySelector('[data-ag-aux="erase"]').click();tap(paperPoint);assert(!note(),'Paper eraser also removes a text note');
+        assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Text operations never alter given question geometry');
         doc.querySelector('[data-ag-inspect="clear"]').click();assert(!layer.children.length,'Clear removes pupil annotations, not question diagram');
       }
 
