@@ -504,7 +504,7 @@ const FAMILIES=[
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
  ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
  ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6],
- ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6]
+ ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6],['linked-rectangle-algebra','Rectangle: solve equal opposite side expressions','polygon',7],['linked-tiled-area-units','Tiled surface: fractions and square unit conversions','polygon',6]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -629,7 +629,15 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='parallel-count'){const shape=pick(rng,['Square','Rectangle','Rhombus (not square)','Parallelogram (not rectangle)','Trapezium']);return task({shape},'How many pairs of parallel sides does this shape have?',shape==='Trapezium'?1:2,'Parallel sides remain the same distance apart.')}
  if(type.startsWith('linked-')){
    let extra;
-   if(['linked-triangle-angle-ratio','linked-point-angle-ratio'].includes(type)){
+   if(type==='linked-rectangle-algebra'){
+     const factor=rand(rng,2,cfg.level==='hard'?15:9),a=rand(rng,2,cfg.level==='easy'?2:4),b=cfg.level==='easy'?1:rand(rng,1,a-1),offset=rand(rng,1,6),width=a*factor+offset,height=rand(rng,3,Math.max(3,Math.min(width-1,12)));
+     extra={factor,baseLength:a,length:b,offset,width,height,wording:rand(rng,0,7)};
+   }
+   else if(type==='linked-tiled-area-units'){
+     const length=pick(rng,cfg.level==='easy'?[50]:[25,50]),width=50*rand(rng,2,4),height=50*rand(rng,2,4);
+     extra={length,width,height,part:rand(rng,1,height/length-1),wording:rand(rng,0,7)};
+   }
+   else if(['linked-triangle-angle-ratio','linked-point-angle-ratio'].includes(type)){
      const pool=cfg.level==='easy'?[[1,1,2],[1,2,3],[1,2,2]]:cfg.level==='medium'?[[1,1,2],[1,2,3],[1,2,2],[2,3,4],[1,3,5],[2,2,5]]:[[2,3,4],[1,3,5],[2,2,5],[3,4,5],[3,5,7],[1,2,6]];
      const ratio=pick(rng,pool).slice();for(let i=ratio.length-1;i>0;i--){const j=rand(rng,0,i);[ratio[i],ratio[j]]=[ratio[j],ratio[i]]}
      extra={angles:ratio,wording:rand(rng,0,7)};
@@ -2268,6 +2276,34 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const part=(label,answer,unit)=>({label,answer,unit});
    const wording=variants=>variants[(Number.isInteger(d.wording)?d.wording:0)%variants.length]||variants[0];
    const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y-h],[x,y-h]];
+   if(d.type==='linked-rectangle-algebra'){
+     const a=d.baseLength,b=d.length,c=d.offset,x=d.factor,k=(a-b)*x+c,w=a*x+c,h=d.height,p=2*(w+h),A=w*h,expr=(n,k)=>(n===1?'x':n+'x')+' + '+k,first=expr(a,c),second=expr(b,k);
+     const intro=wording([
+       'A rectangular frame has two opposite sides labelled with expressions.',
+       'A pupil writes different expressions for two opposite sides of a rectangle.',
+       'A designer uses algebra to specify the dimensions of a rectangular panel.',
+       'Two expressions describe the same length in a rectangular drawing.',
+       'A rectangular garden plan shows algebraic labels on opposite sides.',
+       'A rectangle has its two horizontal sides expressed in terms of x.',
+       'Use the equality of opposite sides to solve this rectangular shape puzzle.',
+       'A rectangular sign has side lengths written using an unknown number x.'
+     ]);
+     return {points:rect(0,0,w,h),expressions:[first,second],parts:[part('a) Value of x',x,'number'),part('b) Horizontal length',w,'cm'),part('c) Perimeter',p,'cm'),part('d) Area',A,'cm²')],prompt:intro+' Its horizontal sides are ('+first+') cm and ('+second+') cm. The other side length is '+h+' cm. Find x, the horizontal length, the perimeter and the area.',note:'Opposite sides of a rectangle are equal: '+first+' = '+second+'. Subtract '+(b===1?'x':b+'x')+' and '+c+' from both sides: '+(a-b===1?'x':(a-b)+'x')+' = '+(k-c)+'. Therefore x = '+x+'. Substitute: '+a+' × '+x+' + '+c+' = '+w+' cm. Perimeter = 2 × ('+w+' + '+h+') = '+p+' cm. Area = '+w+' × '+h+' = '+A+' cm².'};
+   }
+   if(d.type==='linked-tiled-area-units'){
+     const W=d.width,H=d.height,s=d.length,cols=W/s,rows=H/s,k=d.part,N=cols*rows,S=k*cols,T=S*s*s,gcd=(a,b)=>b?gcd(b,a%b):a,g=gcd(k,rows);
+     const contexts=[
+       ['A rectangular kitchen wall is covered with square tiles.','wall','tiles'],
+       ['A rectangular bathroom floor is covered with square tiles.','floor','tiles'],
+       ['A display panel is made from identical square coloured panels.','display','panels'],
+       ['A rectangular mosaic is assembled from identical square tiles.','mosaic','tiles'],
+       ['A school makes a rectangular mural from square tiles.','mural','tiles'],
+       ['A rectangular patio is laid with identical square slabs.','patio','slabs'],
+       ['A rectangular play mat is made from identical square foam pieces.','mat','pieces'],
+       ['A rectangular board is covered by square pieces of coloured material.','board','pieces']
+     ],[intro,host,item]=wording(contexts),fraction=k/g+'/'+rows/g;
+     return {points:rect(0,0,W,H),shaded:rect(0,0,W,k*s),parts:[part('a) Total number of '+item,N,'number'),part('b) Shaded '+item,S,'number'),part('c) Shaded area',T,'cm²'),part('d) Shaded area',T/10000,'m²')],prompt:intro+' The '+host+' measures '+W/100+' m by '+H/100+' m. Each square has side '+s+' cm. The shaded '+item+' cover exactly '+fraction+' of the whole area. There are no gaps or overlaps. Find the total number of '+item+', the number shaded and the shaded area in both cm² and m².',note:'Convert dimensions to centimetres: '+W+' cm by '+H+' cm. There are '+W+' ÷ '+s+' = '+cols+' columns and '+H+' ÷ '+s+' = '+rows+' rows, so '+N+' pieces. Shaded count = '+N+' × '+fraction+' = '+S+'. One piece has area '+s+' × '+s+' = '+s*s+' cm². Shaded area = '+S+' × '+s*s+' = '+T+' cm². Since 1 m² = 10000 cm², divide by 10000 to get '+T/10000+' m².'};
+   }
    if(['linked-triangle-angle-ratio','linked-point-angle-ratio'].includes(d.type)){
      const tri=d.type==='linked-triangle-angle-ratio',r=d.angles,total=tri?180:360,sum=r.reduce((a,b)=>a+b,0),unit=total/sum,values=r.map(v=>v*unit),ratio=r.join(' : '),subject=tri?'the three interior angles of a triangle':'three consecutive angles around a point',intro=wording([
        'The ratio of '+subject+' is '+ratio+'.',
@@ -3644,6 +3680,20 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(type==='linked-rectangle-algebra'){
+     polygon(pts);dim(0,m.expressions[0]+' cm',[400,550]);dim(2,m.expressions[1]+' cm',[400,-150]);dim(1,d.height+' cm',[900,210]);
+     if(teacher){const y=Math.max(...pts.map(p=>p[1]))+105;text(400,y,'x = '+m.parts[0].answer+'; horizontal length = '+m.parts[1].answer+' cm',20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,[120,y],[680,y]],90)}
+     return polygonFrame(pts,100);
+   }
+   if(type==='linked-tiled-area-units'){
+     const [A,B,C,E]=pts,cols=d.width/d.length,rows=d.height/d.length,dx=(B[0]-A[0])/cols,dy=(E[1]-A[1])/rows;
+     add('rect',{x:A[0],y:A[1]+d.part*dy,width:B[0]-A[0],height:-d.part*dy,fill:'#87bfb1',stroke:'none','data-ag-tiled-unit-shaded':'1'});
+     for(let i=1;i<cols;i++)line([A[0]+i*dx,A[1]],[A[0]+i*dx,E[1]],ink,1.3);
+     for(let i=1;i<rows;i++)line([A[0],A[1]+i*dy],[B[0],B[1]+i*dy],ink,1.3);
+     polygon(pts);dim(0,d.width/100+' m',[400,550]);dim(1,d.height/100+' m',[900,210]);const caption=given('Each square: '+d.length+' cm × '+d.length+' cm');
+     if(teacher){const y=Math.max(...pts.map(p=>p[1]))+105;text(400,y,m.parts[2].answer+' cm² = '+m.parts[3].answer+' m²',20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[200,y],[600,y]],90)}
+     return polygonFrame([...pts,caption,[150,caption[1]],[650,caption[1]]],95);
+   }
    if(type==='linked-triangle-angle-ratio'){
      const [A,B,C]=pts;polygon(pts);corner([B,A,C],1,val(0));corner([A,B,C],1,val(1));corner([A,C,B],1,val(2));return polygonFrame(pts,95);
    }
