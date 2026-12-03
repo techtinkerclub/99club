@@ -4338,9 +4338,22 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       const nav=id=>doc.querySelector('[data-ag-nav="'+id+'"]'),cameraView=()=>{const v=surface.querySelector('svg').viewBox.baseVal;return [v.x,v.y,v.width,v.height]},beforeNav=cameraView(),stateBeforeNav=JSON.stringify(cap().demo.locusState);
       nav('zoom-out').click();assert(cameraView()[2]>beforeNav[2],'Preset board zooms out');
       nav('zoom-in').click();assert(Math.abs(cameraView()[2]-beforeNav[2])<.02,'Preset zoom in restores scale');
-      const r=surface.getBoundingClientRect(),cx=r.left+r.width*.1,cy=r.top+r.height*.1;
+      function verifyDynamicMouse(label){
+        const r=surface.getBoundingClientRect(),x=r.left+r.width*.33,y=r.top+r.height*.41,state=JSON.stringify(cap().demo.locusState),before=cameraView(),world=e=>new win.DOMPoint(e.clientX,e.clientY).matrixTransform(surface.querySelector('svg').getScreenCTM().inverse()),wheel=deltaY=>new win.WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:x,clientY:y,deltaY});
+        for(const delta of [-100,100]){
+          const e=wheel(delta),p=world(e),width=cameraView()[2];surface.dispatchEvent(e);const q=world(e);
+          assert(Math.hypot(q.x-p.x,q.y-p.y)<.05&& (delta<0?cameraView()[2]<width:cameraView()[2]>width),label+' wheel zoom anchors at actual cursor');
+        }
+        assert(Math.abs(cameraView()[2]-before[2])<.05&&JSON.stringify(cap().demo.locusState)===state,label+' wheel round trip preserves drawing');
+        const p=surface.querySelector('svg').getScreenCTM(),panState=nav('pan').getAttribute('aria-pressed'),origin=cameraView();
+        for(const [type,dx,dy] of [['pointerdown',0,0],['pointermove',35,20],['pointerup',75,45]])surface.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'mouse',pointerId:159,button:type==='pointerdown'||type==='pointerup'?1:0,buttons:type==='pointerup'?0:4,clientX:x+dx,clientY:y+dy}));
+        const moved=cameraView();assert(Math.abs(moved[0]-origin[0]+75/p.a)<.1&&Math.abs(moved[1]-origin[1]+45/p.d)<.1,label+' middle-button pan uses final release displacement');
+        assert(JSON.stringify(cap().demo.locusState)===state&&nav('pan').getAttribute('aria-pressed')===panState,label+' middle pan changes no constraints, traces or selected navigation tool');
+      }
+      verifyDynamicMouse('Preset dynamic geometry');nav('fit').click();
+      const beforeTouch=cameraView(),r=surface.getBoundingClientRect(),cx=r.left+r.width*.1,cy=r.top+r.height*.1;
       for(const [type,x,y] of [['pointerdown',cx,cy],['pointermove',cx+r.width*.4,cy+r.height*.4],['pointerup',cx+r.width*.4,cy+r.height*.4]])surface.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:59,button:0,clientX:x,clientY:y}));
-      assert(cameraView()[0]<beforeNav[0]&&cameraView()[1]<beforeNav[1]&&JSON.stringify(cap().demo.locusState)===stateBeforeNav,'Dragging empty dynamic canvas pans without selecting Pan, preserving constraint and traces');
+      assert(cameraView()[0]<beforeTouch[0]&&cameraView()[1]<beforeTouch[1]&&JSON.stringify(cap().demo.locusState)===stateBeforeNav,'Dragging empty dynamic canvas pans without selecting Pan, preserving constraint and traces');
       nav('fit').click();const fitView=cameraView(),fitBounds=M.locusFitBounds(cap().demo.locusState);
       assert(fitView[0]<=fitBounds[0]+.02&&fitView[1]<=fitBounds[1]+.02&&fitView[0]+fitView[2]>=fitBounds[0]+fitBounds[2]-.02&&fitView[1]+fitView[3]>=fitBounds[1]+fitBounds[3]-.02,'Preset Fit includes finite geometry and traces');
       const choose=doc.querySelector('[data-ag-locus-preset]');choose.value='custom';choose.dispatchEvent(new win.Event('change',{bubbles:true}));await tick(150);
@@ -4349,6 +4362,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       assert([x,y,w,h,v.x,v.y].every(Number.isFinite)&&w>50&&h>50,'Custom full-board SVG has valid bounds and screen coordinates');doc.querySelector('[data-ag-custom-action="add"]').click();
       surface.dispatchEvent(new win.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',pointerId:45,button:0,clientX:v.x,clientY:v.y}));
       const saved=cap().demo.locusState;assert(saved.nodes.length===1&&Math.hypot(saved.nodes[0].at[0]-p[0],saved.nodes[0].at[1]-p[1])<2,'Custom points can be placed near full-board edge');
+      verifyDynamicMouse('Custom dynamic geometry');nav('fit').click();
       const [bx,by,bw,bh]=M.customBounds(saved);assert(p[0]>=bx&&p[0]<=bx+bw&&p[1]>=by&&p[1]<=by+bh,'Saved custom geometry bounds retain edge point');
       nav('zoom-out').click();const wide=cameraView();nav('fit').click();const fitted=cameraView();
       assert(fitted[2]<wide[2]&&p[0]>=fitted[0]&&p[0]<=fitted[0]+fitted[2]&&p[1]>=fitted[1]&&p[1]<=fitted[1]+fitted[3]&&JSON.stringify(cap().demo.locusState)===JSON.stringify(saved),'Custom Fit focuses on actual construction rather than default paper');
