@@ -161,12 +161,12 @@ Parent mapping: Geometry Lab / Coordinates / Geoboard / Clock / Custom Worksheet
 | Sidebar topic | Current evidence / capability | Expansion or gap |
 |---|---|---|
 | Polygons | G angles/regular,polygon-sum,linked-radial-fraction; geoboard properties | Composite coordinate polygons, linked area and dissection. |
-| Reflection | G coordinates/reflect-axis; geoboard/reflect-vertical,reflect-horizontal,reflect-diagonal | Reflect a whole triangle and calculate its preserved area (`coordinate-reflected-triangle-area`, 16 stems, PR #604 merged). Inverse mirror line (`coordinate-infer-mirror`, 16 stems, PR #605 merged) uses corresponding vertices to infer x = k or y = k. Offset quadrilateral reflections and ordered rotation/translation are implemented on the development branch (`coordinate-reflected-quadrilateral`, `coordinate-rotate-translate`, 16 stems each, pending QA). |
+| Reflection | G coordinates/reflect-axis; geoboard/reflect-vertical,reflect-horizontal,reflect-diagonal | Reflect a whole triangle and calculate its preserved area (`coordinate-reflected-triangle-area`, 16 stems, PR #604 merged). Inverse mirror line (`coordinate-infer-mirror`, 16 stems, PR #605 merged) uses corresponding vertices to infer x = k or y = k. Offset quadrilateral reflections and ordered rotation/translation are implemented on the development branch (`coordinate-reflected-quadrilateral`, `coordinate-rotate-translate`, 16 stems each, PR #606 merged). |
 | Squares | G angles/build-square,build-square-diagonal,linked-nested-squares; geoboard | Tilted square with three consecutive vertices (`coordinate-tilted-square`, 16 stems, PR #603 merged); centre-and-vertex square (`coordinate-square-centre`, 16 stems, PR #604 merged) uses order-independent coordinate-set assessment. |
 | Position and direction | G angles/route-direction,route-compass-turn; coordinates | Multi-leg routes, inverse directions, gears and clock turns. |
 | Triangles | G angles/build-sss,triangle-type,linked-crossed-triangles,linked-triangle-angle-ratio | Linked classification and calculation, multi-region dissection, exact geometry. |
 | Cubes and cuboids | W volume,same_volume_cuboids; shape-property providers | 3D views, unit cube stacks, packing, reverse dimensions from face areas. |
-| Coordinates | G coordinates/read-coordinate,coordinate-midpoint,coordinate-rectangle-corner | Rotated squares and missing vertices implemented; composite L-shaped coordinate regions (`coordinate-composite-region`, 16 stems, PR #605 merged); offset quadrilateral reflections and ordered rigid transformations are implemented pending QA. |
+| Coordinates | G coordinates/read-coordinate,coordinate-midpoint,coordinate-rectangle-corner | Rotated squares and missing vertices implemented; composite L-shaped coordinate regions (`coordinate-composite-region`, 16 stems, PR #605 merged); offset quadrilateral reflections and ordered rigid transformations are implemented in PR #606. |
 | Symmetry | G geoboard/symmetry-axis-all,symmetry-complete-half,symmetry-shade-partial | Multi-axis completion, missing cells, symmetry constraints. |
 | Shape properties (edges, faces, vertices, names) | W shape_properties,visual_shape_properties; G angles/shape-family | 3D properties, classify by multiple constraints, identify possible/impossible shapes. |
 | Rectangles | G angles/linked-rectangle-packing-mixed,linked-rectangle-algebra | Reverse dimensions, compound arrangements, alternative packing proofs. |
@@ -253,7 +253,16 @@ Current native statistics representations: table, tally, pictogram, block, bar, 
 | coordinate-reflected-triangle-area | Coordinates | Four quadrants | 16 | PR #604 merged; 256 seeded cases, exact reflection, independent shoelace area, six permutations and distinct area field | General reflected polygons and combined transformations; manual touch/print review |
 | coordinate-composite-region | Coordinates | First and four quadrants | 16 | PR #605 merged; 512 seeded cases, independent cell occupancy and edge-length perimeter, concavity, teacher-only partition, separate numeric answers | General compound regions; manual touch/print review |
 | coordinate-infer-mirror | Coordinates | First and four quadrants | 16 | PR #605 merged; 512 seeded cases, exact unique mirror equation, four distinct options, live and teacher-only mirror overlay | General polygon and multi-step transformations; manual touch/print review |
-| coordinate-reflected-quadrilateral | Coordinates | First and four quadrants | 16 | Pending CI; 512 seeded cases, offset reflections, all 24 answer permutations, independent area and congruence | Manual touch/print review |
-| coordinate-rotate-translate | Coordinates | Four quadrants | 16 | Pending CI; 256 seeded cases, signed quarter-turns and ordered translations, all 24 answer permutations, independent area and congruence | Manual touch/print review |
+| coordinate-reflected-quadrilateral | Coordinates | First and four quadrants | 16 | PR #606 merged; 512 seeded cases, offset reflections, all 24 answer permutations, independent area and congruence | Manual touch/print review |
+| coordinate-rotate-translate | Coordinates | Four quadrants | 16 | PR #606 merged; 256 seeded cases, signed quarter-turns and ordered translations, all 24 answer permutations, independent area and congruence | Manual touch/print review |
 
 The shared coordinate-set response accepts distinct integer coordinate pairs in arbitrary order; it rejects duplicates and malformed notation, preserves x/y association, and optionally assesses an additional independent numeric area response. No order is imposed by the solution key.
+
+## Exact tiling and packing ledger
+
+| Family | Owner | Authored stems | Evidence | Remaining |
+|---|---|---:|---|---|
+| linked-tetromino-repeat | Geometry Lab | 16 | Pending CI; every generated rectangle is tiled by translations of an exact 4 × 4 construction, independently checked unit-cell occupancy and T adjacency | Manual print/touch review; optional interactive tile manipulation |
+| linked-tetromino-strip | Geometry Lab | 16 | Pending CI; valid alternating placement and proof via nonadjacent centre columns, independently checked by exhaustive memoised occupancy search | Manual print/touch review; optional interactive tile manipulation |
+
+The narrow strip deliberately distinguishes the area-only upper bound from a constructive maximum. Area divisibility alone is not a tiling proof. These reasoning tasks reuse the Geometry Lab renderer and assessment; they do not introduce a draggable tile-placement editor. The existing Geoboard cutting families remain the owner for actual geometric cuts.
