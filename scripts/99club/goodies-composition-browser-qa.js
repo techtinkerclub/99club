@@ -1979,7 +1979,7 @@ async function run(){
       assert(instrumentPicker&&!instrumentPicker.closest('.gd-ag-inspect-tools').hidden&&instrumentPicker.querySelectorAll('[data-ag-instrument-choice]').length===5&&!doc.querySelector('[data-ag-inspect="ruler"],[data-ag-inspect="angle"],[data-ag-inspect="protractor"]'),'One visible physical toolbar without legacy guided shortcuts');
       const toolTiles=[...instrumentPicker.children],tileRects=toolTiles.map(e=>e.getBoundingClientRect());
       assert(toolTiles.length===6&&toolTiles[5].dataset.agInspect==='auxiliary'&&toolTiles[2].dataset.agInstrumentChoice==='compass','Geometry set contains five instruments and a pencil in the same grid');
-      assert(iw.getComputedStyle(instrumentPicker).display==='grid'&&tileRects.every(r=>Math.abs(r.width-tileRects[0].width)<2&&Math.abs(r.height-tileRects[0].height)<2),'Geometry set tiles have equal dimensions');
+      assert(iw.getComputedStyle(instrumentPicker).display==='grid'&&tileRects.every(r=>Math.abs(r.width-tileRects[0].width)<2&&Math.abs(r.height-tileRects[0].height)<2),'Geometry set tiles have equal dimensions: '+JSON.stringify(tileRects.map(r=>[r.width,r.height])));
       assert(tileRects[0].top===tileRects[2].top&&tileRects[3].top===tileRects[5].top&&tileRects[3].top>tileRects[0].top,'Geometry set tiles form two rows of three');
       physicalBtn.click();
       assert(overlay.querySelector('[data-geometry-instrument="protractor"]'),'One click immediately places physical protractor');
@@ -1996,6 +1996,21 @@ async function run(){
         instrumentPicker.querySelector('[data-ag-instrument-choice="'+kind+'"]').click();
         assert(overlay.querySelector('[data-geometry-instrument="'+kind+'"]'),'Physical overlay renders '+kind);
       }
+      // A challenge must allow the same long ruler and guided diagonal as construction.
+      instrumentPicker.querySelector('[data-ag-instrument-choice="ruler"]').click();
+      const from=inspectPoints[1],to=inspectPoints[3],diagonal=to.map((x,i)=>x-from[i]),diagonalLength=Math.hypot(...diagonal),axis=diagonal.map(x=>x/diagonalLength);
+      dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),from);
+      dragInstrument(inspectSvg,handlePosition(inspectSvg,'handle'),to);
+      const resize=inspectSvg.querySelector('[data-ag-measure-resize]'),resizeAt=['x','y'].map((k,i)=>+resize.getAttribute(k)+(+resize.getAttribute(i?'height':'width'))/2),oldLength=+overlay.querySelector('[data-ag-ruler-length]').getAttribute('data-ag-ruler-length');
+      dragInstrument(inspectSvg,resizeAt,resizeAt.map((x,i)=>x+axis[i]*Math.max(80,diagonalLength+24-oldLength*40)));
+      const extended=overlay.querySelector('[data-ag-ruler-length]'),newLength=+extended.getAttribute('data-ag-ruler-length');
+      assert(newLength>oldLength&&newLength*40>=diagonalLength,'Resize ruler to span the full diagonal: '+JSON.stringify({oldLength,newLength,diagonalLength}));
+      const ticks=extended.querySelectorAll('[data-me-division]');assert(ticks.length>1&&Math.abs(+ticks[1].getAttribute('x1')-+ticks[0].getAttribute('x1')-4)<1e-8,'Resizing retains millimetre spacing');
+      doc.querySelector('[data-ag-inspect="auxiliary"]').click();inspectTap(1);inspectTap(3);
+      const diagonalMark=inspectSvg.querySelector('[data-ag-aux-mark="segment"]');
+      assert(diagonalMark&&Math.hypot(+diagonalMark.getAttribute('x1')-from[0],+diagonalMark.getAttribute('y1')-from[1])<1e-5&&Math.hypot(+diagonalMark.getAttribute('x2')-to[0],+diagonalMark.getAttribute('y2')-to[1])<1e-5,'Extended ruler guides the entire vertex-to-vertex diagonal');
+      doc.querySelector('[data-ag-aux="undo"]').click();
+      instrumentPicker.querySelector('[data-ag-instrument-choice="compass"]').click();
       assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Physical instruments never calculate the answer');
       assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Physical instrument operations preserve the original question');
       doc.querySelector('[data-ag-inspect="clear"]').click();assert(!overlay.children.length&&!instrumentPicker.closest('.gd-ag-inspect-tools').hidden,'Clear removes instrument while keeping toolbar available');
