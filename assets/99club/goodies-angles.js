@@ -502,7 +502,8 @@ const FAMILIES=[
  ['shape-build','Construct a triangle from dimensions and an angle','construct',6],['build-sss','Construct a triangle from three sides','construct',6],['build-equilateral','Construct an equilateral triangle','construct',5],['build-right','Construct a right-angled triangle','construct',5],['build-rectangle','Construct a rectangle','construct',5],['build-square','Construct a square','construct',4],['build-midpoint','Locate the midpoint of a segment','construct',4],['build-perpendicular','Construct a perpendicular segment','construct',5],['build-circle','Construct a circle of given radius','construct',6],['build-asa','Construct a triangle from two angles and a side','construct',6],['build-bisector','Construct a perpendicular bisector','construct',7],['build-rhombus','Construct a rhombus from a side and angle','construct',7],['build-square-diagonal','Construct a square from its diagonal','construct',6],['build-rhombus-diagonals','Construct a rhombus from its diagonals','construct',7],['build-kite-diagonals','Construct a kite from its diagonals','construct',7],['build-rectangle-diagonal','Construct a rectangle from a diagonal and side','construct',7],['build-parallelogram-diagonals','Construct a parallelogram from its diagonals and angle','construct',7],['build-thirds','Divide a segment into three equal parts','construct',7],['build-parallelogram','Construct a parallelogram from two sides and an angle','construct',7],['build-hypotenuse','Construct a right triangle from hypotenuse and leg','construct',7],['build-semicircle','Construct a right angle on a circle','construct',7],['build-angle-bisector','Construct an angle bisector','construct',7],['build-golden-section','Divide a segment in the golden ratio','construct',7],['build-tangent','Construct a tangent to a circle','construct',7],['build-inscribed-square','Inscribe a square in a circle','construct',7],['build-inscribed-hexagon','Inscribe a regular hexagon in a circle','construct',7],['build-inscribed-octagon','Inscribe a regular octagon in a circle','construct',7],['build-centroid','Construct the centroid of a triangle','construct',7],['build-circumcircle','Construct a triangle circumcircle','construct',7],['build-incircle','Construct a triangle incircle','construct',7],['build-orthocentre','Construct the orthocentre of a triangle','construct',7],['build-external-tangents','Construct two tangents from an external point','construct',7],['build-inscribed-pentagon','Inscribe a regular pentagon in a circle','construct',7],['build-find-circle-centre','Find the centre of a given circle','construct',7],['build-two-distance-locus','Locate both points at a fixed distance from A and B','construct',7],['build-equidistant-locus','Locate both points on a perpendicular bisector and circle','construct',7],['build-perpendicular-from-point','Construct a perpendicular from an external point','construct',7],['build-parallel-through-point','Construct a parallel through an external point','construct',7],['build-isosceles-trapezium','Construct an isosceles trapezium','construct',7],['build-offset-trapezium','Construct a trapezium from bases, height and offset','construct',7],['build-circle-chord-radius','Construct a circle through two points with a given radius','construct',7],['build-copy-angle','Copy a given angle with compass and ruler','construct',7],['build-common-external-tangents','Construct both common external tangents','construct',7],['build-common-internal-tangents','Construct both common internal tangents','construct',7],
  ['exterior','Exterior angle of a regular polygon','polygon',7],['circle-circumference','Find circumference using π','circle',7],['circle-area','Find circle area using π','circle',7],['circle-chord-half','Find half a bisected chord','circle',7],['circle-chord-distance','Find the perpendicular distance to a chord','circle',7],['circle-arc-length','Calculate arc length','circle',7],['circle-sector-area','Calculate sector area','circle',7],['circle-segment-area','Calculate a circular segment area','circle',7],['circle-tangent-angle','Find an angle in a radius–tangent triangle','circle',7],['parallel','Corresponding and alternate angles','facts',7],['co-interior','Co-interior angles','facts',7],['similar-side','Missing length in similar triangles','polygon',7],['triangle-comparison','Congruent, similar or neither','polygon',7],['triangle-criterion','Is the triangle uniquely determined?','polygon',7],['triangle-inequality','Can these sides form a triangle?','polygon',7],['pythagoras','Find a missing right-triangle side','polygon',7],['area-same-base','Triangles with the same base and height','polygon',6],['area-same-perimeter','Find area with a fixed perimeter','polygon',6],['perimeter-same-area','Find perimeter with a fixed area','polygon',6],['polygon-sum','Interior angle sum of a polygon','polygon',7],['polygon-missing','Missing angle in an irregular polygon','polygon',7],['polygon-turn-missing','Missing signed exterior turn','polygon',7],['polygon-diagonal-count','Count all diagonals of a polygon','polygon',7],
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
- ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6]
+ ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
+ ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -596,7 +597,10 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='parallel-count'){const shape=pick(rng,['Square','Rectangle','Rhombus (not square)','Parallelogram (not rectangle)','Trapezium']);return task({shape},'How many pairs of parallel sides does this shape have?',shape==='Trapezium'?1:2,'Parallel sides remain the same distance apart.')}
  if(type.startsWith('linked-')){
    let extra;
-   if(type==='linked-radial-fraction'){const n=pick(rng,[5,8,10,12]),part=pick(rng,Array.from({length:n-1},(_,i)=>i+1).filter(k=>100*k%n===0));extra={n,part,star:cfg.level!=='easy'&&rng()<.6,rotation:rand(rng,0,7)*45,wording:rand(rng,0,7)}}
+   if(type==='linked-boundary-posts'){const spacing=rand(rng,2,5);extra={spacing,cols:rand(rng,3,cfg.level==='hard'?20:10),rows:rand(rng,2,cfg.level==='hard'?15:7),wording:rand(rng,0,7)}}
+   else if(type==='linked-reverse-area-percent'){const percent=pick(rng,cfg.level==='easy'?[10,20,25,50]:[10,20,25,30,40,50,60,75,80]);const divisor=percent===50?2:percent%25===0?4:percent%20===0?5:10,width=divisor*rand(rng,1,2);extra={percent,width,height:width+rand(rng,1,8),wording:rand(rng,0,7)}}
+   else if(type==='linked-crossed-triangles'){const angle=rand(rng,5,9)*5,rightAngle=rand(rng,7,11)*5;extra={angle,rightAngle,offset:rand(rng,4,Math.min(11,Math.floor((angle+rightAngle-20)/5)))*5,wording:rand(rng,0,7)}}
+   else if(type==='linked-radial-fraction'){const n=pick(rng,[5,8,10,12]),part=pick(rng,Array.from({length:n-1},(_,i)=>i+1).filter(k=>100*k%n===0));extra={n,part,star:cfg.level!=='easy'&&rng()<.6,rotation:rand(rng,0,7)*45,wording:rand(rng,0,7)}}
    else if(type==='linked-parallel-equal-angles'){extra={angle:rand(rng,25,cfg.level==='easy'?35:40),wording:rand(rng,0,7)}}
    else if(type==='linked-hexagon-chain'){extra={n:rand(rng,2,5),length:rand(rng,2,9),offset:rand(rng,2,cfg.level==='hard'?12:6),wording:rand(rng,0,7)}}
    else if(type==='linked-triangle-tiles'){const [a,b,c]=pick(rng,[[3,4,5],[4,3,5],[6,8,10],[8,6,10],[5,12,13],[12,5,13]]),cols=rand(rng,3,cfg.level==='hard'?18:8),rows=rand(rng,2,cfg.level==='hard'?15:6);extra={baseLength:a,length:b,hypotenuse:c,cols,rows,wording:rand(rng,0,7)}}
@@ -2214,6 +2218,32 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const part=(label,answer,unit)=>({label,answer,unit});
    const wording=variants=>variants[(Number.isInteger(d.wording)?d.wording:0)%variants.length]||variants[0];
    const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y-h],[x,y-h]];
+   if(d.type==='linked-boundary-posts'){
+     const s=d.spacing,W=s*d.cols,H=s*d.rows,P=2*(W+H),N=P/s;
+     const contexts=[['A gardener marks out a rectangular vegetable plot.','posts'],['A school plans a fence around its rectangular garden.','posts'],['A park keeper is enclosing a rectangular flower bed.','stakes'],['A campsite marks the boundary of a rectangular pitch.','markers'],['A sports club marks the outside of a rectangular training area.','markers'],['A groundskeeper places small posts around a rectangular lawn.','posts'],['A community garden needs a boundary around a rectangular growing area.','stakes'],['A survey team marks out a rectangular site.','markers']];
+     const [intro,item]=wording(contexts);
+     return {points:rect(0,0,W,H),parts:[part('a) Perimeter',P,'m'),part('b) Number of '+item,N,'number')],prompt:intro+' The rectangle measures '+W+' m by '+H+' m. Place '+item+' every '+s+' m around the complete boundary, with one at each corner and no gaps in the spacing. Find the perimeter and the total number of '+item+' needed. Count each corner only once.',note:'Perimeter = 2 × ('+W+' + '+H+') = '+P+' m. There are '+P+' ÷ '+s+' = '+N+' equal intervals around the closed loop. The number of '+item+' equals the number of intervals because the starting point is also the finishing point.'};
+   }
+   if(d.type==='linked-reverse-area-percent'){
+     const W=d.width,H=d.height,p=d.percent,A=W*H,S=A*p/100;
+     const contexts=[['A rectangular room','carpeted'],['A rectangular garden','planted with flowers'],['A rectangular courtyard','paved'],['A rectangular allotment','used for vegetables'],['A rectangular school yard','painted'],['A rectangular display wall','covered with a mural'],['A rectangular patio','covered with tiles'],['A rectangular outdoor activity area','covered with rubber matting']];
+     const [subject,verb]=wording(contexts);
+     return {points:rect(0,0,W,H),shaded:rect(0,0,W*p/100,H),parts:[part('a) Whole area',A,'m²'),part('b) Missing length',H,'m'),part('c) Remaining area',A-S,'m²')],prompt:subject+' is '+W+' m wide. Exactly '+p+'% of its total area is '+verb+', covering '+S+' m². Work out (a) the total area, (b) the length of the rectangle and (c) the area that is not '+verb+'.',note:p+'% corresponds to '+S+' m². Total area = '+S+' × 100 ÷ '+p+' = '+A+' m². Length = '+A+' ÷ '+W+' = '+H+' m. Remaining area = '+A+' − '+S+' = '+(A-S)+' m².'};
+   }
+   if(d.type==='linked-crossed-triangles'){
+     const a=d.angle,b=d.rightAngle,e=d.offset,f=a+b-e,x=180-a-b,h=3,O=[0,0],A=[-h/Math.tan(a*D),h],B=[h/Math.tan(b*D),h],unit=p=>p.map(v=>v/Math.hypot(...p)),D0=unit(B).map(v=>-3*v),C=unit(A).map(v=>-3*Math.sin(e*D)/Math.sin(f*D)*v);
+     const intro=wording([
+       'Two straight lines cross at O to form a pair of triangles.',
+       'The lines AC and BD meet at O. The two triangles lie on opposite sides of O.',
+       'A pair of triangles meets at the intersection O of two straight lines.',
+       'Look at the two triangles formed by intersecting lines AC and BD.',
+       'Two diagonal lines cross between the upper and lower triangles.',
+       'AC and BD are straight lines. Their common point is O.',
+       'The diagram contains two triangles and a pair of intersecting straight lines.',
+       'Use the properties of straight lines and triangles to investigate the diagram.'
+     ]);
+     return {points:[A,B,C,D0,O],parts:[part('a) x',x,'°'),part('b) y',f,'°'),part('c) z',a+b,'°')],prompt:intro+' A, O, C are collinear and B, O, D are collinear. Angles OAB, ABO and ODC are '+a+'°, '+b+'° and '+e+'° respectively. Find x = angle AOB, y = angle DCO and z = angle BOC. Give reasons for your answers.',note:'Triangle AOB: x = 180° − '+a+'° − '+b+'° = '+x+'°. The vertically opposite angle DOC is also '+x+'°. Triangle DCO: y = 180° − '+x+'° − '+e+'° = '+f+'°. Along straight line AOC, z = 180° − '+x+'° = '+(a+b)+'°.'};
+   }
    if(d.type==='linked-radial-fraction'){
      const n=d.n,k=d.part,step=360/n,R=5,points=Array.from({length:d.star?2*n:n},(_,i)=>exactPolar(0,0,d.star&&i%2?R*1.32:R,i*step/(d.star?2:1)+d.rotation)),stride=d.star?2:1;
      const shaded=[[0,0],...points.slice(0,k*stride+1)],gcd=(a,b)=>b?gcd(b,a%b):a,g=gcd(k,n),p=100*k/n,shape=d.star?'star-shaped design':'regular polygon';
@@ -3477,6 +3507,28 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(type==='linked-boundary-posts'){
+     polygon(pts);dim(0,d.spacing*d.cols+' m',[400,500]);dim(1,d.spacing*d.rows+' m',[900,210]);
+     pts.forEach(p=>circle(p,5,ink));const caption=given('Equal spacing: '+d.spacing+' m');
+     if(teacher){const y=Math.max(...pts.map(p=>p[1]))+95;text(400,y,'Perimeter = '+val(0)+' · Total = '+m.parts[1].answer,20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[400,y]],80)}
+     return polygonFrame([...pts,caption],95);
+   }
+   if(type==='linked-reverse-area-percent'){
+     const [A,B,C,E]=pts,frac=d.percent/100,F=A.map((v,i)=>v+(B[i]-v)*frac),H=E.map((v,i)=>v+(C[i]-v)*frac);
+     add('polygon',{points:[A,F,H,E].map(p=>p.join(',')).join(' '),fill:'#87bfb1',stroke:ink,'stroke-width':1.5,'data-ag-percent-covered':'1'});
+     polygon(pts);dim(0,d.width+' m',[400,500]);dim(1,teacher?m.parts[1].answer+' m':'?',[900,210]);
+     const caption=given(d.percent+'% = '+(d.width*d.height*d.percent/100)+' m²');
+     if(teacher){const y=Math.max(...pts.map(p=>p[1]))+95;text(400,y,'Total area = '+m.parts[0].answer+' m²',20,{'data-ag-linked-answer':'1'});text(400,y+34,'Remaining area = '+m.parts[2].answer+' m²',20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[400,y],[400,y+34]],100)}
+     return polygonFrame([...pts,caption],95);
+   }
+   if(type==='linked-crossed-triangles'){
+     const [A,B,C,E,O]=pts;line(A,C,ink,2.5);line(B,E,ink,2.5);line(A,B,ink,2.5);line(E,C,ink,2.5);
+     for(const [p,name,dx,dy] of [[A,'A',-18,23],[B,'B',18,23],[C,'C',18,-16],[E,'D',-18,-16]]){circle(p,3,ink);text(p[0]+dx,p[1]+dy,name,19,{'data-ag-point-label':name})}
+     circle(O,3,ink);text(O[0]-18,O[1]+10,'O',17,{'data-ag-point-label':'O'});
+     corner([O,A,B],1,d.angle+'°');corner([A,B,O],1,d.rightAngle+'°');corner([O,E,C],1,d.offset+'°');
+     corner([A,O,B],1,val(0));corner([E,C,O],1,val(1));corner([B,O,C],1,val(2));
+     return polygonFrame(pts,100);
+   }
    if(type==='linked-radial-fraction'){
      const o=[400,210],R=140,n=d.n,k=d.part,stride=d.star?2:1,ps=Array.from({length:n*stride},(_,i)=>exactPolar(...o,d.star&&i%2?R*1.32:R,i*360/(n*stride)+d.rotation)),outline=q=>q.map(p=>p.join(',')).join(' ');
      add('polygon',{points:outline(ps),fill:'#fff',stroke:ink,'stroke-width':2.5,'data-ag-radial-outline':'1'});
