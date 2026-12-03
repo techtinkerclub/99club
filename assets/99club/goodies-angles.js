@@ -504,7 +504,7 @@ const FAMILIES=[
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
  ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
  ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6],
- ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5]
+ ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -629,7 +629,8 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='parallel-count'){const shape=pick(rng,['Square','Rectangle','Rhombus (not square)','Parallelogram (not rectangle)','Trapezium']);return task({shape},'How many pairs of parallel sides does this shape have?',shape==='Trapezium'?1:2,'Parallel sides remain the same distance apart.')}
  if(type.startsWith('linked-')){
    let extra;
-   if(type==='linked-boundary-posts'){const spacing=rand(rng,2,5);extra={spacing,cols:rand(rng,3,cfg.level==='hard'?20:10),rows:rand(rng,2,cfg.level==='hard'?15:7),wording:rand(rng,0,7)}}
+   if(type==='linked-overlapping-regular-shapes'){extra={angle:pick(rng,cfg.level==='easy'?[10,15,20]:[10,12,14,16,18,20,22]),wording:rand(rng,0,7)}}
+   else if(type==='linked-boundary-posts'){const spacing=rand(rng,2,5);extra={spacing,cols:rand(rng,3,cfg.level==='hard'?20:10),rows:rand(rng,2,cfg.level==='hard'?15:7),wording:rand(rng,0,7)}}
    else if(type==='linked-reverse-area-percent'){const percent=pick(rng,cfg.level==='easy'?[10,20,25,50]:[10,20,25,30,40,50,60,75,80]);const divisor=percent===50?2:percent%25===0?4:percent%20===0?5:10,width=divisor*rand(rng,1,2);extra={percent,width,height:width+rand(rng,1,8),wording:rand(rng,0,7)}}
    else if(type==='linked-crossed-triangles'){const angle=rand(rng,5,9)*5,rightAngle=rand(rng,7,11)*5;extra={angle,rightAngle,offset:rand(rng,4,Math.min(11,Math.floor((angle+rightAngle-20)/5)))*5,wording:rand(rng,0,7)}}
    else if(type==='linked-radial-fraction'){const n=pick(rng,[5,8,10,12]),part=pick(rng,Array.from({length:n-1},(_,i)=>i+1).filter(k=>100*k%n===0));extra={n,part,star:cfg.level!=='easy'&&rng()<.6,rotation:rand(rng,0,7)*45,wording:rand(rng,0,7)}}
@@ -2250,6 +2251,20 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const part=(label,answer,unit)=>({label,answer,unit});
    const wording=variants=>variants[(Number.isInteger(d.wording)?d.wording:0)%variants.length]||variants[0];
    const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y-h],[x,y-h]];
+   if(d.type==='linked-overlapping-regular-shapes'){
+     const a=d.angle,A=[0,0],B=[5,0],C=[5,-5],D0=[0,-5],E=exactPolar(0,0,10,a),F=exactPolar(0,0,10,a+60),P=[5,-5*Math.tan(a*D)],Q=[5/Math.tan((a+60)*D),-5],x=90+a,y=120-a;
+     const intro=wording([
+       'A designer overlays an equilateral triangle on a square.',
+       'Two card shapes overlap, with one corner of each at A.',
+       'A geometric pattern is made from a square and an equilateral triangle.',
+       'A pupil places two regular shapes on top of one another at A.',
+       'A square and a triangular tile overlap in a mosaic design.',
+       'Two outlines in a logo share the vertex A.',
+       'A square and an equilateral triangle have been drawn on the same sheet.',
+       'An artist combines two regular polygons that meet at a common vertex.'
+     ]);
+     return {points:[A,B,C,D0,E,F,P,Q],parts:[part('a) x',x,'°'),part('b) y',y,'°')],prompt:intro+' ABCD is a square and AEF is an equilateral triangle. AE crosses BC at P; AF crosses CD at Q. Angle BAE is '+a+'°. Find x = angle APC and y = angle AQC. Give reasons for both answers.',note:'Angle ABP is 90° because ABCD is a square. Angle APB = 180° − 90° − '+a+'° = '+(90-a)+'°. Along BC, x = 180° − '+(90-a)+'° = '+x+'°. Angle EAF is 60° because AEF is equilateral. Angle BAF = '+a+'° + 60° = '+(a+60)+'°. Since QC is parallel to AB, y = 180° − '+(a+60)+'° = '+y+'°.'};
+   }
    if(d.type==='linked-boundary-posts'){
      const s=d.spacing,W=s*d.cols,H=s*d.rows,P=2*(W+H),N=P/s;
      const contexts=[['A gardener marks out a rectangular vegetable plot.','posts'],['A school plans a fence around its rectangular garden.','posts'],['A park keeper is enclosing a rectangular flower bed.','stakes'],['A campsite marks the boundary of a rectangular pitch.','markers'],['A sports club marks the outside of a rectangular training area.','markers'],['A groundskeeper places small posts around a rectangular lawn.','posts'],['A community garden needs a boundary around a rectangular growing area.','stakes'],['A survey team marks out a rectangular site.','markers']];
@@ -3550,6 +3565,13 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(type==='linked-overlapping-regular-shapes'){
+     const [A,B,C,D0,E,F,P,Q]=pts;
+     for(const [u,v] of [[A,B],[B,C],[C,D0],[D0,A],[A,E],[E,F],[F,A]])line(u,v,ink,2.5,{'data-ag-overlap-edge':'1','data-ag-inspect-segment':'1'});
+     for(const [p,name,dx,dy] of [[A,'A',-20,22],[B,'B',12,24],[C,'C',18,-15],[D0,'D',-18,-15],[E,'E',19,5],[F,'F',-8,-20],[P,'P',18,5],[Q,'Q',5,-19]]){circle(p,3,ink);text(p[0]+dx,p[1]+dy,name,18,{'data-ag-point-label':name,'data-ag-label-anchor':p.join(' '),'paint-order':'stroke',stroke:'#fff','stroke-width':3})}
+     corner([B,A,E],1,d.angle+'°');corner([A,P,C],1,val(0));corner([A,Q,C],1,val(1));
+     return polygonFrame(pts,100);
+   }
    if(type==='linked-boundary-posts'){
      polygon(pts);dim(0,d.spacing*d.cols+' m',[400,500]);dim(1,d.spacing*d.rows+' m',[900,210]);
      pts.forEach(p=>circle(p,5,ink));const caption=given('Equal spacing: '+d.spacing+' m');
