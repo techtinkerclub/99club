@@ -182,6 +182,7 @@ const INSTRUMENT_ICONS={
     reset:'<path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/>',
     snap:'<path d="M5 3v10a7 7 0 0 0 14 0V3h-5v10a2 2 0 0 1-4 0V3ZM5 8h5m4 0h5"/>',
     measure:'<path d="M3 18h18M3 15v6m18-6v6M4 8h16M4 8l4-4M4 8l4 4m12-4-4-4m4 4-4 4"/>',
+    pencil:'<path d="M4 16.5 16.5 4 20 7.5 7.5 20 3 21Z M4 16.5l3.5 3.5 M14.5 6l3.5 3.5"/>',
     annotate:'<path d="M4 20V4h16M4 20l8-8M14 17h8m-4-4v8"/>',
     grid:'<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9 8a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3v.2"/>'
   };
@@ -209,8 +210,9 @@ const INSTRUMENT_ICONS={
    for(const type of ['pointerdown','pointermove','pointerup','click','wheel'])fo.addEventListener(type,e=>e.stopPropagation());fo.append(bar);svg.append(fo);const h=Math.min(availableHeight,bar.offsetHeight+1)*unit,x=Math.max(minX,Math.min(maxX-w,anchor[0]-w/2)),below=anchor[1]+34*unit,above=anchor[1]-h-20*unit,y=Math.max(minY,Math.min(maxY-h,below+h<=maxY?below:above>=minY?above:below));fo.setAttribute('x',x);fo.setAttribute('y',y);fo.setAttribute('height',h);return fo
  }
 
+ function rulerSpec(unitsPerCm=40){return {label:'Ruler',size:400,min:2*unitsPerCm,max:100*unitsPerCm}}
  function measuringUtensils(parent,getSvg,onPaint,{unitsPerCm=40,align=null,read=null,kinds=['ruler','protractor','square45','square30'],initialOpen=false,hideWhenClosed=false,showReadout=true,annotation=null,onAdd=null,onCompass=null,precision=()=>1,canStart=()=>true}={}){
-   const N='http://www.w3.org/2000/svg',specs={ruler:{label:'Ruler',size:400,min:2*unitsPerCm,max:100*unitsPerCm},protractor:{label:'Protractor',size:170,min:3*unitsPerCm,max:30*unitsPerCm},square45:{label:'45° set square',size:200,min:2*unitsPerCm,max:50*unitsPerCm},square30:{label:'30°–60° set square',size:200,min:2*unitsPerCm,max:50*unitsPerCm},compass:{label:'Compass',size:120,min:.1*unitsPerCm,max:100*unitsPerCm}};
+   const N='http://www.w3.org/2000/svg',specs={ruler:rulerSpec(unitsPerCm),protractor:{label:'Protractor',size:170,min:3*unitsPerCm,max:30*unitsPerCm},square45:{label:'45° set square',size:200,min:2*unitsPerCm,max:50*unitsPerCm},square30:{label:'30°–60° set square',size:200,min:2*unitsPerCm,max:50*unitsPerCm},compass:{label:'Compass',size:120,min:.1*unitsPerCm,max:100*unitsPerCm}};
    let items=[],selected=null,next=1,drag=null,opened=initialOpen,visible=true,pickingEdge=false;
    const bar=document.createElement('div');bar.className='gd-ag-utensils gd-ag-lab-helpers';bar.hidden=true;bar.setAttribute('role','group');bar.setAttribute('aria-label','Measuring utensils');parent.append(bar);
    const additions=document.createElement('div');additions.className='gd-ag-lab-actions';bar.append(additions);
@@ -412,7 +414,7 @@ const INSTRUMENT_ICONS={
    const {error,shift,...result}=candidates[0];return result;
  }
 
-const instruments={rulerGraduations,ruler:rulerInstrument,protractor:protractorInstrument,setSquare:setSquareInstrument,adaptMarkings:adaptInstrumentMarkings,screenScale:instrumentScreenScale,worldPoint:instrumentWorldPoint,nearestPoint:instrumentNearestPoint,centreCue:instrumentCentreCue,beginGesture:instrumentBegin,moveGesture:instrumentMove,finishGesture:instrumentFinish,movable:measuringUtensils,icon,button:instrumentButton,localActions:localInstrumentActions,align:instrumentAlignment,readAngle:instrumentReading};
+const instruments={rulerSpec,rulerGraduations,ruler:rulerInstrument,protractor:protractorInstrument,setSquare:setSquareInstrument,adaptMarkings:adaptInstrumentMarkings,screenScale:instrumentScreenScale,worldPoint:instrumentWorldPoint,nearestPoint:instrumentNearestPoint,centreCue:instrumentCentreCue,beginGesture:instrumentBegin,moveGesture:instrumentMove,finishGesture:instrumentFinish,movable:measuringUtensils,icon,button:instrumentButton,localActions:localInstrumentActions,align:instrumentAlignment,readAngle:instrumentReading};
 
 if(typeof module==='object'&&module.exports){module.exports=instruments;return}
 if(!root)return;
