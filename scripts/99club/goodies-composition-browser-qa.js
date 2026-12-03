@@ -6130,6 +6130,48 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       assert(pupil.querySelectorAll('[data-co-paper-point]').length===6&&teacher.querySelectorAll('[data-co-paper-point]').length===6&&!pupil.querySelector(selector)&&teacher.querySelector(selector),'Teacher-only construction evidence in print');
       state.restore('coordinates',marked);await tick();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct assessment persists after save and restore');
     }
+    // Four-point coordinate sets and noncommuting rigid transformations.
+    const permutations4=[];for(let a=0;a<4;a++)for(let b=0;b<4;b++)for(let c=0;c<4;c++)for(let d=0;d<4;d++)if(new Set([a,b,c,d]).size===4)permutations4.push([a,b,c,d]);
+    for(const [type,scopes] of [['coordinate-reflected-quadrilateral',['first','four']],['coordinate-rotate-translate',['four']]]){
+      const variants=new Set(),forms=new Set();
+      for(const scope of scopes)for(let i=0;i<256;i++){
+        const d=model.generate(type,{scope},rng),c=d.challenge,p=d.diagram.points,q=c.solutionPoints,lo=scope==='first'?0:-10,area=v=>Math.abs(v.reduce((s,a,j)=>s+a.x*v[(j+1)%v.length].y-a.y*v[(j+1)%v.length].x,0))/2,dist=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+        assert(p.length===4&&q.length===4&&new Set([...p,...q].map(pair)).size===8&&[...p,...q].every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>lo&&v.x<10&&v.y>lo&&v.y<10),'Distinct original and image quadrilateral coordinates within the grid');
+        assert(area(p)>0&&area(p)===area(q)&&area(q)===c.solutionArea&&p.every((a,j)=>p.every((b,k)=>dist(a,b)===dist(q[j],q[k]))),'Independent shoelace area and all pairwise distances preserved');
+        if(type==='coordinate-reflected-quadrilateral'){
+          const {axis,k}=c.givenMirrorLine,other=axis==='x'?'y':'x';
+          assert(k!==0&&p.every((v,j)=>v[other]===q[j][other]&&v[axis]+q[j][axis]===2*k&&v[axis]!==q[j][axis]),'Every corresponding pair bisected perpendicularly by non-axis mirror');
+          forms.add(axis);
+        }else{
+          const {sense,dx,dy,rotateFirst,intermediate}=c.transformSequence,rot=(a,b)=>a.x*b.x+a.y*b.y===0&&a.x*b.y-a.y*b.x===sense*(a.x*a.x+a.y*a.y)&&a.x*a.x+a.y*a.y===b.x*b.x+b.y*b.y,moved=(a,b)=>b.x-a.x===dx&&b.y-a.y===dy;
+          assert(intermediate.length===4&&intermediate.every(v=>v.x>=-9&&v.x<=9&&v.y>=-9&&v.y<=9)&&p.every((v,j)=>rotateFirst?rot(v,intermediate[j])&&moved(intermediate[j],q[j]):moved(v,intermediate[j])&&rot(intermediate[j],q[j])),'Dot/cross products independently verify signed quarter-turn and translation in stated order');
+          const reversed=p.map(v=>rotateFirst?{x:-sense*(v.y+dy),y:sense*(v.x+dx)}:{x:-sense*v.y+dx,y:sense*v.x+dy});
+          assert(reversed.every((v,j)=>dist(v,q[j])>0),'Reversed order gives a different result');
+          forms.add(sense+':'+rotateFirst);
+        }
+        const spec=ck.pupilSpec('coordinate-set',{points:q,area:c.solutionArea});
+        for(const perm of permutations4)assert(ck.pupilAnswerCorrect(spec,[...perm.map(j=>pair(q[j])),String(c.solutionArea)],c.answer),'All 24 permutations of four coordinate pairs accepted');
+        assert(!ck.pupilAnswerCorrect(spec,[pair(q[0]),pair(q[0]),pair(q[2]),pair(q[3]),String(c.solutionArea)],c.answer)&&!ck.pupilAnswerCorrect(spec,[...q.map(pair),String(c.solutionArea+1)],c.answer),'Duplicate vertex and incorrect area rejected');
+        variants.add(c.wording);
+      }
+      assert(variants.size===16&&forms.size===(type==='coordinate-reflected-quadrilateral'?2:4),'All authored stems and transformation forms covered');
+    }
+    assert(!model.types({scope:'first'}).some(t=>t.id==='coordinate-rotate-translate'),'Origin quarter-turn sequence excluded from first-quadrant scope');
+    for(const type of ['coordinate-reflected-quadrilateral','coordinate-rotate-translate']){
+      const scope=doc.getElementById('co-scope');if(scope){scope.value='four';scope.dispatchEvent(new w.Event('change',{bubbles:true}));await tick()}
+      doc.querySelector('[data-co-challenge-cat="transform"]').click();doc.querySelector('[data-co-challenge-type="'+type+'"]').click();doc.getElementById('co-generate').click();await tick();
+      const original=JSON.parse(JSON.stringify(cap())),c=original.challenge,fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],check=doc.querySelector('[data-gd-pupil-check]'),values=[...c.solutionPoints.slice().reverse().map(pair),String(c.solutionArea)],reflection=type==='coordinate-reflected-quadrilateral';
+      assert(c.type===type&&fields.length===5&&check.disabled&&!doc.querySelector('[data-co-set-answer]')&&!!doc.querySelector('[data-co-given-mirror]')===reflection,'Four coordinate fields and area, with only given mirror shown');
+      const put=(i,v)=>{fields[i].value=v;fields[i].dispatchEvent(new w.Event('input',{bubbles:true}))};
+      values.forEach((v,i)=>put(i,i===4?String(c.solutionArea+1):v));check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-wrong'),'Live incorrect area rejected');
+      values.forEach((v,i)=>put(i,v));check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Live reversed order accepted');
+      const marked=state.capture('coordinates');doc.querySelector('[data-board-action="reveal"]').click();await tick();
+      assert(doc.querySelectorAll('[data-co-set-answer]').length===4&&doc.querySelectorAll('[data-co-set-completion]').length===4&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reveal adds final polygon without mutating givens');
+      const item=P.record('coordinates','challenge',model.generate(type,{scope:'four'},rng)),pupil=P.renderItem(item,false),teacher=P.answerGraphic(item);
+      assert(pupil.querySelectorAll('[data-co-paper-point]').length===4&&teacher.querySelectorAll('[data-co-paper-point]').length===8&&!pupil.querySelector('[data-co-set-completion]')&&teacher.querySelectorAll('[data-co-set-completion]').length===4&&!!pupil.querySelector('[data-co-given-mirror]')===reflection,'Paper preserves givens and separates solution polygon');
+      state.restore('coordinates',marked);await tick();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Saved four-point set assessment restored');
+    }
+
 
     api.remove(fixture.record.id);
   }
