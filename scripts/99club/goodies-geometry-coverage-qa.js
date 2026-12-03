@@ -52,6 +52,32 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct wordings preserve mathematical answers: '+id);
    assert(t.prompt===m.prompt&&t.note===m.note,'Saved wording remains reproducible');
   }
+  if(['linked-radial-fraction','linked-parallel-equal-angles','linked-hexagon-chain'].includes(id)){
+   const m=M.linkedGeometry(t),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+   let expected;
+   if(id==='linked-radial-fraction'){
+     const fraction=M.polygonArea(m.shaded)/M.polygonArea(m.points),stride=t.star?2:1;
+     const areas=Array.from({length:t.n},(_,i)=>M.polygonArea([[0,0],...Array.from({length:stride+1},(_,j)=>m.points[(i*stride+j)%m.points.length])]));
+     assert(areas.every(a=>near(a,areas[0]))&&near(fraction,t.part/t.n),'Congruent radial sectors and exact shaded area');
+     const gcd=(a,b)=>b?gcd(b,a%b):a,g=gcd(t.part,t.n);expected=[t.part/g,t.n/g,100*fraction];
+   }else if(id==='linked-parallel-equal-angles'){
+     const [A,B,C]=m.points,angle=(a,o,b)=>{const u=a.map((x,i)=>x-o[i]),v=b.map((x,i)=>x-o[i]);return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
+     assert(near(B[1],C[1])&&near(angle([A[0]+1,A[1]],A,C),angle(C,A,B))&&near(angle(A,B,C),180-2*t.angle),'Parallel baselines, bisected angle and given angle agree');
+     expected=[angle(C,A,B),angle(A,C,[C[0]+1,C[1]])];
+   }else{
+     const edges=new Map(),key=p=>p.map(x=>Math.round(x*1e7)).join(',');
+     for(const ids of m.pieces)for(let i=0;i<6;i++){
+       const a=m.points[ids[i]],b=m.points[ids[(i+1)%6]],k=[key(a),key(b)].sort().join('|');
+       assert(near(dist(a,b),t.length),'Every hexagon side has stated length');edges.set(k,(edges.get(k)||0)+1);
+     }
+     assert([...edges.values()].every(n=>n===1||n===2)&&[...edges.values()].filter(n=>n===2).length===t.n-1,'Exactly one common edge per adjacent hexagon');
+     const exposed=[...edges.values()].filter(n=>n===1).length;expected=[exposed,exposed*t.length,(exposed+4*t.offset)*t.length];
+   }
+   assert(t.parts.length===expected.length&&t.parts.every((p,i)=>near(p.answer,expected[i])),'Independent shape reasoning answers: '+id);
+   const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
+   assert(t.prompt===m.prompt,'Saved wording reproducible');
+  }
   if(id==='line-pair'){
    const m=M.linePairGeometry(t),[u,v]=m.lines.map(([a,b])=>b.map((x,i)=>x-a[i])),norm=Math.hypot(...u)*Math.hypot(...v),dot=(u[0]*v[0]+u[1]*v[1])/norm,cross=(u[0]*v[1]-u[1]*v[0])/norm;
    assert(t.relation==='Parallel'?Math.abs(cross)<1e-12:t.relation==='Perpendicular'?Math.abs(dot)<1e-12:Math.abs(dot)>1e-3&&Math.abs(cross)>1e-3,'Exact line relationship at every generated orientation');
