@@ -3066,7 +3066,7 @@ function diagramRaw(d,teacher=false,options={}){
    }
    const left=Math.min(...p.map(v=>v[0]))-65,top=Math.min(...p.map(v=>v[1]));
    line([left,top+48],[left,top],ink,2);line([left,top],[left-9,top+13],ink,2);line([left,top],[left+9,top+13],ink,2);text(left,top-14,'N',20,{'data-ag-north-arrow':'1'});extent.push([left-12,top-25],[left+12,top+48]);
-   if(teacher){const y=Math.max(...extent.map(v=>v[1]))+45;if(d.parts){d.parts.forEach((q,i)=>text(400,y+30*i,q.label+' = '+q.answer+' '+q.unit,20,{'data-ag-calibrated-answer':i}));extent.push([240,y],[560,y+90])}else{text(400,y,(type==='route-compass-turn'?'Turn at B: ':'B to C: ')+d.answer,20,{'data-ag-route-answer':'1'});extent.push([280,y],[520,y])}}
+   if(teacher){const y=Math.max(...extent.map(v=>v[1]))+45;if(d.parts){d.parts.forEach((q,i)=>text(400,y+30*i,q.label+' = '+q.answer+' '+q.unit,20,{'data-ag-calibrated-answer':i}));extent.push([240,y],[560,y+90])}else if(type==='route-compass-turn'){text(400,y,'Turn at B:',20,{'data-ag-route-answer':'1'});text(400,y+27,d.answer,20,{'data-ag-route-answer':'1'});extent.push([210,y-23],[590,y+35])}else{text(400,y,'B to C: '+d.answer,20,{'data-ag-route-answer':'1'});extent.push([280,y],[520,y])}}
    return options.paper||teacher||type!=='measure-route-distance'?polygonFrame(extent,45):frame(0,-65,800,570);
  }
  if(calibratedTypes.includes(type)){
