@@ -1902,9 +1902,20 @@ async function run(){
       assert(!svg.querySelector('[data-ag-line-pair-answer],[data-ag-angle-mark]')&&!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Instrument does not disclose the answer');
       const given=[...svg.querySelectorAll('[data-ag-line-pair]')].map(n=>n.outerHTML),draw=doc.querySelector('[data-ag-inspect="auxiliary"]');
       assert(draw,'Line relationship has the same investigation drawing palette');
-      const overlay=svg.querySelector('[data-ag-measure-overlay]'),pose=overlay.innerHTML;
-      draw.click();doc.querySelector('[data-ag-aux="line"]').click();tap(m.points[0]);tap(m.points[2]);
-      assert(svg.querySelector('[data-ag-aux-mark="line"]')&&overlay.innerHTML===pose,'Draw a transversal without moving the set square');
+      const overlay=svg.querySelector('[data-ag-measure-overlay]'),pose=()=>['centre','handle'].map(k=>{const e=overlay.querySelector('[data-ag-measure-'+k+']');return ['cx','cy'].map(n=>+e.getAttribute(n))}),before=pose();
+      const [a,b]=before,at=t=>a.map((v,i)=>v+(b[i]-v)*t);
+      draw.click();doc.querySelector('[data-ag-aux="line"]').click();
+      assert(JSON.stringify(pose())===JSON.stringify(before),'Opening pencil preserves the set square position');
+      // Separate taps by more than twice the maximum vertex snap tolerance.
+      tap(at(.08));const guide=svg.querySelector('[data-ag-aux-edge-guide]');
+      assert(guide,'Start on the actual set square edge locks the pencil guide');
+      const edgeStart=['x1','y1'].map(k=>+guide.getAttribute(k)),edgeEnd=['x2','y2'].map(k=>+guide.getAttribute(k)),v=edgeEnd.map((n,i)=>n-edgeStart[i]);
+      tap(at(.92));const line=svg.querySelector('[data-ag-aux-mark="line"]');
+      assert(line,'Complete the guided line: '+JSON.stringify({before,edgeStart,edgeEnd,status:doc.querySelector('.gd-ag-inspect-message')?.textContent}));
+      const distance=p=>Math.abs((p[0]-edgeStart[0])*v[1]-(p[1]-edgeStart[1])*v[0])/Math.hypot(...v);
+      assert([['x1','y1'],['x2','y2']].every(keys=>distance(keys.map(k=>+line.getAttribute(k)))<1e-5),'Guided line is collinear with the actual set square edge');
+      assert(JSON.stringify(pose())===JSON.stringify(before)&&overlay.querySelector('[data-geometry-instrument="square30"]'),'Drawing keeps the positioned set square unchanged');
+      doc.querySelector('[data-ag-inspect="digital-tools"]').click();doc.querySelector('[data-ag-aux="line"]').click();tap(m.points[0]);tap(m.points[2]);assert(svg.querySelectorAll('[data-ag-aux-mark="line"]').length===2&&!overlay.children.length,'Digital mode draws an independent transversal with the instruments parked');
       assert(JSON.stringify([...svg.querySelectorAll('[data-ag-line-pair]')].map(n=>n.outerHTML))===JSON.stringify(given),'Given lines remain unchanged');
       draw.click();doc.querySelector('[data-ag-inspect="clear"]').click();
       assert(!svg.querySelector('[data-ag-aux-mark]'),'Clear removes only investigation overlays');
@@ -1924,8 +1935,12 @@ async function run(){
       assert(svg.querySelector('[data-ag-measure-overlay] [data-geometry-instrument="protractor"]'),'Pupil can switch from ruler to protractor');
       assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'No automatic measurement result');
       const draw=doc.querySelector('[data-ag-inspect="auxiliary"]');assert(draw,'Combined measurement supports auxiliary construction');
-      draw.click();tap(m.points[0]);tap(m.points[2]);
-      assert(svg.querySelector('[data-ag-aux-mark="segment"]')&&svg.querySelector('[data-geometry-instrument="protractor"]'),'Draw an auxiliary segment while the protractor remains positioned');
+      const centre=svg.querySelector('[data-ag-measure-centre]'),handle=svg.querySelector('[data-ag-measure-handle]'),a=['cx','cy'].map(k=>+centre.getAttribute(k)),b=['cx','cy'].map(k=>+handle.getAttribute(k)),at=t=>a.map((n,i)=>n+(b[i]-n)*t);
+      draw.click();tap(at(-.65));assert(svg.querySelector('[data-ag-aux-edge-guide]'),'Protractor baseline locks the pencil guide');tap(at(.65));
+      const guided=svg.querySelector('[data-ag-aux-mark="segment"]');
+      assert(guided&&svg.querySelector('[data-geometry-instrument="protractor"]'),'Draw a guided auxiliary segment while the protractor remains positioned');
+      const distance=p=>Math.abs((p[0]-a[0])*(b[1]-a[1])-(p[1]-a[1])*(b[0]-a[0]))/Math.hypot(b[0]-a[0],b[1]-a[1]);
+      assert([['x1','y1'],['x2','y2']].every(keys=>distance(keys.map(k=>+guided.getAttribute(k)))<1e-5),'Measurement segment lies along the protractor baseline');
       draw.click();picker.querySelector('[data-ag-instrument-choice="ruler"]').click();
       const rulerTicks=svg.querySelector('[data-geometry-instrument="ruler"]').querySelectorAll('[data-me-division]');
       assert(rulerTicks.length===101&&Math.abs(+rulerTicks[1].getAttribute('x1')-4)<1e-8,'Switching between modes preserves calibrated ruler scale');
@@ -1973,6 +1988,21 @@ async function run(){
       assert(!doc.querySelector('.gd-ag-inspect-message').textContent.includes('Measured angle:'),'Physical instruments never calculate the answer');
       assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Physical instrument operations preserve the original question');
       doc.querySelector('[data-ag-inspect="clear"]').click();assert(!overlay.children.length&&!instrumentPicker.closest('.gd-ag-inspect-tools').hidden,'Clear removes instrument while keeping toolbar available');
+      {
+        const layer=inspectSvg.querySelector('[data-ag-auxiliary]'),annotate=doc.querySelector('[data-ag-inspect="annotate"]'),kind=doc.querySelector('[data-ag-aux-annotation-kind]'),value=doc.querySelector('[data-ag-aux-annotation-text]'),select=k=>{kind.value=k;kind.dispatchEvent(new iw.Event('change',{bubbles:true}))},tap=p=>{const v=new iw.DOMPoint(...p).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:v.x,clientY:v.y}))},mid=inspectPoints[0].map((v,i)=>(v+inspectPoints[1][i])/2);
+        annotate.click();select('equal2');tap(mid);assert(layer.querySelectorAll('[data-ag-aux-annotation="equal2"]').length===2,'Pupil can add equality ticks to the original diagram');
+        select('equal3');tap(mid);assert(layer.querySelectorAll('[data-ag-aux-annotation="equal3"]').length===3&&!layer.querySelector('[data-ag-aux-annotation="equal2"]'),'Changing equality group replaces rather than stacks ticks');
+        doc.querySelector('[data-ag-aux="undo"]').click();assert(layer.querySelectorAll('[data-ag-aux-annotation="equal2"]').length===2&&!layer.querySelector('[data-ag-aux-annotation="equal3"]'),'Undo restores the previous equality group');
+        const tickPaths=()=>[...layer.querySelectorAll('[data-ag-aux-annotation="equal2"]')].map(n=>n.getAttribute('d')).join('|'),beforeParallel=tickPaths();
+        select('parallel1');tap(mid);assert(layer.querySelector('[data-ag-aux-annotation="parallel1"]')&&layer.querySelectorAll('[data-ag-aux-annotation="equal2"]').length===2&&tickPaths()!==beforeParallel,'Parallel arrows coexist with spatially separated equality ticks');
+        doc.querySelector('[data-ag-aux="undo"]').click();assert(!layer.querySelector('[data-ag-aux-annotation="parallel1"]')&&tickPaths()===beforeParallel,'Undo restores original tick layout');tap(mid);
+        select('angle1');for(const i of [0,1,2])inspectTap(i);assert(layer.querySelector('[data-ag-aux-annotation="angle1"]'),'Three point selection adds angle notation');
+        select('length');value.value='x';inspectTap(0);inspectTap(1);assert([...layer.querySelectorAll('[data-ag-aux-annotation-value]')].some(e=>e.textContent==='x'),'Custom unknown dimension is rendered without calculating an answer');
+        assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Pupil annotations leave given geometry unchanged');
+        doc.querySelector('[data-ag-aux="undo"]').click();assert(!layer.querySelector('[data-ag-aux-annotation="length"]')&&layer.querySelector('[data-ag-aux-annotation="angle1"]'),'Undo removes only latest annotation');
+        doc.querySelector('[data-ag-inspect="clear"]').click();assert(!layer.children.length,'Clear removes pupil annotations, not question diagram');
+      }
+
       const auxiliary=inspectSvg.querySelector('[data-ag-auxiliary]'),drawMarks=doc.querySelector('[data-ag-inspect="auxiliary"]');
       instrumentPicker.querySelector('[data-ag-instrument-choice="square45"]').click();
       dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
@@ -1980,12 +2010,22 @@ async function run(){
       const placedCentre=handlePosition(inspectSvg,'centre'),placedHandle=handlePosition(inspectSvg,'handle');
       const instrumentUnchanged=()=>overlay.querySelector('[data-geometry-instrument="square45"]')&&JSON.stringify(handlePosition(inspectSvg,'centre'))===JSON.stringify(placedCentre)&&JSON.stringify(handlePosition(inspectSvg,'handle'))===JSON.stringify(placedHandle);
       drawMarks.click();assert(instrumentUnchanged(),'Draw marks keeps the aligned instrument in place');
-      inspectTap(0);inspectTap(2);
-      assert(auxiliary.querySelectorAll('[data-ag-aux-mark="segment"]').length===1&&instrumentUnchanged(),'Draw segment without moving or removing the set square');
+      inspectTap(0);inspectTap(1);
+      const firstSegment=auxiliary.querySelector('[data-ag-aux-mark="segment"]');
+      assert(firstSegment&&instrumentUnchanged(),'Draw guided segment without moving or removing the set square');
+      assert([['x1','y1'],['x2','y2']].every((keys,i)=>Math.hypot(...keys.map((k,j)=>+firstSegment.getAttribute(k)-inspectPoints[i][j]))<1e-5),'Starting at a shared square corner chooses the edge indicated by the second point');
+      // Start at the very same corner, then deliberately choose the other leg.
+      const squareOutline=overlay.querySelector('[data-me-square-body]').getAttribute('d').split(' Z')[0].split(' L ').map(v=>v.replace('M ','').split(' ').map(Number));
+      const otherLeg=squareOutline[2],tapSquare=p=>{const v=new iw.DOMPoint(...p).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:v.x,clientY:v.y}))};
+      tapSquare(placedCentre);tapSquare(otherLeg);
+      const squareMarks=[...auxiliary.querySelectorAll('[data-ag-aux-mark="segment"]')],otherMark=squareMarks[1],uOther=otherLeg.map((v,i)=>v-placedCentre[i]);
+      assert(squareMarks.length===2&&otherMark&&instrumentUnchanged(),'The same corner can guide a segment along the other leg');
+      assert([['x1','y1'],['x2','y2']].every(keys=>{const p=keys.map(k=>+otherMark.getAttribute(k));return Math.abs((p[0]-placedCentre[0])*uOther[1]-(p[1]-placedCentre[1])*uOther[0])/Math.hypot(...uOther)<1e-5}),'Second segment follows the other actual edge');
+      doc.querySelector('[data-ag-aux="undo"]').click();assert(auxiliary.querySelectorAll('[data-ag-aux-mark="segment"]').length===1,'Undo retains the first corner-guided segment');
       for(const kind of ['ray','line']){
-        doc.querySelector('[data-ag-aux="'+kind+'"]').click();inspectTap(0);inspectTap(2);
+        doc.querySelector('[data-ag-aux="'+kind+'"]').click();inspectTap(0);inspectTap(1);
         const mark=auxiliary.querySelector('[data-ag-aux-mark="'+kind+'"]'),a=[+mark.getAttribute('x1'),+mark.getAttribute('y1')],b=[+mark.getAttribute('x2'),+mark.getAttribute('y2')],distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-        assert(distance(a,b)>distance(inspectPoints[0],inspectPoints[2])&&instrumentUnchanged(),'Extended '+kind+' passes beyond its direction point while the instrument remains fixed');
+        assert(distance(a,b)>distance(inspectPoints[0],inspectPoints[1])&&instrumentUnchanged(),'Extended '+kind+' passes beyond its direction point while the instrument remains fixed');
         if(kind==='ray')assert(distance(a,inspectPoints[0])<1e-6,'Ray starts exactly at selected vertex');
         else assert(distance(a,inspectPoints[0])>1,'Infinite line extends behind its first point');
         doc.querySelector('[data-ag-aux="undo"]').click();assert(!auxiliary.querySelector('[data-ag-aux-mark="'+kind+'"]'),'Undo removes only the extended '+kind);
@@ -2000,7 +2040,7 @@ async function run(){
       doc.querySelector('[data-ag-aux="undo"]').click();assert(!auxiliary.querySelector('[data-ag-aux-mark="circle"]')&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Undo only removes latest auxiliary mark');
       physicalBtn.click();assert(auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Switching to physical tools retains construction marks');
       doc.querySelector('[data-ag-inspect="auxiliary"]').click();doc.querySelector('[data-ag-aux="erase"]').click();
-      const mid=inspectPoints[0].map((v,i)=>(v+inspectPoints[2][i])/2),v=new iw.DOMPoint(...mid).matrixTransform(inspectSvg.getScreenCTM());
+      const mid=inspectPoints[0].map((v,i)=>(v+inspectPoints[1][i])/2),v=new iw.DOMPoint(...mid).matrixTransform(inspectSvg.getScreenCTM());
       inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:v.x,clientY:v.y}));
       assert(!auxiliary.querySelector('[data-ag-aux-mark]'),'Erase removes only auxiliary diagonal');
       assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Question geometry unchanged after auxiliary construction and erase');
@@ -2009,14 +2049,23 @@ async function run(){
       const tapPosition=p=>{const v=new iw.DOMPoint(...p).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:v.x,clientY:v.y}))};
       instrumentPicker.querySelector('[data-ag-instrument-choice="ruler"]').click();
       const origin=handlePosition(inspectSvg,'centre'),tip=handlePosition(inspectSvg,'handle'),length=Math.hypot(tip[0]-origin[0],tip[1]-origin[1]),u=tip.map((v,i)=>(v-origin[i])/length),normal=[-u[1],u[0]],at=(x,y=0)=>origin.map((v,i)=>v+x*u[i]+y*normal[i]);
-      drawMarks.click();const guide=doc.querySelector('[data-ag-aux-guide="edge"]');assert(!guide.hidden&&guide.getAttribute('aria-pressed')==='false','Free drawing remains the default');
-      guide.click();tapPosition(at(30));assert(auxiliary.querySelector('[data-ag-aux-edge-guide]'),'First tap locks a real ruler edge');
-      tapPosition(at(100,25));const guided=auxiliary.querySelector('[data-ag-aux-mark="segment"]');
+      drawMarks.click();const guide=doc.querySelector('[data-ag-aux-guide="edge"]');assert(guide.hidden&&guide.getAttribute('aria-pressed')==='true','Physical pencil always requires a guide');
+      tapPosition(at(30,60));assert(!auxiliary.querySelector('[data-ag-aux-edge-guide]')&&!auxiliary.querySelector('[data-ag-aux-preview]'),'Off-edge start is rejected');tapPosition(at(30));assert(auxiliary.querySelector('[data-ag-aux-edge-guide]'),'First tap locks a real ruler edge');
+      tapPosition(at(180,25));const guided=auxiliary.querySelector('[data-ag-aux-mark="segment"]');
       const distanceToEdge=p=>Math.abs((p[0]-origin[0])*normal[0]+(p[1]-origin[1])*normal[1]);
       assert(guided&&distanceToEdge([+guided.getAttribute('x1'),+guided.getAttribute('y1')])<1e-5&&distanceToEdge([+guided.getAttribute('x2'),+guided.getAttribute('y2')])<1e-5,'Guided endpoints lie exactly on the drawn ruler edge despite an off-edge pointer');
       assert(!auxiliary.querySelector('[data-ag-aux-edge-guide]'),'Completed mark releases the temporary edge lock');
-      guide.click();assert(guide.getAttribute('aria-pressed')==='false','Edge following can be disabled for independent methods');
+      doc.querySelector('[data-ag-inspect="digital-tools"]').click();assert(!overlay.children.length&&guide.getAttribute('aria-pressed')==='false'&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Digital mode parks instruments and retains marks');
+      instrumentPicker.querySelector('[data-ag-instrument-choice="ruler"]').click();assert(Math.hypot(...handlePosition(inspectSvg,'centre').map((v,i)=>v-origin[i]))<1e-6,'Returning to physical mode restores ruler position');
       instrumentPicker.querySelector('[data-ag-instrument-choice="compass"]').click();
+      dragInstrument(inspectSvg,handlePosition(inspectSvg,'centre'),inspectPoints[0]);
+      const pick=doc.querySelector('[data-ag-measure="radius-pickup"]');
+      pick.click();assert(overlay.querySelector('[data-ag-inspection-radius-anchor]'),'Measurement challenge pickup starts at positioned compass centre');
+      tapPosition(inspectPoints[1]);const pickupCircle=overlay.querySelector('[data-geometry-instrument="compass"]');
+      assert(Math.abs(+pickupCircle.getAttribute('r')-Math.hypot(inspectPoints[1][0]-inspectPoints[0][0],inspectPoints[1][1]-inspectPoints[0][1]))<1e-6,'One endpoint sets exact compass opening');
+      pick.click();doc.querySelector('[data-ag-measure="radius-transfer"]').click();tapPosition(inspectPoints[0]);tapPosition(inspectPoints[1]);
+      assert(!overlay.querySelector('[data-ag-inspection-radius-anchor]'),'Two-point transfer completes without changing the original diagram');
+      pick.click();doc.querySelector('[data-ag-measure="radius-cancel"]').click();
       const compass=overlay.querySelector('[data-geometry-instrument="compass"]');
       const expectedCircle=['cx','cy','r'].map(k=>+compass.getAttribute(k));drawMarks.click();
       const trace=doc.querySelector('[data-ag-aux-guide="compass"]');assert(!trace.hidden,'Positioned compass offers a trace action');trace.click();
@@ -2029,11 +2078,11 @@ async function run(){
       tapPosition(arcPoint(0));const previewPoint=new iw.DOMPoint(...arcPoint(90)).matrixTransform(inspectSvg.getScreenCTM());
       inspectSvg.dispatchEvent(new iw.PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:previewPoint.x,clientY:previewPoint.y}));
       assert(auxiliary.querySelector('path[data-ag-aux-preview]'),'Arc preview uses the locked compass');
-      tapPosition(arcPoint(90));
+      tapPosition(arcPoint(90));assert(!auxiliary.querySelector('[data-ag-aux-mark="arc"]'),'Arc remains provisional until confirmed');doc.querySelector('[data-ag-aux-guide="arc-confirm"]').click();
       const arcs=()=>[...auxiliary.querySelectorAll('[data-ag-aux-mark="arc"]')],sweep=n=>+n.getAttribute('data-ag-arc-sweep');
       assert(arcs().length===1&&Math.abs(sweep(arcs()[0])-90)<1e-5,'Anticlockwise arc sweeps 90 degrees');
       assert(Math.abs(+arcs()[0].getAttribute('data-ag-arc-radius')-radius)<1e-6&&arcs()[0].getAttribute('data-ag-arc-centre')===cx+','+cy,'Arc has exact compass centre and aperture');
-      arcDirection.click();tapPosition(arcPoint(0));tapPosition(arcPoint(90));
+      doc.querySelector('[data-ag-aux-guide="arc-clockwise"]').click();tapPosition(arcPoint(0));tapPosition(arcPoint(90));doc.querySelector('[data-ag-aux-guide="arc-confirm"]').click();
       assert(arcs().length===2&&Math.abs(sweep(arcs()[1])+270)<1e-5,'Clockwise arc can follow the major sweep');
       doc.querySelector('[data-ag-aux="undo"]').click();assert(arcs().length===1,'Undo removes only the latest arc');
       instrumentPicker.querySelector('[data-ag-instrument-choice="compass"]').click();
@@ -2076,7 +2125,7 @@ async function run(){
         alignBase.click();checkContact();
         const otherSquare=instrumentPicker.querySelector('[data-ag-instrument-choice="square30"]');otherSquare.click();alignBase.click();checkContact();
         doc.querySelector('[data-ag-measure="remove-instrument"]').click();assert(overlay.querySelector('[data-geometry-instrument="square45"]')&&overlay.querySelector('[data-geometry-instrument="ruler"]')&&!overlay.querySelector('[data-geometry-instrument="square30"]'),'30–60 square can also dock and be independently removed');
-        drawMarks.click();assert(overlay.querySelectorAll('[data-ag-instrument-pose]').length===2,'Drawing preserves both instruments');inspectTap(0);inspectTap(2);assert(auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Drawing remains available with two instruments');
+        drawMarks.click();assert(overlay.querySelectorAll('[data-ag-instrument-pose]').length===2,'Drawing preserves both instruments');tapPosition(retainedOrigin.map((v,i)=>v+.1*magnitude*u[i]));assert(auxiliary.querySelector('[data-ag-aux-edge-guide]'),'Pencil locks to a retained instrument edge');tapPosition(retainedOrigin.map((v,i)=>v+.9*magnitude*u[i]));assert(auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Guided drawing remains available with two instruments');
         rulerButton.click();assert(Math.hypot(...handlePosition(inspectSvg,'centre').map((v,i)=>v-retainedOrigin[i]))<.001,'Selecting retained ruler restores its independent pose');
         doc.querySelector('[data-ag-measure="remove-instrument"]').click();assert(!overlay.querySelector('[data-geometry-instrument="ruler"]')&&overlay.querySelector('[data-geometry-instrument="square45"]')&&auxiliary.querySelector('[data-ag-aux-mark="segment"]'),'Remove only selected instrument, keeping square and drawing');
         doc.querySelector('[data-ag-inspect="clear"]').click();assert(!overlay.children.length&&!auxiliary.children.length,'Clear removes retained tools and marks');keep.click();
@@ -2146,7 +2195,7 @@ async function run(){
     assert(!fixture.frame.querySelector('[data-pub-key-group]').hidden,'Angle teacher keys available in whiteboard');
     doc.querySelector('[data-ag-challenge-mode="shape-build"]').click();await tick();
     const labTask=cap().task,tray=doc.querySelector('.gd-ag-lab-toolbar'),tools=[...tray.querySelectorAll('.gd-ag-lab-tools button')].filter(b=>!b.hidden);
-    assert(labTask.type==='shape-build'&&tools.length===9&&tray.querySelector('[data-ag-tool="name"]')&&!tray.querySelector('[data-ag-tool="move"]'),'Construction opens with paper-equivalent tools and point naming, but no vertex move');
+    assert(labTask.type==='shape-build'&&tools.length===10&&tray.querySelector('[data-ag-tool="select"]')&&tray.querySelector('[data-ag-tool="name"]')&&!tray.querySelector('[data-ag-tool="move"]'),'Construction opens with paper-equivalent tools and point naming, but no vertex move');
     assert(tools.every(b=>b.querySelector('svg path,svg rect,svg circle')&&b.getAttribute('aria-label')&&b.getBoundingClientRect().height>=44),'Instrument icons have accessible names and touch targets');
     assert(tray.querySelector('[data-ag-tool="segment"]').getAttribute('aria-pressed')==='true','Ruler selected initially');
     assert(tray.querySelectorAll('.gd-ag-lab-options input:checked').length===2&&!tray.querySelector('[data-ag-option="measure"]'),'Construction challenges keep snap and grid but hide numerical measurement shortcuts');
@@ -2193,6 +2242,30 @@ async function run(){
     tapLab(340,302);tapLab(cx,cy);assert(readiness().textContent.includes('Join B'),'Incomplete triangle gives specific missing connection');tapLab(580,302);tapLab(cx,cy);await tick();
     assert(readiness().dataset.ready==='true'&&readiness().textContent==='Drawing ready to check.','Completed drawing indicates readiness without revealing correctness');
     assert(M.labCheck(cap().lab,labTask).correct,'Illustrated ruler remains functional and shares geometric assessment');
+    {
+      const tool=id=>tray.querySelector('[data-ag-tool="'+id+'"]')||doc.querySelector('[data-ag-physical-panel] [data-ag-tool="'+id+'"]'),before=JSON.stringify(cap().lab),change=(el,value)=>{el.value=value;el.dispatchEvent(new win.Event('change',{bubbles:true}))};
+      tool('measuring-tools').click();tool('select').click();
+      const drawing=cap().lab,edge=drawing.segments.at(-1),p=edge.map(i=>drawing.points[i]),mid=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2];
+      tapLab(...mid);const mark=doc.querySelector('[data-ag-selection-menu] [data-ag-notation]'),dim=doc.querySelector('[data-ag-selection-menu] [data-ag-dimension-mode]');
+      assert(!mark.hidden&&!dim.hidden,'Fixed challenge exposes shared segment annotation menu in physical mode');
+      change(mark,'equal1');change(dim,'measured');assert(labSvg.querySelector('[data-ag-notation="equal1"]')&&Object.values(cap().lab.dimensionLabels||{}).some(d=>d.mode==='measured'),'Fixed challenge supports manual markings and measured dimensions');
+      assert(M.labCheck(cap().lab,labTask).correct,'Annotation does not change assessment result');
+      tool('undo').click();tool('undo').click();assert(JSON.stringify(cap().lab)===before,'Annotation undo preserves assessed drawing');
+      tool('select').click();
+      const base=drawing.points[0].map((v,i)=>(v+drawing.points[1][i])/2),menu=doc.querySelector('[data-ag-selection-menu]');
+      tapLab(...base);assert(!mark.hidden&&dim.hidden&&[...menu.querySelectorAll('[data-ag-style],[data-ag-ink]')].every(b=>b.hidden),'Given baseline accepts notation but not style or supplied dimension edits');
+      change(mark,'equal2');const parallel=menu.querySelector('select[data-ag-parallel-notation]');change(parallel,'1');
+      assert(labSvg.querySelectorAll('path[data-ag-notation="equal2"]').length===2&&labSvg.querySelector('path[data-ag-notation="parallel1"]'),'Given baseline renders both equality and parallel marks');
+      assert(JSON.stringify(cap().lab.segments)===JSON.stringify(drawing.segments)&&M.labCheck(cap().lab,labTask).correct,'Baseline marks never add assessable segments');
+      const hit=labSvg.querySelector('[data-ag-line-mark-family="equal"]'),q=hit.getPointAtLength(hit.getTotalLength()/2),screen=new win.DOMPoint(q.x,q.y).matrixTransform(labSvg.getScreenCTM());
+      hit.dispatchEvent(new win.PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',button:0,clientX:screen.x,clientY:screen.y}));
+      assert(menu.dataset.agSelectionPage==='line-mark','Given baseline marks open their own editor');
+      menu.querySelector('[data-ag-dimension-action="remove-mark"]').click();assert(!labSvg.querySelector('[data-ag-notation="equal2"]')&&labSvg.querySelector('[data-ag-notation="parallel1"]'),'Removing a given baseline mark preserves parallel notation');
+      tool('undo').click();tool('undo').click();tool('undo').click();assert(JSON.stringify(cap().lab)===before,'Given baseline annotation undo restores assessed drawing');
+      tool('select').click();tapLab(...drawing.points[0]);assert(doc.querySelector('[data-ag-selection-menu] [data-ag-point-label-edit]').hidden,'Given point name is protected in shared editor');
+      tool('measuring-tools').click();assert(M.labCheck(cap().lab,labTask).correct,'Mode switch preserves assessed construction');
+    }
+
     assert(!doc.querySelector('[data-gd-pupil-check]').disabled,'Completed triangle enables Check');
     tray.querySelector('[data-ag-tool="undo"]').click();await tick();
     assert(!M.labCheck(cap().lab,labTask).ready,'Illustrated Undo removes the last segment');assert(readiness().dataset.ready==='false'&&readiness().textContent.includes('Join B'),'Undo updates readiness feedback');
@@ -3485,6 +3558,18 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       assert(frame.classList.contains('is-geometry-board'),'Full board entered for instrument scale checks');
       checkRuler();verifyInstruments('A4 full board');verifyBisectors('A4 full board');verifyDrawingSnap('A4 full board');verifyGraduations('A4 full board');verifyAngularGraduations('A4 full board');verifyFinePlacement('A4 full board');
       doc.querySelector('[data-ag-tool="zoom-in"]').click();verifyBisectors('A4 full board zoomed in');
+      {
+        const r=work.getBoundingClientRect(),x=r.left+r.width*.31,y=r.top+r.height*.42;
+        const wheel=deltaY=>new win.WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:x,clientY:y,deltaY});
+        const event=wheel(-100),world=e=>new win.DOMPoint(e.clientX,e.clientY).matrixTransform(work.getScreenCTM().inverse()),p=world(event),v=work.viewBox.baseVal.width,before=JSON.stringify(cap().demo.labDrawing);
+        // Chromium may quantise synthetic MouseEvent coordinates. Measure the
+        // actual dispatched position, not the fractional constructor inputs.
+        work.dispatchEvent(event);const q=world(event),error=Math.hypot(q.x-p.x,q.y-p.y);
+        assert(work.viewBox.baseVal.width<v&&error<.05,'Wheel zoom keeps geometry under the actual event cursor stationary: error '+error+', event '+event.clientX+','+event.clientY+', requested '+x+','+y);
+        const reverse=wheel(100),prior=world(reverse);work.dispatchEvent(reverse);const restored=world(reverse);
+        assert(Math.hypot(restored.x-prior.x,restored.y-prior.y)<.05,'Wheel zoom out preserves the actual cursor anchor');
+        assert(Math.abs(work.viewBox.baseVal.width-v)<.05&&JSON.stringify(cap().demo.labDrawing)===before,'Reversing wheel zoom restores scale without changing ink');
+      }
       {const before=JSON.stringify(cap().demo.labDrawing),v=work.viewBox.baseVal,x=v.x,y=v.y,active=doc.querySelector('[data-ag-tool="segment"]').getAttribute('aria-pressed'),p=work.getBoundingClientRect();for(const [type,dx,dy] of [['pointerdown',0,0],['pointermove',65,35],['pointerup',65,35]])work.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'mouse',pointerId:177,button:type==='pointerdown'?1:0,buttons:type==='pointerup'?0:4,clientX:p.left+80+dx,clientY:p.top+80+dy}));assert(Math.hypot(work.viewBox.baseVal.x-x,work.viewBox.baseVal.y-y)>1&&JSON.stringify(cap().demo.labDrawing)===before&&doc.querySelector('[data-ag-tool="segment"]').getAttribute('aria-pressed')===active,'Middle-button pan changes camera, not drawing or active tool');}doc.querySelector('[data-ag-tool="zoom-out"]').click();
       const original=JSON.stringify(cap().demo.labDrawing),tool=id=>doc.querySelector('[data-ag-tool="'+id+'"]'),add=kind=>doc.querySelector('[data-ag-utensil-add="'+kind+'"]').click(),action=id=>doc.querySelector('[data-ag-utensil-action="'+id+'"]'),utensil=kind=>work.querySelector('[data-ag-utensil-kind="'+kind+'"]');
       tool('measuring-tools').click();
@@ -3498,8 +3583,8 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       emptyKind.value='segment';emptyKind.dispatchEvent(new win.Event('change',{bubbles:true}));tool('position-utensils').click();
       const eraser=tool('physical-eraser');assert(doc.querySelector('[data-ag-physical-panel]').contains(eraser),'Geometry set contains its own eraser');eraser.click();assert(eraser.getAttribute('aria-pressed')==='true','Physical eraser selects the shared erase tool');tool('position-utensils').click();
       for(const kind of ['ruler','protractor','square45','square30']){
-        assert(tool('segment').hidden&&tool('compass').hidden&&tool('ray').hidden,'Digital construction tools are hidden in physical mode');tool('segment').click();assert(tool('select').getAttribute('aria-pressed')==='true','Hidden digital tool cannot bypass physical mode');emptyPencil.click();
-        add(kind);assert(tool('select').getAttribute('aria-pressed')==='true'&&JSON.stringify(cap().demo.labDrawing)===original,'Adding '+kind+' cancels construction without committing provisional points');
+        assert(tool('segment').hidden&&tool('compass').hidden&&tool('ray').hidden,'Digital construction tools are hidden in physical mode');tool('segment').click();assert(tool('position-utensils').getAttribute('aria-pressed')==='true','Hidden digital tool cannot bypass physical mode');emptyPencil.click();
+        add(kind);assert(tool('position-utensils').getAttribute('aria-pressed')==='true'&&JSON.stringify(cap().demo.labDrawing)===original,'Adding '+kind+' cancels construction without committing provisional points');
       }
       assert(work.querySelectorAll('[data-ag-utensil]').length===4,'Four independent measuring utensils can coexist');
       const kit=doc.querySelector('[data-ag-physical-panel]');assert(kit&&!kit.hidden&&kit.querySelector('[data-ag-utensil-add]'),'Geometry set is an independent open palette');
@@ -3522,7 +3607,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
       d=I.beginGesture(t,[51,41],null,84);I.moveGesture(d,[61,41],1,{spec,step:2,align:()=>({x:99,kind:'Point'})});I.finishGesture(d,false);assert(t.x===51,'Cancelled gesture restores original position and does not commit snap candidate');
       const ruler=utensil('ruler'),before=ruler.transform.baseVal.getItem(0).matrix,body=ruler.querySelector('rect'),worldToScreen=p=>new win.DOMPoint(...p).matrixTransform(work.getScreenCTM());
       const event=(target,type,p,id)=>{const q=worldToScreen(p);target.dispatchEvent(new win.PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',button:0,clientX:q.x,clientY:q.y}))};
-      const start=[before.e+100,before.f+15];event(body,'pointerdown',start,70);event(work,'pointermove',[start[0]+60,start[1]-40],70);event(work,'pointerup',[start[0]+60,start[1]-40],70);
+      const start=[before.e+100,before.f+15];event(body,'pointerdown',start,70);const duringDrag=work.getAttribute('viewBox'),screen=worldToScreen(start);work.dispatchEvent(new win.WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:screen.x,clientY:screen.y,deltaY:-100}));assert(work.getAttribute('viewBox')===duringDrag,'Wheel cannot change camera while a physical ruler drag owns the pointer');event(work,'pointermove',[start[0]+60,start[1]-40],70);event(work,'pointerup',[start[0]+60,start[1]-40],70);
       const moved=utensil('ruler').transform.baseVal.getItem(0).matrix;
       assert(Math.abs(moved.e-before.e-60)<.01&&Math.abs(moved.f-before.f+40)<.01,'Independent ruler can be dragged without altering measurements');
       const handle=utensil('ruler').querySelector('[data-ag-utensil-handle="rotate"]'),origin=[moved.e,moved.f],arm=Number(handle.getAttribute('cx'));event(handle,'pointerdown',[origin[0]+arm,origin[1]],71);event(work,'pointermove',[origin[0],origin[1]-arm],71);event(work,'pointerup',[origin[0],origin[1]-arm],71);
@@ -3713,7 +3798,7 @@ act('close').click();assert(panel.hidden,'Guide closes independently');
         assert(JSON.stringify(poses())===before,'Drawing does not move or undock retained tools');
         const pub=P.createDocument();pub.addCurrent(id,cap());assert(!P.renderItem(pub.list()[0],false).querySelector('[data-ag-utensil],[data-ag-construction-edge-guide]'),'Publication excludes physical tools and transient guide');
         tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Undo removes guided ink, not instruments');
-        tool('position-utensils').click();assert(tool('select').getAttribute('aria-pressed')==='true'&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Position tools restores manipulation with docking retained');
+        tool('position-utensils').click();assert(tool('position-utensils').getAttribute('aria-pressed')==='true'&&utensil('square45').hasAttribute('data-ag-utensil-dock'),'Position tools restores manipulation with docking retained');
         pencil.click();assert(pencil.getAttribute('aria-pressed')==='true'&&!doc.querySelector('[data-ag-physical-pencil-kind]').hidden,'Physical pencil opens guided drawing with a mark selector');
         event(utensil('square45').querySelector('[data-geometry-instrument]'),'pointerdown',onLeg(60,1),123);event(work,'pointermove',onLeg(150,20),123);assert(work.querySelector('[data-ag-physical-pencil]'),'Pencil tip is visible during the drawing gesture');assert(![...work.querySelectorAll('[data-geometry-instrument="ruler"]')].some(g=>!g.closest('[data-ag-utensil]')),'Physical pencil does not render an extra guided ruler');event(work,'pointerup',onLeg(150,20),123);
         const ink=cap().demo.labDrawing;assert(ink.segments.length===prior.segments.length+1&&ink.segments.at(-1).map(i=>ink.points[i]).every(p=>distance(p)<1e-7),'One pencil drag commits a segment on the physical edge');tool('undo').click();assert(JSON.stringify(cap().demo.labDrawing)===original,'Pencil ink uses normal undo');
