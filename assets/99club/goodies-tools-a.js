@@ -5103,6 +5103,8 @@ function arrayBuilder(){
     {id:'twentyfour-to-twelve',category:'convert',title:'24-hour to 12-hour',desc:'Convert a 24-hour time to 12-hour am/pm notation.'},
     {id:'time-language',category:'reason',title:'Say the time',desc:'Write an analogue time using past/to language.'},
     {id:'hour-hand-misconception',category:'reason',title:'Where should the hour hand be?',desc:'Diagnose the common idea that the hour hand stays on the hour number.'},
+    {id:'clock-angle-pair',category:'angles',title:'Smaller and reflex clock-hand angles',desc:'Calculate both angles, including the continuous movement of the hour hand.'},
+    {id:'clock-minute-hand-turn',category:'angles',title:'Turn one clock hand through a given angle',desc:'Rotate only the minute hand of a frozen diagram and calculate the resulting angles.'},
     {id:'two-elapsed',category:'two-clocks',title:'Elapsed time',desc:'Calculate minutes between a start and a finish.'},
     {id:'two-order',category:'two-clocks',title:'Which is earlier?',desc:'Compare two analogue times with AM/PM evidence.'},
     {id:'two-duration-reason',category:'two-clocks',title:'Check a duration',desc:'Decide whether a stated duration is correct.'},
@@ -5110,6 +5112,15 @@ function arrayBuilder(){
   ];
 
 const CLOCK_ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+// Doubled-degree arithmetic keeps half-degree angles exact.
+function clockAngleGeometry(hour,minute,turn=0){
+ const mod=(v,n)=>((v%n)+n)%n,h=((hour%12)*60+minute)/2,m=mod(6*minute+turn,360),delta=mod(m-h,360),small=Math.min(delta,360-delta);
+ return {hourAngle:h,minuteAngle:m,small,large:360-small,start:delta<=180?h:m};
+}
+function clockAngleArc(cx,cy,r,start,span){
+ const point=a=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)],a=point(start),b=point(start+span);
+ return 'M '+a.join(' ')+' A '+r+' '+r+' 0 '+(span>180?1:0)+' 1 '+b.join(' ');
+}
 function clockPublicationSettings(model={}){
  const d=model.diagram||model;
  const count=Number(model.clockCount)||1+(Array.isArray(d.extraClocks)?d.extraClocks.length:0);
@@ -5174,6 +5185,51 @@ function clockGenerate(type,settings={},rng=Math.random){
       }
       hour=evidence[0].hour;minute=evidence[0].minute;extraClocks[0]={hour:evidence[1].hour,minute:evidence[1].minute,second:0};
       challenge=challengeObject(type,prompt,answer,{clockEvidence:evidence,clockLayout:previousLayout||'horizontal',solutionExplanation:explanation});
+    }else if(['clock-angle-pair','clock-minute-hand-turn'].includes(type)){
+      const moving=type==='clock-minute-hand-turn',cases=[],turns=moving?[-150,-120,-90,-60,-30,30,60,90,120,150]:[0];
+      for(let h=0;h<12;h++)for(let m=1;m<60;m++)for(const turn of turns){
+        const initial=clockAngleGeometry(h,m),g=clockAngleGeometry(h,m,turn);
+        if(initial.small>=15&&initial.small<=165&&g.small>=15&&g.small<=165)cases.push({h,m,turn,g});
+      }
+      const c=cases[Math.floor(rng()*cases.length)],g=c.g;hour=c.h;minute=c.m;snap=1;
+      const shown=(hour%12||12)+':'+pad(minute),direction=c.turn<0?'anticlockwise':'clockwise',instruction='Turn only the minute hand '+Math.abs(c.turn)+'° '+direction+'. Keep the hour hand fixed; this is a geometric movement, not elapsed time.',questions=' Find the smaller angle and the reflex angle between the resulting two hands, in degrees.',pairQuestions=' Find the smaller angle and the reflex angle between the two hands, in degrees.';
+      const pair=[
+       'An analogue clock shows '+shown+'.',
+       'The clock in the diagram reads '+shown+'. Use the exact positions of both hands.',
+       'A pupil sketches a clock showing '+shown+'. The hour hand moves continuously between the hour marks.',
+       'At '+shown+', the two hands divide the clock face into two angles.',
+       'A clockmaker checks the angle between the hands at '+shown+'.',
+       'Imagine looking directly at a clock face at '+shown+'.',
+       'The hands of an analogue clock are shown at '+shown+'. Remember that the hour hand does not jump between numbers.',
+       'A classroom clock displays '+shown+'. Work from the centre of the dial.',
+       'An angle puzzle uses the two hands of a clock at '+shown+'.',
+       'A designer draws an accurate clock face for the time '+shown+'.',
+       'At '+shown+', measure angles clockwise from the 12 mark to calculate the hand positions.',
+       'A pupil wants to calculate the exact angles on the clock face at '+shown+', rather than estimate from the drawing.',
+       'The clock is stopped at '+shown+'. Consider the two paths around the centre from one hand to the other.',
+       'Use the fact that the minute hand travels 6° per minute and the hour hand 0.5° per minute. The clock shows '+shown+'.',
+       'The diagram represents an ordinary analogue clock at '+shown+'. Treat the hands as rays from the centre.',
+       'A time-and-angle challenge begins with the clock showing '+shown+'.'
+      ],turning=[
+       'A clock diagram starts at '+shown+'. ',
+       'The hands on a teaching clock are frozen at '+shown+'. ',
+       'A geometry activity uses the two hands of a clock as movable rays. They begin at '+shown+'. ',
+       'A pupil draws a clock showing '+shown+' and then changes one ray. ',
+       'A designer uses a clock face to demonstrate a rotation. Its initial reading is '+shown+'. ',
+       'Imagine tracing the hands of the clock at '+shown+' on transparent paper. ',
+       'An angle puzzle starts with the exact hand positions for '+shown+'. ',
+       'The clock shown is a model, not a running clock. Its hands begin at '+shown+'. ',
+       'A classroom demonstration uses the minute hand as a rotating pointer. The starting diagram reads '+shown+'. ',
+       'A clock-shaped dial is marked with the hands at '+shown+'. ',
+       'Start with the two rays from the centre of a clock at '+shown+'. ',
+       'A student is investigating how turning just one ray changes the angles at a point. The starting time on the diagram is '+shown+'. ',
+       'An illustration of an analogue clock at '+shown+' is used as a geometry diagram. ',
+       'The original hand positions represent '+shown+'. Change one of the positions as follows. ',
+       'A teacher holds the hour pointer still while demonstrating a turn on the dial showing '+shown+'. ',
+       'A clock-face puzzle specifies the initial hand positions as '+shown+'. '
+      ],wording=Math.floor(rng()*16),prompt=moving?turning[wording]+instruction+questions:pair[wording]+pairQuestions,
+      parts=[{label:'Smaller angle',answer:g.small,unit:'°'},{label:'Reflex angle',answer:g.large,unit:'°'}],initial=clockAngleGeometry(hour,minute),explanation='Hour hand: '+(hour%12)+' × 30° + '+minute+' × 0.5° = '+g.hourAngle+'°. Initial minute hand: '+minute+' × 6° = '+initial.minuteAngle+'°. '+(moving?'Turn the minute hand '+Math.abs(c.turn)+'° '+direction+' to '+g.minuteAngle+'° clockwise from 12; the hour hand stays fixed. ':'')+'The two angles total 360°. The smaller angle is '+g.small+'° and the reflex angle is 360° − '+g.small+'° = '+g.large+'°.';
+      challenge=challengeObject(type,prompt,'Smaller angle = '+g.small+'°; reflex angle = '+g.large+'°',{wording,angleParts:parts,angleTurn:c.turn,solutionExplanation:explanation});
     }else if(type==='read-five'){
       hour=randomHour();minute=randomMinute(5);
       challenge=challengeObject(type,'What time is shown on the analogue clock? (No AM or PM needed.)',time12());
@@ -5231,6 +5287,7 @@ function clockPaper(data,teacher=false){
    for(let j=0;j<60;j++){const a=(j*6-90)*Math.PI/180,inner=r-(j%5?9:17),outer=r-4;add('line',{x1:cx+inner*Math.cos(a),y1:cy+inner*Math.sin(a),x2:cx+outer*Math.cos(a),y2:cy+outer*Math.sin(a),stroke:'#43555c','stroke-width':j%5?1:2.2})}
    for(let j=1;j<=12;j++){const a=(j*30-90)*Math.PI/180;add('text',{x:cx+(r-33)*Math.cos(a),y:cy+(r-33)*Math.sin(a),'text-anchor':'middle','dominant-baseline':'middle','font-family':'Arial,sans-serif','font-size':16,'font-weight':750,fill:'#334a52'},d.numerals==='roman'?CLOCK_ROMAN[j-1]:j)}
    if(!blank){const hands=[[(v.hour%12+v.minute/60)*30,61,7,'#24343b'],[v.minute*6,86,5,'#147d75']];if(!task&&d.showSeconds)hands.push([(v.second||0)*6,93,2,'#b45b41']);for(const [angle,len,width,stroke] of hands){const a=(angle-90)*Math.PI/180;add('line',{x1:cx,y1:cy,x2:cx+len*Math.cos(a),y2:cy+len*Math.sin(a),stroke,'stroke-width':width,'stroke-linecap':'round'})}}
+   if(teacher&&c?.angleParts){const g=clockAngleGeometry(v.hour,v.minute,c.angleTurn),a=g.minuteAngle*Math.PI/180;if(c.angleTurn)add('line',{x1:cx,y1:cy,x2:cx+86*Math.sin(a),y2:cy-86*Math.cos(a),stroke:'#b77932','stroke-width':4,'stroke-dasharray':'6 4','data-cl-angle-solution':'1'});add('path',{d:clockAngleArc(cx,cy,42,g.start,g.small),fill:'none',stroke:'#b77932','stroke-width':2.5,'data-cl-angle-solution':'1'});}
    add('circle',{cx,cy,r:4,fill:blank?'#fff':'#43555c',stroke:'#43555c'});
    if(comparison)text(cx,y+288,v.hour<12?'AM':'PM',18);
    else if(!task&&d.showDigital!==false){const sec=d.showSeconds?':'+pad(v.second||0):'';text(cx,y+288,time24(v.hour,v.minute)+sec,20);text(cx,y+311,(v.hour%12||12)+':'+pad(v.minute)+sec+' '+(v.hour<12?'am':'pm'),16)}
@@ -5241,7 +5298,7 @@ function clockPaper(data,teacher=false){
  const readFace=['read-five','read-minute','roman-read'].includes(c.type);
  const prompt=drawTask?'Draw the clock hands to show '+c.answer+'.':elapsed?c.prompt.replace('Move it forward by','What time will it show after').replace(/ minutes\.$/,' minutes?'):c.prompt;
  const answer=(readFace?c.answer.replace(/ (am|pm)$/i,''):c.answer)+(c.solutionExplanation?' — '+c.solutionExplanation:'');
- return G.exportTools.composeWorksheetCardSvg(svg,{title:meta?.title||'Clock challenge',prompt,responseMode:drawTask?'none':c.category==='reason'||c.type==='two-duration-reason'||data.settings?.responseLines>1?'lines':'box',responseLabel:drawTask?'Correct hands':c.category==='reason'||c.type==='two-duration-reason'?'Answer and explain':'Answer',responseLines:Math.max(1,data.settings?.responseLines||1,c.category==='reason'||c.type==='two-duration-reason'?3:1),paperStyle:'plain',answer,showAnswer:teacher,diagramMaxHeight:comparison&&cols===1?800:420});
+ return G.exportTools.composeWorksheetCardSvg(svg,{title:meta?.title||'Clock challenge',prompt,responseMode:drawTask?'none':c.angleParts||c.category==='reason'||c.type==='two-duration-reason'||data.settings?.responseLines>1?'lines':'box',responseLabel:drawTask?'Correct hands':c.category==='reason'||c.type==='two-duration-reason'?'Answer and explain':'Answer',responseLines:Math.max(1,data.settings?.responseLines||1,c.angleParts?2:c.category==='reason'||c.type==='two-duration-reason'?3:1),paperStyle:'plain',answer,showAnswer:teacher,diagramMaxHeight:comparison&&cols===1?800:420});
 }
 function clockPublicationData(model){
  const settings=clockPublicationSettings(model),diagram=JSON.parse(JSON.stringify(model.diagram||model)),c=model.challenge;
@@ -5250,7 +5307,7 @@ function clockPublicationData(model){
  return {type:c.type,settings,diagram,challenge:{...c,revealed:false}};
 }
 function clockSignature(d){
- const c=d.challenge,v=d.diagram,face=['read-five','read-minute','roman-read','time-language'].includes(c.type);
+ const c=d.challenge,v=d.diagram,face=['read-five','read-minute','roman-read','time-language','clock-angle-pair','clock-minute-hand-turn'].includes(c.type);
  return JSON.stringify([c.type,c.prompt,face?[v.hour%12,v.minute]:c.clockEvidence||[c.startHour,c.startMinute,c.targetHour,c.targetMinute],face?null:c.answer]);
 }
 G.clockPaperModel={generate:clockGenerate,render:clockPaper,types:clockPublicationTypes,settings:clockPublicationSettings};
@@ -5281,6 +5338,7 @@ function clockTool(){
     {id:'set',label:'Set & elapsed time'},
     {id:'convert',label:'12 / 24 hour'},
     {id:'reason',label:'Reasoning'},
+    {id:'angles',label:'Angles & rotations'},
     {id:'two-clocks',label:'Compare two clocks'}
   ];
   const CHALLENGE_TEMPLATES=CLOCK_TEMPLATES;
@@ -5735,6 +5793,7 @@ function clockTool(){
     const generated=data.diagram;
     activeClock=0;hour=generated.hour;minute=generated.minute;second=generated.second;snap=generated.snap;numerals=generated.numerals;
     if(data.challenge.category==='two-clocks'){showSeconds=false;extraClocks[0]=generated.extraClocks[0]}
+    if(data.challenge.angleParts)showSeconds=false;
     challenge=CK?CK.normalise(data.challenge):data.challenge;
     challengeType=type;challengeCategory=template.category;challengeTab='standard';controlTab='challenge';
     exportMode='challenge';responseLines=template.category==='reason'?3:(type==='set-five'||type==='set-minute'?2:1);exportStatus='';
@@ -5950,6 +6009,7 @@ function clockTool(){
   function clockCardMarkup(index,state,frozen,hidden){
     const label=visibleClockLabel(index),hp=handPoint(((state.hour%12)+state.minute/60)*30,72),mp=handPoint(state.minute*6,102),sp=handPoint(state.second*6,112);
     const primary=index===0,selected=!challenge&&activeClock===index;
+    let angleOverlay='';if(primary&&challenge?.revealed&&challenge.angleParts){const g=clockAngleGeometry(state.hour,state.minute,challenge.angleTurn),p=handPoint(g.minuteAngle,102);if(challenge.angleTurn)angleOverlay+='<line x1="150" y1="150" x2="'+p.x+'" y2="'+p.y+'" stroke="#b77932" stroke-width="4" stroke-dasharray="6 4" data-cl-angle-solution="1"/>';angleOverlay+='<path d="'+clockAngleArc(150,150,45,g.start,g.small)+'" stroke="#b77932" stroke-width="2.5" fill="none" data-cl-angle-solution="1"/>'}
     const faceId=primary?'cl-face':'cl-face-'+index,hourId=primary?'cl-hour-hand':'cl-hour-hand-'+index,minuteId=primary?'cl-minute-hand':'cl-minute-hand-'+index;
     const hourHitId=primary?'cl-hour-hit':'cl-hour-hit-'+index,minuteHitId=primary?'cl-minute-hit':'cl-minute-hit-'+index;
     return '<section class="gd-clock-card'+(selected?' is-selected':'')+'" data-cl-clock-index="'+index+'">'+
@@ -5961,7 +6021,7 @@ function clockTool(){
         (showSeconds?'<line class="gd-clock-second" data-cl-line="second" x1="150" y1="150" x2="'+sp.x+'" y2="'+sp.y+'"></line>':'')+
         '<line class="gd-clock-hand-hit gd-clock-hand-hit--hour'+(frozen?' is-frozen':'')+'" id="'+hourHitId+'" data-cl-clock-index="'+index+'" data-cl-hand="hour" tabindex="'+(frozen?'-1':'0')+'"'+(hidden?' aria-label="'+(frozen?'Hour hand fixed for this challenge':'Hour hand for challenge')+'"':' role="slider" aria-label="'+esc(label+' hour hand')+'" aria-valuemin="0" aria-valuemax="23" aria-valuenow="'+state.hour+'"')+' x1="150" y1="150" x2="'+hp.x+'" y2="'+hp.y+'"></line>'+
         '<line class="gd-clock-hand-hit gd-clock-hand-hit--minute'+(frozen?' is-frozen':'')+'" id="'+minuteHitId+'" data-cl-clock-index="'+index+'" data-cl-hand="minute" tabindex="'+(frozen?'-1':'0')+'"'+(hidden?' aria-label="'+(frozen?'Minute hand fixed for this challenge':'Minute hand for challenge')+'"':' role="slider" aria-label="'+esc(label+' minute hand')+'" aria-valuemin="0" aria-valuemax="59" aria-valuenow="'+state.minute+'"')+' x1="150" y1="150" x2="'+mp.x+'" y2="'+mp.y+'"></line>'+
-        '<circle class="gd-clock-centre" cx="150" cy="150" r="7"></circle>'+
+        angleOverlay+'<circle class="gd-clock-centre" cx="150" cy="150" r="7"></circle>'+
       '</svg></div>'+
       (primary&&challenge?.mode==='standard'&&!frozen?'<div class="gd-row gd-cl-period-choice" role="group" aria-label="Choose morning or afternoon">'+[0,12].map(p=>'<button type="button" class="gd-btn" data-cl-period-stage="'+p+'" aria-pressed="'+(p===(state.hour>=12?12:0))+'">'+(p===0?'AM':'PM')+'</button>').join('')+'</div>':'')+
       (twoClockTask()?'<div class="gd-clock-period" style="text-align:center;font-weight:800;padding:4px">'+periodLabel(state)+'</div>':'')+
@@ -5981,7 +6041,7 @@ function clockTool(){
   }
   function draw(){
     const states=twoClockTask()?clockStates().slice(0,2):challenge?[clockState(0)]:clockStates(),frozen=handsFrozen(),hidden=anyTimeHidden();
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Clock challenge',pupil:(twoClockTask()?(challenge.type==='two-order'?CK.pupilSpec('choice',{choices:['Clock A','Clock B']}):challenge.type==='two-duration-reason'?CK.pupilSpec('choice',{choices:['Yes','No'],explain:true}):CK.pupilSpec('unit',{unit:'minutes',hint:'Number'})):challenge.freezeHands===false?CK.pupilSpec('model',{check:onTarget}):challenge.type==='hour-hand-misconception'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.answer.startsWith('Yes')?'Yes':'No',explain:true}):challenge.type==='time-language'?CK.pupilSpec('spoken',{hint:'e.g. quarter past 3'}):CK.pupilSpec(challenge.type==='twelve-to-twentyfour'?'clock-24':challenge.type==='twentyfour-to-twelve'?'clock-12':'clock-face')),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Clock challenge',pupil:(challenge.angleParts?CK.pupilSpec('ordered-parts',{parts:challenge.angleParts,explain:true}):twoClockTask()?(challenge.type==='two-order'?CK.pupilSpec('choice',{choices:['Clock A','Clock B']}):challenge.type==='two-duration-reason'?CK.pupilSpec('choice',{choices:['Yes','No'],explain:true}):CK.pupilSpec('unit',{unit:'minutes',hint:'Number'})):challenge.freezeHands===false?CK.pupilSpec('model',{check:onTarget}):challenge.type==='hour-hand-misconception'?CK.pupilSpec('choice',{choices:['Yes','No'],expected:challenge.answer.startsWith('Yes')?'Yes':'No',explain:true}):challenge.type==='time-language'?CK.pupilSpec('spoken',{hint:'e.g. quarter past 3'}):CK.pupilSpec(challenge.type==='twelve-to-twentyfour'?'clock-24':challenge.type==='twentyfour-to-twelve'?'clock-12':'clock-face')),actions:challenge.mode==='standard'?[{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     const targetStatus='';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-clock-workbench">'+
       layoutButton()+'<div class="gd-clock-grid" data-cl-layout="'+resolvedClockLayout(states.length)+'" style="--cl-count:'+states.length+'">'+states.map((state,index)=>clockCardMarkup(index,state,(index===0||twoClockTask())&&frozen,(index===0||twoClockTask())&&hidden)).join('')+'</div>'+
