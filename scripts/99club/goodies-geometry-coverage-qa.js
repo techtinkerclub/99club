@@ -29,6 +29,29 @@ for(const [id,label,mode,year] of M.FAMILIES){
  for(const [level] of M.LEVELS)for(let j=0;j<24;j++){
   const t=M.generate({type:id,mode,level,enrichment:year===7},rng);
   counts.generated++;
+  if(['linked-triangle-tiles','linked-wire-rectangle','linked-pinwheel-frame'].includes(id)){
+   const m=M.linkedGeometry(t),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),area=M.polygonArea,perimeter=q=>q.reduce((sum,p,i)=>sum+dist(p,q[(i+1)%q.length]),0),near=(a,b)=>Math.abs(a-b)<1e-8;
+   let expected;
+   if(id==='linked-triangle-tiles'){
+     const a=t.baseLength,b=t.length,c=t.hypotenuse,W=dist(m.frame[0],m.frame[1]),H=dist(m.frame[1],m.frame[2]);
+     assert(near(a*a+b*b,c*c)&&near(area(m.triangle),a*b/2)&&Number.isInteger(W/a)&&Number.isInteger(H/b),'Right triangular tiles fit exact rectangular array');
+     expected=[area(m.triangle),area(m.frame),area(m.frame)/area(m.triangle)];
+     assert(Number.isInteger(expected[2]),'Whole number of triangles');
+   }else if(id==='linked-wire-rectangle'){
+     const p=m.points,L=dist(p[0],p[1]),w=dist(p[1],p[2]);assert(near(L/w,t.factor)&&near(perimeter(p),2*t.width*(1+t.factor)),'Wire length equals perimeter and stated ratio');
+     expected=[w,L,area(p)];
+   }else{
+     const outer=m.points,hole=m.hole,tiles=m.tiles,box=q=>[Math.min(...q.map(p=>p[0])),Math.max(...q.map(p=>p[0])),Math.min(...q.map(p=>p[1])),Math.max(...q.map(p=>p[1]))],overlap=(a,b)=>{const x=box(a),y=box(b);return Math.min(x[1],y[1])-Math.max(x[0],y[0])>1e-8&&Math.min(x[3],y[3])-Math.max(x[2],y[2])>1e-8};
+     assert(tiles.length===4&&tiles.every(q=>near(area(q),t.width*t.height)&&near(perimeter(q),2*(t.width+t.height))&&q.every(p=>p[0]>=0&&p[0]<=t.width+t.height&&p[1]<=0&&p[1]>=-(t.width+t.height))),'Four congruent tiles inside frame');
+     assert(tiles.every((q,i)=>!overlap(q,hole)&&tiles.slice(i+1).every(r=>!overlap(q,r)))&&near(tiles.reduce((sum,q)=>sum+area(q),0)+area(hole),area(outer)),'No overlapping tiles or unaccounted gap');
+     assert(hole.every((p,i)=>near(dist(p,hole[(i+1)%4]),t.width-t.height)),'Square central opening');
+     expected=[perimeter(outer),perimeter(hole),area(hole)];
+   }
+   assert(t.parts.length===3&&t.parts.every((p,i)=>near(p.answer,expected[i])),'Independent area and perimeter answers: '+id);
+   const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct wordings preserve mathematical answers: '+id);
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved wording remains reproducible');
+  }
   if(id==='line-pair'){
    const m=M.linePairGeometry(t),[u,v]=m.lines.map(([a,b])=>b.map((x,i)=>x-a[i])),norm=Math.hypot(...u)*Math.hypot(...v),dot=(u[0]*v[0]+u[1]*v[1])/norm,cross=(u[0]*v[1]-u[1]*v[0])/norm;
    assert(t.relation==='Parallel'?Math.abs(cross)<1e-12:t.relation==='Perpendicular'?Math.abs(dot)<1e-12:Math.abs(dot)>1e-3&&Math.abs(cross)>1e-3,'Exact line relationship at every generated orientation');
