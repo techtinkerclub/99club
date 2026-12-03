@@ -3834,7 +3834,7 @@ function diagramRaw(d,teacher=false,options={}){
        text(400,325,'Shared front/top edge: '+m.dimensions[0]+' cm',22,{'data-ag-linked-given':'1'});
        if(teacher){text(400,373,'Height: '+m.dimensions[1]+' cm; depth: '+m.dimensions[2]+' cm',20,{'data-ag-linked-answer':'1'});text(400,411,'Volume: '+m.parts[2].answer+' cm³; surface area: '+m.parts[3].answer+' cm²',20,{'data-ag-linked-answer':'1'})}
      }else{
-       text(240,44,'Container interior',23,{'font-weight':700});text(615,44,'One small cuboid',23,{'font-weight':700'});
+       text(240,44,'Container interior',23,{'font-weight':700});text(615,44,'One small cuboid',23,{'font-weight':700});
        solid(105,133,220,135,77,48);solid(535,169,116,79,46,31);
        text(240,308,m.box.join(' × ')+' cm',22,{'data-ag-linked-given':'1'});
        text(615,308,m.item.join(' × ')+' cm',22,{'data-ag-linked-given':'1'});
