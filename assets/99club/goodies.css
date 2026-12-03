@@ -2446,8 +2446,8 @@ html.gd-ag-full-page.gd-embed-page #gd-stage.gd-ag-full-stage{padding:0!importan
 html.gd-ag-full-page.gd-embed-page #gd-stage.gd-ag-full-stage>:not(.gd-ag-full-board){display:none!important}
 #tt99-goodies-root .gd-ag-visual.gd-ag-full-board{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;background:white}
 #tt99-goodies-root .gd-ag-full-board .gd-ag-lab-toolbar.gd-ag-full-tools{position:absolute;inset:0;z-index:30;display:block;pointer-events:none;padding:0;margin:0;border:0;background:none;max-width:none;border-radius:0}
-#tt99-goodies-root .gd-ag-full-panel{position:absolute;z-index:2;width:max-content;max-width:min(360px,calc(100% - 8px));max-height:calc(100% - 8px);overflow:auto;box-sizing:border-box;pointer-events:auto;background:rgba(255,255,255,.97);border:1px solid #c9ded7;border-radius:10px;box-shadow:0 3px 15px #284d461c;padding:5px;touch-action:auto}
-#tt99-goodies-root .gd-ag-full-panel[data-ag-full-panel="Instruments"]{max-width:min(250px,calc(100% - 8px))}
+#tt99-goodies-root .gd-ag-full-panel{position:absolute;z-index:2;width:max-content;max-width:min(360px,calc(100% - 8px),var(--gd-ag-panel-available-width,360px));max-height:calc(100% - 8px);overflow:auto;box-sizing:border-box;pointer-events:auto;background:rgba(255,255,255,.97);border:1px solid #c9ded7;border-radius:10px;box-shadow:0 3px 15px #284d461c;padding:5px;touch-action:auto}
+#tt99-goodies-root .gd-ag-full-panel[data-ag-full-panel="Instruments"]{max-width:min(250px,calc(100% - 8px),var(--gd-ag-panel-available-width,250px))}
 #tt99-goodies-root .gd-ag-full-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 5px;cursor:grab;touch-action:none;font:600 12px/1.2 system-ui,sans-serif;color:#365e55}
 #tt99-goodies-root .gd-ag-full-panel-head button{min-height:28px!important;min-width:28px;padding:2px!important;font-size:15px!important}
 #tt99-goodies-root .gd-ag-full-panel-content{display:grid;gap:4px}
@@ -3062,7 +3062,7 @@ html.gd-embed-page #tt99-goodies-root #gd-stage>.gd-challenge-banner:has(+.gd-ag
 @media(max-width:560px){#tt99-goodies-root [data-ag-physical-panel]{width:min(270px,calc(100% - 8px));max-width:min(270px,calc(100% - 8px))}}
 
 /* Investigation geometry set: stable tool grid and contextual controls. */
-#tt99-goodies-root [data-ag-investigation-geometry] {width:306px;max-width:calc(100% - 8px);padding:6px;border-radius:12px}
+#tt99-goodies-root [data-ag-investigation-geometry] {width:306px;max-width:min(calc(100% - 8px),var(--gd-ag-panel-available-width,306px));padding:6px;border-radius:12px}
 #tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-full-panel-head {gap:5px;padding:2px 3px 7px;font-size:13px}
 #tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-full-panel-head strong {flex:1}
 #tt99-goodies-root [data-ag-investigation-geometry] .gd-ag-full-panel-content {gap:6px}
