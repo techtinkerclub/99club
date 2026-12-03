@@ -520,7 +520,7 @@ function coGenerate(type,settings={},rng=Math.random){
      'A triangular tile has been copied by reflection across an unknown grid line. Select the equation that maps A, B and C onto A′, B′ and C′.',
      'A′B′C′ is the reflected image of ABC. Which line could be placed on the grid so that the two triangles match when folded along it?'
    ],wording=rand(0,stems.length-1),a=original[0][axis],b=image[0][axis];
-   challenge=task(stems[wording]+' Choose from '+choices.join('; ')+'.',answer,{wording,mirrorChoices:choices,mirrorLine:{axis,k,min,max},hiddenPointLabels:[0,1,2,3,4,5],pointLabelOverrides:{0:'A',1:'B',2:'C',3:'A′',4:'B′',5:'C′'},solutionExplanation:'The '+(axis==='x'?'horizontal':'vertical')+' coordinate changes while the other stays the same. The midpoint of the corresponding '+axis+'-coordinates of A and A′ is ('+a+' + '+b+') ÷ 2 = '+k+'. All three corresponding pairs have the same midpoint '+axis+'-coordinate. The mirror line is '+answer+'.'});
+   challenge=task(stems[wording],answer,{wording,mirrorChoices:choices,mirrorLine:{axis,k,min,max},hiddenPointLabels:[0,1,2,3,4,5],pointLabelOverrides:{0:'A',1:'B',2:'C',3:'A′',4:'B′',5:'C′'},solutionExplanation:'The '+(axis==='x'?'horizontal':'vertical')+' coordinate changes while the other stays the same. The midpoint of the corresponding '+axis+'-coordinates of A and A′ is ('+a+' + '+b+') ÷ 2 = '+k+'. All three corresponding pairs have the same midpoint '+axis+'-coordinate. The mirror line is '+answer+'.'});
  }else if(type==='coordinate-square-centre'){
    const offsets=[[1,2],[1,3],[2,3],[2,1],[3,1],[3,2]],u=offsets[rand(0,offsets.length-1)].map(v=>v*(rng()<.5?-1:1)),radius=Math.max(...u.map(Math.abs)),o={x:rand(min+radius+1,max-radius-1),y:rand(min+radius+1,max-radius-1)},vertex=(x,y)=>({x:o.x+x,y:o.y+y}),vertices=[vertex(...u),vertex(-u[1],u[0]),vertex(-u[0],-u[1]),vertex(u[1],-u[0])],solutionPoints=vertices.slice(1);
    points=[o,vertices[0]];
@@ -682,7 +682,7 @@ function coPaper(data,teacher=false){
  });
  if(!task)return svg;
  const lines=Math.max(data.settings?.responseLines||1,c.category==='reason'?2:1);
- return G.exportTools.composeWorksheetCardSvg(svg,{title:CO_TEMPLATES.find(t=>t.id===c.type)?.title||'Coordinates challenge',prompt:c.prompt,responseMode:plot?'none':lines>1?'lines':'box',responseLabel:'Answer',responseLines:lines,paperStyle:'plain',answer:c.answer,showAnswer:teacher,diagramMaxHeight:650});
+ return G.exportTools.composeWorksheetCardSvg(svg,{title:CO_TEMPLATES.find(t=>t.id===c.type)?.title||'Coordinates challenge',prompt:c.prompt+(c.mirrorChoices?' Choose from '+c.mirrorChoices.join('; ')+'.':''),responseMode:plot?'none':lines>1?'lines':'box',responseLabel:'Answer',responseLines:lines,paperStyle:'plain',answer:c.answer,showAnswer:teacher,diagramMaxHeight:650});
 }
 function coData(model){
  const c=model.challenge?JSON.parse(JSON.stringify(model.challenge)):null;
