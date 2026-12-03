@@ -591,7 +591,7 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
      const answer=ROUTE_DIRECTIONS[next];return task(extra,intro+' Starting at A, travel to B and then to C. In which compass direction do you travel from B to C?',answer,'Use the north arrow as your reference. The direction from B towards C is '+answer+'.',ROUTE_DIRECTIONS.slice());
    }
    const total=Math.round(m.lengths.reduce((sum,x)=>sum+x,0)*10)/10,parts=distance.map((answer,i)=>({label:['a) A to B','b) B to C','c) C to A'][i],answer,unit:'cm',tolerance:.1})).concat({label:'d) Total journey',answer:total,unit:'cm',tolerance:.3});
-   return task({...extra,parts},intro+' Measure each straight leg of the route A to B to C and back to A using a ruler. Give all lengths on the map to the nearest millimetre, in centimetres. Find the total length of the return journey as well.',parts.map(p=>p.label+' = '+p.answer+' '+p.unit).join('; '),'Measure each of the three legs, then add them. Approximate lengths: '+distance.join(' cm, ')+' cm. Total: '+total+' cm. Allow 1 mm for individual readings and 3 mm for the total.');
+   return task({...extra,parts},intro+' Measure each straight leg of the route A to B to C and back to A using a ruler. Give all lengths on the map to the nearest millimetre, in centimetres. Find the total length of the whole journey as well.',parts.map(p=>p.label+' = '+p.answer+' '+p.unit).join('; '),'Measure each of the three legs, then add them. Approximate lengths: '+distance.join(' cm, ')+' cm. Total: '+total+' cm. Allow 1 mm for individual readings and 3 mm for the total.');
  }
  if(calibratedTypes.includes(type)){
    const quad=type==='measure-quad-features',raw=pick(rng,quad?[
