@@ -4619,7 +4619,7 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    const bounds=geometryPanelBounds(overlay,panel);if(!bounds)return;
    const {sx,sy,originX,originY,left,top,right,bottom}=bounds;
    panel.style.maxHeight=Math.max(0,bottom-top-8)+'px';
-   panel.style.maxWidth=Math.max(0,Math.min(panel.dataset.agInvestigationGeometry?306:panel.dataset.agFullPanel==='Instruments'?250:360,right-left-8))+'px';
+   panel.style.setProperty('--gd-ag-panel-available-width',Math.max(0,right-left-8)+'px');
    const r=panel.getBoundingClientRect();if(!r.width||!r.height)return;
    panel.style.left=Math.max(left+4,Math.min((r.left-originX)/sx,right-r.width/sx-4))+'px';
    panel.style.top=Math.max(top+4,Math.min((r.top-originY)/sy,bottom-r.height/sy-4))+'px';
