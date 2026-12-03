@@ -3518,7 +3518,7 @@ function diagramRaw(d,teacher=false,options={}){
      add('polygon',{points:[A,F,H,E].map(p=>p.join(',')).join(' '),fill:'#87bfb1',stroke:ink,'stroke-width':1.5,'data-ag-percent-covered':'1'});
      polygon(pts);dim(0,d.width+' m',[400,500]);dim(1,teacher?m.parts[1].answer+' m':'?',[900,210]);
      const caption=given(d.percent+'% = '+(d.width*d.height*d.percent/100)+' m²');
-     if(teacher){const y=Math.max(...pts.map(p=>p[1]))+95;text(400,y,'Total area = '+val(0)+' · Remaining area = '+val(2),20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[400,y]],80)}
+     if(teacher){const y=Math.max(...pts.map(p=>p[1]))+95;text(400,y,'Total area = '+m.parts[0].answer+' m²',20,{'data-ag-linked-answer':'1'});text(400,y+34,'Remaining area = '+m.parts[2].answer+' m²',20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[400,y],[400,y+34]],100)}
      return polygonFrame([...pts,caption],95);
    }
    if(type==='linked-crossed-triangles'){
