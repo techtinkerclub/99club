@@ -2012,7 +2012,7 @@ async function run(){
         undoNote();assert(note()?.textContent==='x + 45° = 180°','Undo removal restores note');
         doc.querySelector('[data-ag-aux="erase"]').click();tap(paperPoint);assert(!note(),'Paper eraser also removes a text note');
         assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Text operations never alter given question geometry');
-        select('arrow');const arrowStart=[300,80],arrowEnd=[400,110],newTail=[300,160],arrow=()=>layer.querySelector('[data-ag-aux-arrow]'),pointAttr=k=>arrow().getAttribute('data-ag-aux-arrow-'+k).split(',').map(Number),near=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<2;
+        annotate.click();assert(!kind.closest('[data-ag-aux-annotation-panel]').hidden,'Reopen annotations after using the eraser');select('arrow');const arrowStart=[300,80],arrowEnd=[400,110],newTail=[300,160],arrow=()=>layer.querySelector('[data-ag-aux-arrow]'),pointAttr=k=>arrow().getAttribute('data-ag-aux-arrow-'+k).split(',').map(Number),near=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<2;
         tap(arrowStart);
         const previewPoint=new iw.DOMPoint(...arrowEnd).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointermove',{bubbles:true,cancelable:true,pointerType:'touch',clientX:previewPoint.x,clientY:previewPoint.y}));
         assert(layer.querySelector('[data-ag-aux-arrow-preview]')&&!arrow(),'Pointer arrow previews before committing');
