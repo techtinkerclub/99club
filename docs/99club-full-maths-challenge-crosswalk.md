@@ -161,12 +161,12 @@ Parent mapping: Geometry Lab / Coordinates / Geoboard / Clock / Custom Worksheet
 | Sidebar topic | Current evidence / capability | Expansion or gap |
 |---|---|---|
 | Polygons | G angles/regular,polygon-sum,linked-radial-fraction; geoboard properties | Composite coordinate polygons, linked area and dissection. |
-| Reflection | G coordinates/reflect-axis; geoboard/reflect-vertical,reflect-horizontal,reflect-diagonal | Reflect a whole triangle and calculate its preserved area (`coordinate-reflected-triangle-area`, 16 stems, pending QA). Unknown mirror, general polygons and combined transforms remain pending. |
-| Squares | G angles/build-square,build-square-diagonal,linked-nested-squares; geoboard | Tilted square with three consecutive vertices (`coordinate-tilted-square`, 16 stems, PR #603 merged); centre-and-vertex square (`coordinate-square-centre`, 16 stems, pending QA) uses order-independent coordinate-set assessment. |
+| Reflection | G coordinates/reflect-axis; geoboard/reflect-vertical,reflect-horizontal,reflect-diagonal | Reflect a whole triangle and calculate its preserved area (`coordinate-reflected-triangle-area`, 16 stems, PR #604 merged). Inverse mirror line (`coordinate-infer-mirror`, 16 stems, pending QA) uses corresponding vertices to infer x = k or y = k. General polygons and combined transforms remain pending. |
+| Squares | G angles/build-square,build-square-diagonal,linked-nested-squares; geoboard | Tilted square with three consecutive vertices (`coordinate-tilted-square`, 16 stems, PR #603 merged); centre-and-vertex square (`coordinate-square-centre`, 16 stems, PR #604 merged) uses order-independent coordinate-set assessment. |
 | Position and direction | G angles/route-direction,route-compass-turn; coordinates | Multi-leg routes, inverse directions, gears and clock turns. |
 | Triangles | G angles/build-sss,triangle-type,linked-crossed-triangles,linked-triangle-angle-ratio | Linked classification and calculation, multi-region dissection, exact geometry. |
 | Cubes and cuboids | W volume,same_volume_cuboids; shape-property providers | 3D views, unit cube stacks, packing, reverse dimensions from face areas. |
-| Coordinates | G coordinates/read-coordinate,coordinate-midpoint,coordinate-rectangle-corner | Rotated squares, missing vertices, entire polygons, composite coordinate regions. |
+| Coordinates | G coordinates/read-coordinate,coordinate-midpoint,coordinate-rectangle-corner | Rotated squares and missing vertices implemented; composite L-shaped coordinate regions (`coordinate-composite-region`, 16 stems, pending QA); general polygons and combined transformations remain pending. |
 | Symmetry | G geoboard/symmetry-axis-all,symmetry-complete-half,symmetry-shade-partial | Multi-axis completion, missing cells, symmetry constraints. |
 | Shape properties (edges, faces, vertices, names) | W shape_properties,visual_shape_properties; G angles/shape-family | 3D properties, classify by multiple constraints, identify possible/impossible shapes. |
 | Rectangles | G angles/linked-rectangle-packing-mixed,linked-rectangle-algebra | Reverse dimensions, compound arrangements, alternative packing proofs. |
@@ -249,7 +249,10 @@ Current native statistics representations: table, tally, pictogram, block, bar, 
 | Family | Owner | Scope | Authored stems | Assessment and evidence | Remaining work |
 |---|---|---|---:|---|---|
 | coordinate-tilted-square | Coordinates | First and four quadrants | 16 | PR #603 merged; 512 seeded geometry checks, live coordinate pair assessment, reveal/history and teacher-only completion | Manual touch/print review |
-| coordinate-square-centre | Coordinates | First and four quadrants | 16 | Pending full CI; 512 seeded cases, six permutations of each three-point set, exact perpendicular/equal sides and shared centre, live assessment and teacher-only completion | Manual touch/print review |
-| coordinate-reflected-triangle-area | Coordinates | Four quadrants | 16 | Pending full CI; 256 seeded cases, exact reflection, independent shoelace area, six permutations and distinct area field | General reflected polygons, inferred mirror, composite coordinate regions; manual touch/print review |
+| coordinate-square-centre | Coordinates | First and four quadrants | 16 | PR #604 merged; 512 seeded cases, six permutations of each three-point set, exact perpendicular/equal sides and shared centre, live assessment and teacher-only completion | Manual touch/print review |
+| coordinate-reflected-triangle-area | Coordinates | Four quadrants | 16 | PR #604 merged; 256 seeded cases, exact reflection, independent shoelace area, six permutations and distinct area field | General reflected polygons and combined transformations; manual touch/print review |
+
+| coordinate-composite-region | Coordinates | First and four quadrants | 16 | Pending CI; 512 seeded cases, independent cell occupancy and edge-length perimeter, concavity, teacher-only partition, separate numeric answers | General compound regions; manual touch/print review |
+| coordinate-infer-mirror | Coordinates | First and four quadrants | 16 | Pending CI; 512 seeded cases, exact unique mirror equation, four distinct options, live and teacher-only mirror overlay | General polygon and multi-step transformations; manual touch/print review |
 
 The shared coordinate-set response accepts three distinct integer coordinate pairs in arbitrary order; it rejects duplicates and malformed notation, preserves x/y association, and optionally assesses an additional independent numeric area response. No order is imposed by the solution key.
