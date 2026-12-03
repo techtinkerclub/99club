@@ -281,7 +281,16 @@ A frozen clock geometry task is not an elapsed-time task. A gear train diagram i
 
 | Family | Owner | Authored stems | Assessment and evidence | Remaining |
 |---|---|---:|---|---|
-| linked-cuboid-face-areas | Geometry Lab | 16 | Pending CI; 72 seeded cases; adjacent face areas and common edge determine missing height and depth, volume and six-face surface area. Distinct length, area and volume units. Schematic intentionally not to scale. | Family-specific live assessment, save/reopen, print and touch review |
-| linked-cuboid-packing | Geometry Lab | 16 | Pending CI; 72 seeded cases; enumerate nonoverlapping in-bounds unit-cell occupancy for each of six uniform grid orientations; compare initial and best count and unused volume. | Family-specific live assessment, save/reopen, print and touch review |
+| linked-cuboid-face-areas | Geometry Lab | 16 | PR #609 merged after Fast QA #1823; 72 seeded cases; adjacent face areas and common edge determine missing height and depth, volume and six-face surface area. Distinct length, area and volume units. Schematic intentionally not to scale. | Family-specific live assessment, save/reopen, print and touch review |
+| linked-cuboid-packing | Geometry Lab | 16 | PR #609 merged after Fast QA #1823; 72 seeded cases; enumerate nonoverlapping in-bounds unit-cell occupancy for each of six uniform grid orientations; compare initial and best count and unused volume. | Family-specific live assessment, save/reopen, print and touch review |
 
 Packing is restricted to a single regular axis-aligned grid; the maximum is not an unrestricted mixed-orientation packing result. The two new challenges use the existing multi-part geometry assessment and schematic face diagrams, not a manipulable 3D workbench. Cube net folding, face orientation, 3D projections and mixed-orientation packing remain distinct open work.
+
+## Cube net folding ledger
+
+| Family | Owner | Authored stems | Assessment and evidence | Remaining |
+|---|---|---:|---|---|
+| linked-cube-net-opposites | Geometry Lab | 16 | Pending CI; 72 seeded labelled nets; opposite faces determined by signed 3D normals, checked independently by unit-cube vertex embedding | Physical folding, live marking/save/reopen and manual print/touch acceptance |
+| linked-cube-net-choice | Geometry Lab | 16 | Pending CI; 72 seeded valid/invalid pairs, randomly assigned diagram position and arbitrary distinct labels; only teacher reveals valid diagram and opposite pairs | Physical folding, live marking/save/reopen and manual print/touch acceptance |
+
+The complete free-hexomino catalogue contains 35 arrangements, including exactly 11 cube nets. All eight planar rotations/reflections of every arrangement are checked against an independent vertex-based folding oracle (280 cases); valid nets cover all six cube planes exactly once. No standard dice-numbering convention is assumed. These are static net reasoning challenges, not an interactive folding simulator. The next spatial work covers proper 3D rotations, orthographic projections and hidden cubes.
