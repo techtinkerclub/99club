@@ -78,6 +78,32 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
   }
+  if(['linked-shared-height-regions','linked-hexagon-triangle-mosaic'].includes(id)){
+   const m=M.linkedGeometry(t),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),area=M.polygonArea;
+   let expected;
+   if(id==='linked-shared-height-regions'){
+     const [A,B,C,D,E,H]=m.points,heights=m.regions.map(q=>2*area(q)/dist(q[0],q[1]));
+     assert(near(A[1],B[1])&&near(D[1],A[1])&&near(E[1],A[1])&&near(H[1],A[1])&&near(H[0],C[0]),'Collinear base and exact perpendicular foot');
+     assert(A[0]<D[0]&&D[0]<E[0]&&E[0]<B[0]&&D[0]<H[0]&&H[0]<E[0],'Three distinct base regions and internal perpendicular foot');
+     assert([dist(A,D),dist(D,E),dist(E,B)].every((v,i)=>near(v,[t.width,t.baseLength,t.length][i]))&&heights.every(h=>near(h,t.height)),'Stated base lengths and common height are geometrically exact');
+     const T=area([A,B,C]),S=area(m.shaded);
+     assert(near(T,m.regions.reduce((sum,q)=>sum+area(q),0))&&near(S,area(m.regions[1])),'The three disjoint triangular regions fill the whole triangle');
+     expected=[dist(C,H),T,T-S];
+   }else{
+     const polys=m.pieces.map(ids=>ids.map(i=>m.points[i])),hex=polys[0],triangles=polys.slice(1),unit=area(triangles[0]),side=dist(hex[0],hex[1]);
+     assert(triangles.length===t.n&&hex.length===6&&hex.every((p,i)=>near(dist(p,hex[(i+1)%6]),side))&&near(area(hex),6*unit),'Regular hexagon comprises six congruent triangle-area units');
+     assert(triangles.every(q=>q.every((p,i)=>near(dist(p,q[(i+1)%3]),side))&&near(area(q),unit)&&q.filter(p=>hex.some(v=>dist(p,v)<1e-7)).length===2),'Each external equilateral triangle shares a full hexagon edge');
+     const overlaps=(a,b)=>[a,b].every(poly=>poly.every((p,i)=>{const q=poly[(i+1)%poly.length],axis=[p[1]-q[1],q[0]-p[0]],proj=v=>v.map(z=>z[0]*axis[0]+z[1]*axis[1]),x=proj(a),y=proj(b);return Math.min(Math.max(...x),Math.max(...y))-Math.max(Math.min(...x),Math.min(...y))>1e-7}));
+     assert(polys.every((q,i)=>polys.slice(i+1).every(r=>!overlaps(q,r))),'No positive-area overlap between mosaic pieces');
+     const total=polys.reduce((sum,q)=>sum+area(q),0)/unit,shaded=m.shadedPieces.reduce((sum,i)=>sum+area(polys[i]),0)/unit,n=Math.round(shaded),d=Math.round(total),gcd=(a,b)=>b?gcd(b,a%b):a,g=gcd(n,d);
+     assert(near(n,shaded)&&near(d,total)&&n===(t.shadeHex?6:t.n),'Shading contains the exact intended number of area units');
+     expected=[total*t.length,shaded*t.length,n/g,d/g];
+   }
+   assert(t.parts.length===expected.length&&t.parts.every((p,i)=>near(p.answer,expected[i])),'Independent area and reduced fraction answers: '+id);
+   const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight equivalent original wording variants: '+id);
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved wording and solution reproducible: '+id);
+  }
   if(id==='linked-overlapping-regular-shapes'){
    const m=M.linkedGeometry(t),[A,B,C,D,E,F,P,Q]=m.points,near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),angle=(a,o,b)=>{const u=a.map((x,i)=>x-o[i]),v=b.map((x,i)=>x-o[i]);return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
    const square=[A,B,C,D],triangle=[A,E,F];

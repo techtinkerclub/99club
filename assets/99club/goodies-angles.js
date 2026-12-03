@@ -504,7 +504,7 @@ const FAMILIES=[
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
  ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
  ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6],
- ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6]
+ ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -629,7 +629,9 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='parallel-count'){const shape=pick(rng,['Square','Rectangle','Rhombus (not square)','Parallelogram (not rectangle)','Trapezium']);return task({shape},'How many pairs of parallel sides does this shape have?',shape==='Trapezium'?1:2,'Parallel sides remain the same distance apart.')}
  if(type.startsWith('linked-')){
    let extra;
-   if(type==='linked-overlapping-regular-shapes'){extra={angle:pick(rng,cfg.level==='easy'?[10,15,20]:[10,12,14,16,18,20,22]),wording:rand(rng,0,7)}}
+   if(type==='linked-shared-height-regions'){extra={width:rand(rng,4,8),baseLength:rand(rng,4,8),length:rand(rng,4,8),height:2*rand(rng,2,cfg.level==='hard'?8:5),wording:rand(rng,0,7)}}
+   else if(type==='linked-hexagon-triangle-mosaic'){extra={n:rand(rng,2,5),length:rand(rng,2,cfg.level==='hard'?20:10),offset:rand(rng,0,5),shadeHex:rng()<.5,rotation:rand(rng,0,11)*30,wording:rand(rng,0,7)}}
+   else if(type==='linked-overlapping-regular-shapes'){extra={angle:pick(rng,cfg.level==='easy'?[10,15,20]:[10,12,14,16,18,20,22]),wording:rand(rng,0,7)}}
    else if(type==='linked-boundary-posts'){const spacing=rand(rng,2,5);extra={spacing,cols:rand(rng,3,cfg.level==='hard'?20:10),rows:rand(rng,2,cfg.level==='hard'?15:7),wording:rand(rng,0,7)}}
    else if(type==='linked-reverse-area-percent'){const percent=pick(rng,cfg.level==='easy'?[10,20,25,50]:[10,20,25,30,40,50,60,75,80]);const divisor=percent===50?2:percent%25===0?4:percent%20===0?5:10,width=divisor*rand(rng,1,2);extra={percent,width,height:width+rand(rng,1,8),wording:rand(rng,0,7)}}
    else if(type==='linked-crossed-triangles'){const angle=rand(rng,5,9)*5,rightAngle=rand(rng,7,11)*5;extra={angle,rightAngle,offset:rand(rng,4,Math.min(11,Math.floor((angle+rightAngle-20)/5)))*5,wording:rand(rng,0,7)}}
@@ -2251,6 +2253,36 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const part=(label,answer,unit)=>({label,answer,unit});
    const wording=variants=>variants[(Number.isInteger(d.wording)?d.wording:0)%variants.length]||variants[0];
    const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y-h],[x,y-h]];
+   if(d.type==='linked-shared-height-regions'){
+     const l=d.width,m=d.baseLength,r=d.length,h=d.height,W=l+m+r,A=[0,0],B=[W,0],C=[l+m*.4,-h],D0=[l,0],E=[l+m,0],H=[C[0],0],S=m*h/2,T=W*h/2;
+     const intro=wording([
+       'A triangular banner is divided into three triangular panels.',
+       'A triangular flower bed is split into three planting sections.',
+       'Three triangular regions make up a single triangular design.',
+       'A pupil shades the middle of three triangles sharing one top vertex.',
+       'A triangular flag is divided by two straight lines from its top corner.',
+       'A designer divides a triangular sign into three parts.',
+       'A triangular mosaic has three sections meeting at its upper vertex.',
+       'A triangular patch of fabric is divided into three triangles along its base.'
+     ]);
+     return {points:[A,B,C,D0,E,H],shaded:[D0,E,C],regions:[[A,D0,C],[D0,E,C],[E,B,C]],parts:[part('a) Perpendicular height',h,'cm'),part('b) Total area',T,'cm²'),part('c) Unshaded area',T-S,'cm²')],prompt:intro+' The three base lengths, from left to right, are '+l+' cm, '+m+' cm and '+r+' cm. The shaded middle triangle has area '+S+' cm². Find the common perpendicular height, the area of the whole triangle and the combined unshaded area.',note:'All three triangles share the same perpendicular height. Height = 2 × '+S+' ÷ '+m+' = '+h+' cm. Whole base = '+l+' + '+m+' + '+r+' = '+W+' cm. Total area = '+W+' × '+h+' ÷ 2 = '+T+' cm². Unshaded area = '+T+' − '+S+' = '+(T-S)+' cm².'};
+   }
+   if(d.type==='linked-hexagon-triangle-mosaic'){
+     const n=d.n,a=d.length,hex=Array.from({length:6},(_,i)=>exactPolar(0,0,1,i*60+d.rotation)),points=hex.slice(),pieces=[[0,1,2,3,4,5]];
+     for(let i=0;i<n;i++){const j=(d.offset+i)%6,k=(j+1)%6,u=hex[j],v=hex[k];points.push([u[0]+v[0],u[1]+v[1]]);pieces.push([j,k,points.length-1])}
+     const units=d.shadeHex?6:n,total=6+n,gcd=(a,b)=>b?gcd(b,a%b):a,g=gcd(units,total);
+     const intro=wording([
+       'A mosaic is made from a regular hexagon and equilateral triangles.',
+       'A designer joins triangular tiles to the outside of a hexagonal tile.',
+       'A geometric decoration combines a regular hexagon with equilateral triangles.',
+       'A pattern on a card uses a hexagon and several triangular pieces.',
+       'A puzzle is assembled using a regular hexagon and identical equilateral triangles.',
+       'A tiled emblem has a hexagonal centre with triangular tiles attached.',
+       'An artist arranges equilateral triangles around a regular hexagon.',
+       'A pupil builds a flat shape from one regular hexagon and equilateral triangles.'
+     ]);
+     return {points,pieces,shadedPieces:d.shadeHex?[0]:pieces.slice(1).map((_,i)=>i+1),parts:[part('a) Total area',total*a,'cm²'),part('b) Shaded area',units*a,'cm²'),part('c) Simplified numerator',units/g,'number'),part('d) Simplified denominator',total/g,'number')],prompt:intro+' All edges of the individual tiles have the same length. Each small triangle has area '+a+' cm². The '+(d.shadeHex?'hexagon is':'outside triangles are')+' shaded. Find the total area, the shaded area and the shaded fraction in simplest form (give its numerator and denominator).',note:'The regular hexagon can be divided into six equilateral triangles of the same size as the outside tiles. There are '+n+' outside triangles, giving '+total+' equal area units in total. Total area = '+total+' × '+a+' = '+total*a+' cm². Shaded area = '+units+' × '+a+' = '+units*a+' cm². Shaded fraction = '+units+'/'+total+' = '+units/g+'/'+total/g+'.'};
+   }
    if(d.type==='linked-overlapping-regular-shapes'){
      const a=d.angle,A=[0,0],B=[5,0],C=[5,-5],D0=[0,-5],E=exactPolar(0,0,10,a),F=exactPolar(0,0,10,a+60),P=[5,-5*Math.tan(a*D)],Q=[5/Math.tan((a+60)*D),-5],x=90+a,y=120-a;
      const intro=wording([
@@ -3565,6 +3597,21 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(type==='linked-shared-height-regions'){
+     const [A,B,C,D0,E,H]=pts,poly=q=>q.map(p=>p.join(',')).join(' ');
+     add('polygon',{points:poly([D0,E,C]),fill:'#87bfb1',stroke:'none','data-ag-shaded-shared-height':'1'});
+     for(const [u,v] of [[A,B],[B,C],[C,A],[C,D0],[C,E]])line(u,v,ink,2.5,{'data-ag-inspect-segment':'1'});
+     for(const [u,v,len] of [[A,D0,d.width],[D0,E,d.baseLength],[E,B,d.length]])dimension(u,v,len+' cm',{outside:[400,550],lines:[[A,B],[A,C],[B,C],[C,D0],[C,E]],size:17,offset:26,independent:true,exteriorPolygons:[[A,B,C]]});
+     const caption=given('Shaded area = '+d.baseLength*d.height/2+' cm²');
+     if(teacher){line(C,H,ink,1.8,{'stroke-dasharray':'5 4','data-ag-linked-answer':'1'});corner([C,H,E],1,null);const y=Math.max(...pts.map(p=>p[1]))+95;text(400,y,'Height = '+val(0),20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[220,y],[580,y]],80)}
+     return polygonFrame([...pts,caption],95);
+   }
+   if(type==='linked-hexagon-triangle-mosaic'){
+     for(const [i,ids] of m.pieces.entries())add('polygon',{points:ids.map(j=>pts[j].join(',')).join(' '),fill:m.shadedPieces.includes(i)?'#87bfb1':'#fff',stroke:ink,'stroke-width':2.5,'data-ag-mosaic-piece':i});
+     const caption=given('Each small triangle: '+d.length+' cm²');
+     if(teacher){const o=pts.slice(0,6).reduce((a,p)=>[a[0]+p[0]/6,a[1]+p[1]/6],[0,0]);for(const p of pts.slice(0,6))line(o,p,ink,1.5,{'stroke-dasharray':'5 4','data-ag-linked-answer':'1'});const y=Math.max(...pts.map(p=>p[1]))+55;text(400,y,'Shaded fraction = '+m.parts[2].answer+'/'+m.parts[3].answer,20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,caption,[200,y],[600,y]],85)}
+     return polygonFrame([...pts,caption,[180,caption[1]],[620,caption[1]]],85);
+   }
    if(type==='linked-overlapping-regular-shapes'){
      const [A,B,C,D0,E,F,P,Q]=pts;
      for(const [u,v] of [[A,B],[B,C],[C,D0],[D0,A],[A,E],[E,F],[F,A]])line(u,v,ink,2.5,{'data-ag-overlap-edge':'1','data-ag-inspect-segment':'1'});
