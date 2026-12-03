@@ -78,6 +78,18 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
   }
+  if(id==='linked-overlapping-regular-shapes'){
+   const m=M.linkedGeometry(t),[A,B,C,D,E,F,P,Q]=m.points,near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),angle=(a,o,b)=>{const u=a.map((x,i)=>x-o[i]),v=b.map((x,i)=>x-o[i]);return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
+   const square=[A,B,C,D],triangle=[A,E,F];
+   assert(square.every((p,i)=>near(dist(p,square[(i+1)%4]),dist(A,B))&&near(angle(square[(i+3)%4],p,square[(i+1)%4]),90)),'All four square sides and angles are exact');
+   assert(triangle.every((p,i)=>near(dist(p,triangle[(i+1)%3]),dist(A,E))&&near(angle(triangle[(i+2)%3],p,triangle[(i+1)%3]),60)),'All three equilateral sides and angles are exact');
+   const inside=(p,a,b)=>dist(p,a)>1e-7&&dist(p,b)>1e-7&&near(dist(a,p)+dist(p,b),dist(a,b));
+   assert(inside(P,A,E)&&inside(P,B,C)&&inside(Q,A,F)&&inside(Q,C,D)&&near(angle(B,A,E),t.angle),'True interior intersections and given opening');
+   assert(t.parts.length===2&&near(t.parts[0].answer,angle(A,P,C))&&near(t.parts[1].answer,angle(A,Q,C)),'Linked answers equal independently measured intersection angles');
+   const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight equivalent original wording variants');
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved wording and solution remain reproducible');
+  }
   if(['linked-boundary-posts','linked-reverse-area-percent','linked-crossed-triangles'].includes(id)){
    const m=M.linkedGeometry(t),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),area=M.polygonArea,perimeter=q=>q.reduce((sum,p,i)=>sum+dist(p,q[(i+1)%q.length]),0);
    let expected;
