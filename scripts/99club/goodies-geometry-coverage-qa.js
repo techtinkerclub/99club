@@ -87,6 +87,38 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
   }
+  if(['linked-cuboid-face-areas','linked-cuboid-packing'].includes(id)){
+   const m=M.linkedGeometry(t),answers=t.parts.map(p=>p.answer);
+   if(id==='linked-cuboid-face-areas'){
+     const [F,T]=m.faceAreas,L=t.width,H=F/L,D=T/L;
+     const faces=[[L,H],[L,H],[L,D],[L,D],[H,D],[H,D]];
+     const surface=faces.reduce((sum,[a,b])=>sum+a*b,0);
+     assert(Number.isInteger(H)&&Number.isInteger(D)&&H>0&&D>0&&m.faceAreas[2]===H*D,'Shared front/top edge determines two positive whole dimensions');
+     assert(answers.join(',')===[H,D,L*H*D,surface].join(','),'Reverse face area, volume and six-face surface sum agree');
+     assert(t.parts.map(p=>p.unit).join(',')==='cm,cm,cm³,cm²','Length, volume and area units are distinct');
+   }else{
+     const box=[t.width,t.depth,t.offset],item=[t.baseLength,t.length,t.height],maxima=[],orientations=new Set();
+     // Independent placement enumeration rather than the generator floor-product.
+     for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i!==j){
+       const dims=[item[i],item[j],item[3-i-j]],cells=new Set();let count=0;
+       for(let x=0;x+dims[0]<=box[0];x+=dims[0])for(let y=0;y+dims[1]<=box[1];y+=dims[1])for(let z=0;z+dims[2]<=box[2];z+=dims[2]){
+         count++;
+         for(let a=x;a<x+dims[0];a++)for(let b=y;b<y+dims[1];b++)for(let c=z;c<z+dims[2];c++){
+           const key=a+','+b+','+c;assert(!cells.has(key),'Packed cuboids do not overlap');cells.add(key);
+         }
+       }
+       orientations.add(dims.join(','));maxima.push(count);
+       const fit=m.fits.find(f=>f.dims.join(',')===dims.join(','));
+       assert(fit&&fit.total===count&&cells.size===count*item.reduce((a,b)=>a*b,1),'All generated orientation counts match enumerated in-bounds grid occupancy');
+     }
+     const maximum=Math.max(...maxima),remaining=box.reduce((a,b)=>a*b,1)-maximum*item.reduce((a,b)=>a*b,1);
+     assert(orientations.size===6&&remaining>=0&&answers.join(',')===[maxima[0],maximum,remaining].join(','),'All six orientations considered, correct maximum and unused volume');
+     assert(t.prompt.includes('Do not mix orientations.'),'Uniform-grid constraint visible to pupil');
+   }
+   const variants=Array.from({length:16},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===16&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Sixteen authored cuboid prompts preserve givens and solutions');
+   assert(t.prompt===m.prompt&&t.note===m.note,'Cuboid wording reproducible from saved record');
+  }
   if(id==='linked-gear-train'){
    const m=M.linkedGeometry(t),[A,B,C]=m.counts,[a,b,c]=m.turns,parts=t.parts.map(p=>p.answer);
    assert(new Set(m.counts).size===3&&m.counts.every(n=>Number.isInteger(n)&&n>0)&&m.turns.every(n=>Number.isInteger(n)&&n>0),'Distinct positive tooth counts and exact integer total rotations');

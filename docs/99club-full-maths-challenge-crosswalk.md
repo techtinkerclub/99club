@@ -271,8 +271,17 @@ The narrow strip deliberately distinguishes the area-only upper bound from a con
 
 | Family | Owner | Authored stems | Assessment and evidence | Remaining |
 |---|---|---:|---|---|
-| clock-angle-pair | Clock & time | 16 | Pending CI; 256 seeded cases, independent vector angle oracle; smaller/reflex angles including half-degrees; exact continuous hour hand, live assessment and teacher-only arc | Manual touch/print review |
-| clock-minute-hand-turn | Clock & time | 16 | Pending CI; 256 seeded cases, clockwise/anticlockwise rotation of minute ray with hour ray explicitly fixed; independent angle oracle and teacher-only rotated ray | Manual touch/print review |
-| linked-gear-train | Geometry Lab | 16 | Pending CI; 72 seeded cases, exact tooth-pitch conservation across two external meshes, integer total rotations and proportional schematic pitch circles | Direction explanation assessed by teacher; manual touch/print review |
+| clock-angle-pair | Clock & time | 16 | PR #608 merged after Fast QA #1820; 256 seeded cases, independent vector angle oracle; smaller/reflex angles including half-degrees; exact continuous hour hand, live assessment and teacher-only arc | Manual touch/print review |
+| clock-minute-hand-turn | Clock & time | 16 | PR #608 merged after Fast QA #1820; 256 seeded cases, clockwise/anticlockwise rotation of minute ray with hour ray explicitly fixed; independent angle oracle and teacher-only rotated ray | Manual touch/print review |
+| linked-gear-train | Geometry Lab | 16 | PR #608 merged after Fast QA #1820; 72 seeded cases, exact tooth-pitch conservation across two external meshes, integer total rotations and proportional schematic pitch circles | Direction explanation assessed by teacher; manual touch/print review |
 
 A frozen clock geometry task is not an elapsed-time task. A gear train diagram is a pitch-circle schematic, not a mechanical CAD/tooth profile; direction reasoning is explicitly requested but the three numeric fields assess tooth pitches and total angles. Real-time clock angle geometry uses 0.5° per minute for the hour hand and 6° per minute for the minute hand.
+
+## Cuboid geometry ledger
+
+| Family | Owner | Authored stems | Assessment and evidence | Remaining |
+|---|---|---:|---|---|
+| linked-cuboid-face-areas | Geometry Lab | 16 | Pending CI; 72 seeded cases; adjacent face areas and common edge determine missing height and depth, volume and six-face surface area. Distinct length, area and volume units. Schematic intentionally not to scale. | Family-specific live assessment, save/reopen, print and touch review |
+| linked-cuboid-packing | Geometry Lab | 16 | Pending CI; 72 seeded cases; enumerate nonoverlapping in-bounds unit-cell occupancy for each of six uniform grid orientations; compare initial and best count and unused volume. | Family-specific live assessment, save/reopen, print and touch review |
+
+Packing is restricted to a single regular axis-aligned grid; the maximum is not an unrestricted mixed-orientation packing result. The two new challenges use the existing multi-part geometry assessment and schematic face diagrams, not a manipulable 3D workbench. Cube net folding, face orientation, 3D projections and mixed-orientation packing remain distinct open work.

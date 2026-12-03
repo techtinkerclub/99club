@@ -504,7 +504,7 @@ const FAMILIES=[
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
  ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
  ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6],
- ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6],['linked-rectangle-algebra','Rectangle: solve equal opposite side expressions','polygon',7],['linked-tiled-area-units','Tiled surface: fractions and square unit conversions','polygon',6],['linked-tetromino-repeat','T-shaped tiles: prove a complete rectangular tiling','polygon',6],['linked-tetromino-strip','T-shaped tiles: maximum packing in a narrow strip','polygon',6],['linked-gear-train','Meshed gears: tooth counts and rotational ratios','polygon',6]
+ ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6],['linked-rectangle-algebra','Rectangle: solve equal opposite side expressions','polygon',7],['linked-tiled-area-units','Tiled surface: fractions and square unit conversions','polygon',6],['linked-tetromino-repeat','T-shaped tiles: prove a complete rectangular tiling','polygon',6],['linked-tetromino-strip','T-shaped tiles: maximum packing in a narrow strip','polygon',6],['linked-gear-train','Meshed gears: tooth counts and rotational ratios','polygon',6],['linked-cuboid-face-areas','Cuboid: reverse dimensions from face areas','polygon',6],['linked-cuboid-packing','Cuboid packing: compare all uniform orientations','polygon',6]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -629,7 +629,15 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='parallel-count'){const shape=pick(rng,['Square','Rectangle','Rhombus (not square)','Parallelogram (not rectangle)','Trapezium']);return task({shape},'How many pairs of parallel sides does this shape have?',shape==='Trapezium'?1:2,'Parallel sides remain the same distance apart.')}
  if(type.startsWith('linked-')){
    let extra;
-   if(type==='linked-gear-train'){
+   if(type==='linked-cuboid-face-areas'){
+     const max=cfg.level==='easy'?6:cfg.level==='hard'?15:10;
+     extra={width:rand(rng,2,max),height:rand(rng,2,max),length:rand(rng,2,max),wording:rand(rng,0,15)};
+   }
+   else if(type==='linked-cuboid-packing'){
+     const a=rand(rng,2,cfg.level==='hard'?5:3),b=a+rand(rng,1,2),c=b+rand(rng,1,3),max=cfg.level==='easy'?2:cfg.level==='hard'?5:3;
+     extra={baseLength:a,length:b,height:c,width:c*rand(rng,1,max)+rand(rng,0,c-1),depth:c*rand(rng,1,max)+rand(rng,0,c-1),offset:c*rand(rng,1,max)+rand(rng,0,c-1),wording:rand(rng,0,15)};
+   }
+   else if(type==='linked-gear-train'){
      const options=cfg.level==='easy'?[12,18,24,36]:cfg.level==='medium'?[12,15,18,20,24,30,36]:[12,15,18,20,24,30,36,40],teeth=[];
      while(teeth.length<3){const available=options.filter(v=>!teeth.includes(v));teeth.push(pick(rng,available))}
      const steps=rand(rng,3,cfg.level==='easy'?12:cfg.level==='hard'?30:20);
@@ -2289,6 +2297,52 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const part=(label,answer,unit)=>({label,answer,unit});
    const wording=variants=>variants[(Number.isInteger(d.wording)?d.wording:0)%variants.length]||variants[0];
    const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y-h],[x,y-h]];
+   if(d.type==='linked-cuboid-face-areas'){
+     const L=d.width,H=d.height,D=d.length,F=L*H,T=L*D,R=H*D,V=L*H*D,S=2*(F+T+R);
+     const intro=wording([
+       'A closed rectangular gift box has a front face and a top face that share a horizontal edge.',
+       'A cardboard model of a museum display case is shaped like a cuboid.',
+       'A carpenter is checking the measurements of a solid rectangular wooden block.',
+       'A designer has recorded two face areas and one edge length of a rectangular parcel.',
+       'A pupil finds a cuboid-shaped eraser and measures its two adjacent faces.',
+       'A model storage chest is a closed cuboid with rectangular faces.',
+       'An architect makes a scale model of a rectangular building, represented by a cuboid.',
+       'A rectangular chocolate carton has three pairs of equal opposite faces.',
+       'A technician checks the dimensions of a rectangular sample holder.',
+       'A toy maker wants to calculate the space occupied by a solid cuboid.',
+       'A packaging plan specifies the area of the front and the lid of a rectangular box.',
+       'A science club uses a cuboid-shaped block for a measurement investigation.',
+       'A delivery company records the face areas of a rectangular package.',
+       'A teacher presents a cuboid puzzle in which two of the edge lengths have been left out.',
+       'A craft club makes a rectangular keepsake box and needs its missing measurements.',
+       'A rectangular solid has two adjacent faces with known areas, as shown in the schematic.'
+     ]),prompt=intro+' The front face has area '+F+' cm², the top face has area '+T+' cm², and their shared edge is '+L+' cm long. Find (a) the height, (b) the depth, (c) the volume and (d) the total surface area of all six faces. Ignore material thickness. The drawing is not to scale.',
+     note='Height = '+F+' ÷ '+L+' = '+H+' cm. Depth = '+T+' ÷ '+L+' = '+D+' cm. Volume = '+L+' × '+H+' × '+D+' = '+V+' cm³. The third face area is '+H+' × '+D+' = '+R+' cm². There are two of each face, so surface area = 2 × ('+F+' + '+T+' + '+R+') = '+S+' cm².';
+     return {points:rect(0,0,L,H),faceAreas:[F,T,R],dimensions:[L,H,D],parts:[part('a) Height',H,'cm'),part('b) Depth',D,'cm'),part('c) Volume',V,'cm³'),part('d) Surface area',S,'cm²')],prompt,note};
+   }
+   if(d.type==='linked-cuboid-packing'){
+     const box=[d.width,d.depth,d.offset],item=[d.baseLength,d.length,d.height],orders=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]],fits=orders.map(order=>{const dims=order.map(i=>item[i]),counts=box.map((v,i)=>Math.floor(v/dims[i]));return {dims,counts,total:counts.reduce((a,b)=>a*b,1)}}),best=fits.reduce((a,b)=>b.total>a.total?b:a),volume=box.reduce((a,b)=>a*b,1),itemVolume=item.reduce((a,b)=>a*b,1),left=volume-best.total*itemVolume;
+     const intro=wording([
+       'A warehouse stores identical rectangular cartons in a larger rectangular crate.',
+       'A school needs to pack cuboid maths blocks into a rectangular storage box.',
+       'A baker stacks identical rectangular cake boxes inside a delivery crate.',
+       'A museum packs identical rectangular model cases into a transport container.',
+       'A toy shop arranges rectangular game boxes on a rectangular display shelf with a fixed height.',
+       'A community centre packs identical rectangular supply cartons into a cupboard compartment.',
+       'A craft group fits rectangular packs of paper into a storage chest.',
+       'A factory arranges identical rectangular components in a protective container.',
+       'A pupil investigates how turning a rectangular block changes how many blocks fit in a box.',
+       'A delivery worker compares different ways to stack matching parcels inside a crate.',
+       'A robotics club packs identical cuboid battery housings into a rectangular case.',
+       'A library has a rectangular storage space for identical book-shaped boxes.',
+       'A shopkeeper wants to fill a rectangular display case with identical boxed products.',
+       'A science club sorts rectangular sample blocks into a rigid rectangular tray with a lid.',
+       'A designer compares the possible grid layouts of identical cuboids inside a larger cuboid.',
+       'A packing puzzle allows a rectangular block to be rotated before a whole grid of copies is arranged.'
+     ]),prompt=intro+' The available internal dimensions (length × depth × height) are '+box.join(' × ')+' cm. Each small cuboid measures '+item.join(' × ')+' cm. Use one regular axis-aligned grid: all small cuboids must have the same orientation, but you may choose any of the six orientations. No gaps are required between neighbouring cuboids. Find (a) the number that fit in the orientation '+item.join(' × ')+' cm, (b) the largest number that fit in any one uniform grid orientation and (c) the unused volume for a best grid. Do not mix orientations.',
+     note='For each orientation, divide each internal dimension by the corresponding item dimension and round down before multiplying. '+fits.map(f=>f.dims.join(' × ')+': '+f.counts.join(' × ')+' = '+f.total).join('; ')+'. The maximum among these six uniform grids is '+best.total+'. Unused volume = '+volume+' − '+best.total+' × '+itemVolume+' = '+left+' cm³. This is not a claim about mixed-orientation packing.';
+     return {points:rect(0,0,box[0],box[2]),box,item,fits,best,parts:[part('a) First grid',fits[0].total,'number'),part('b) Best uniform grid',best.total,'number'),part('c) Unused volume',left,'cm³')],prompt,note};
+   }
    if(d.type==='linked-gear-train'){
      const counts=[d.baseLength,d.length,d.width],steps=d.factor,turns=counts.map(n=>steps*360/n),intro=wording([
        'Three externally meshed gears are arranged in a straight line, A driving B and B driving C.',
@@ -3762,6 +3816,33 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(['linked-cuboid-face-areas','linked-cuboid-packing'].includes(type)){
+     const face=type==='linked-cuboid-face-areas';
+     const solid=(x,y,w,h,dx,dy)=>{
+       const A=[x,y],B=[x+w,y],C=[x+w,y+h],D=[x,y+h],E=[x+dx,y-dy],F=[x+w+dx,y-dy],G=[x+w+dx,y+h-dy];
+       for(const [name,points,fill] of [['top',[E,F,B,A],'#e1eeeb'],['right',[B,F,G,C],'#e0e9f7'],['front',[A,B,C,D],'#f5e9d6']])add('polygon',{points:points.map(p=>p.join(',')).join(' '),fill,stroke:ink,'stroke-width':2.4,'data-ag-cuboid-face':name});
+       return {A,B,C,D,E,F,G};
+     };
+     if(face){
+       text(400,40,'Cuboid (not to scale)',24,{'font-weight':700});
+       const q=solid(220,135,290,150,105,65);
+       text(365,215,'Front: '+m.faceAreas[0]+' cm²',20,{'data-ag-linked-given':'1'});
+       text(415,108,'Top: '+m.faceAreas[1]+' cm²',20,{'data-ag-linked-given':'1'});
+       line([220,125],[510,125],teal,2,{'data-ag-linked-given':'1'});
+       line([220,119],[220,131],teal,2);line([510,119],[510,131],teal,2);
+       // The dimension line lies on the shared front/top edge, with its label in a clear caption.
+       text(400,325,'Shared front/top edge: '+m.dimensions[0]+' cm',22,{'data-ag-linked-given':'1'});
+       if(teacher){text(400,373,'Height: '+m.dimensions[1]+' cm; depth: '+m.dimensions[2]+' cm',20,{'data-ag-linked-answer':'1'});text(400,411,'Volume: '+m.parts[2].answer+' cm³; surface area: '+m.parts[3].answer+' cm²',20,{'data-ag-linked-answer':'1'})}
+     }else{
+       text(240,44,'Container interior',23,{'font-weight':700});text(615,44,'One small cuboid',23,{'font-weight':700});
+       solid(105,133,220,135,77,48);solid(535,169,116,79,46,31);
+       text(240,308,m.box.join(' × ')+' cm',22,{'data-ag-linked-given':'1'});
+       text(615,308,m.item.join(' × ')+' cm',22,{'data-ag-linked-given':'1'});
+       text(400,352,'Length × depth × height · schematic',20);
+       if(teacher){text(400,390,'Best grid: '+m.best.counts.join(' × ')+' = '+m.best.total+' cuboids',20,{'data-ag-linked-answer':'1'});text(400,426,'Unused volume: '+m.parts[2].answer+' cm³',20,{'data-ag-linked-answer':'1'})}
+     }
+     return frame(0,0,800,450);
+   }
    if(type==='linked-gear-train'){
      const counts=m.counts,scale=Math.min(620/(2*counts.reduce((a,b)=>a+b,0)),108/Math.max(...counts)),radii=counts.map(n=>scale*n),total=2*radii.reduce((a,b)=>a+b,0),cy=215;
      let left=400-total/2;
