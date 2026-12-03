@@ -447,6 +447,8 @@ const {q,qa,esc,clamp,num,gcd,field,btn,setPanels}=G;
     {id:'coordinate-tilted-square',category:'reason',title:'Complete a tilted square',desc:'Find the missing fourth vertex of a square whose sides are not parallel to the axes.'},
     {id:'coordinate-square-centre',category:'reason',title:'Square from its centre and a vertex',desc:'Use quarter-turns about the centre to recover all three missing vertices.'},
     {id:'coordinate-reflected-triangle-area',category:'transform',title:'Reflect a triangle and find its area',desc:'Find the reflected vertices and the unchanged area of a triangle.'},
+    {id:'coordinate-composite-region',category:'reason',title:'Area and perimeter of a coordinate region',desc:'Work out both measures of an L-shaped region by reading its grid coordinates.'},
+    {id:'coordinate-infer-mirror',category:'transform',title:'Find the mirror line between two triangles',desc:'Infer the equation of a horizontal or vertical mirror line from corresponding vertices.'},
     {id:'identify-quadrant',category:'reason',title:'Which quadrant?',desc:'Identify the quadrant containing an unlabelled point.'}
   ];
 
@@ -475,6 +477,50 @@ function coGenerate(type,settings={},rng=Math.random){
      const reverse=rng()<.5,a=points[reverse?1:0],b=points[reverse?0:1];points=[a,m];target=b;
      challenge=task('M is the midpoint of the straight line AB. A and M are shown. What are the coordinates of B?',coord(b),{solutionPoint:b,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'M'}});
    }else challenge=task('A and B are joined by a straight line. What are the coordinates of its midpoint M?',coord(m),{solutionPoint:m,hiddenPointLabels:[0,1],pointLabelOverrides:{0:'A',1:'B'}});
+ }else if(type==='coordinate-composite-region'){
+   const w=rand(4,7),h=rand(4,7),nw=rand(1,w-2),nh=rand(1,h-2),sx=rng()<.5?-1:1,sy=rng()<.5?-1:1,x0=rand(min+1,max-w-1),y0=rand(min+1,max-h-1),p=(x,y)=>({x:x0+(sx===1?x:w-x),y:y0+(sy===1?y:h-y)});
+   points=[[0,0],[w,0],[w,h-nh],[w-nw,h-nh],[w-nw,h],[0,h]].map(q=>p(...q));
+   const area=w*h-nw*nh,perimeter=2*(w+h),parts=[{label:'Area',answer:area,unit:'square units'},{label:'Perimeter',answer:perimeter,unit:'units'}],stems=[
+     'The six marked vertices enclose an L-shaped region on the grid. Each grid square represents one square unit. Calculate the area and perimeter.',
+     'A rectangular garden has had a smaller rectangle removed from one corner. Its remaining boundary is shown on the grid. Find its area in square units and perimeter in units.',
+     'A pupil draws the outline of an L-shaped tile on squared paper. Use the grid to find how much surface the tile covers and the total length of its boundary. Give the area in square units and perimeter in units.',
+     'The diagram is a plan of a room with a rectangular recess at one corner. The grid intervals are one unit. Work out the floor area and the distance around the room.',
+     'Find the area of the polygon shown by dividing it into rectangles. Then calculate the perimeter by following its six sides. Use square units for area and units for perimeter.',
+     'A rectangular sheet has a rectangular corner cut away. The remaining piece is drawn on the coordinate grid. Calculate the area of the piece and the length of its outer boundary.',
+     'An architect uses this grid to sketch an L-shaped courtyard. Each grid interval is one unit long. What are the courtyard’s area and perimeter?',
+     'A mosaic occupies the region inside the six-sided outline. Count or calculate the square units it covers, and find the number of units around its boundary.',
+     'Imagine completing the outline to form a rectangle. Use the dimensions of that rectangle and the missing corner to find the region’s area. Calculate its actual perimeter too.',
+     'A playground has an L-shaped layout. Its outline follows the grid lines. Use the coordinates of the corners to calculate the area in square units and the perimeter in units.',
+     'A designer needs to know how much material fills the marked region and how much edging surrounds it. Calculate the area and perimeter using the grid intervals as units.',
+     'A six-sided polygon is plotted on the coordinate grid. All its sides are horizontal or vertical. Determine the area inside the polygon and the length of its entire boundary.',
+     'The floor of a model building is represented by the outlined region. Each small grid square covers one square unit. Find the area and perimeter of the region.',
+     'Read the horizontal and vertical lengths from the grid. Use them to calculate the area of the L-shaped region and the total length of its sides.',
+     'A rectangular display board has a rectangular notch cut from one corner. The outline of the board is shown. How many square units of board remain, and how many units of edging are needed?',
+     'The marked shape can be split into two non-overlapping rectangles. Calculate its total area in square units and its perimeter in units.'
+   ],wording=rand(0,stems.length-1);
+   challenge=task(stems[wording],'Area = '+area+' square units; perimeter = '+perimeter+' units',{wording,regionParts:parts,regionPartition:[p(0,h-nh),p(w-nw,h-nh)],regionDimensions:{w,h,nw,nh},hiddenPointLabels:[0,1,2,3,4,5],pointLabelOverrides:{0:'A',1:'B',2:'C',3:'D',4:'E',5:'F'},solutionExplanation:'The enclosing rectangle measures '+w+' by '+h+'. Its missing corner measures '+nw+' by '+nh+'. Area = '+w+' × '+h+' − '+nw+' × '+nh+' = '+area+' square units. The six boundary lengths are '+[w,h-nh,nw,nh,w-nw,h].join(', ')+' units; their sum is '+perimeter+' units. The dashed line shows one possible way to split the shape.'});
+ }else if(type==='coordinate-infer-mirror'){
+   const axis=rng()<.5?'x':'y',k=rand(four?-4:4,four?4:6),sense=rng()<.5?-1:1,d=rand(1,2),len=rand(2,4),t0=rand(min+1,max-len-1),p=(a,b)=>axis==='x'?{x:k+sense*a,y:b}:{x:b,y:k+sense*a},original=[p(d,t0),p(3,t0),p(d,t0+len)],image=original.map(q=>axis==='x'?{x:2*k-q.x,y:q.y}:{x:q.x,y:2*k-q.y});
+   points=[...original,...image];const answer=axis+' = '+k,other=axis==='x'?'y':'x',choices=[answer,other+' = '+k,axis+' = '+(k+1),axis+' = '+(k-1)];for(let i=choices.length-1;i>0;i--){const j=rand(0,i);[choices[i],choices[j]]=[choices[j],choices[i]]}
+   const stems=[
+     'Triangle ABC has been reflected to give A′B′C′. Which equation describes the mirror line?',
+     'The two triangles are mirror images of one another. A corresponds to A′, B to B′ and C to C′. Choose the equation of the line of reflection.',
+     'A pupil reflected triangle ABC in a grid line but forgot to mark that line. Use the corresponding image vertices to identify its equation.',
+     'Imagine folding the coordinate grid so that A meets A′, B meets B′ and C meets C′. Which grid line is the fold?',
+     'Find the mirror line that maps the triangle ABC onto its image A′B′C′. Give its equation by selecting the correct option.',
+     'The diagram shows a triangular pattern and its reflection. Which horizontal or vertical line lies halfway between every pair of corresponding corners?',
+     'A designer mirrors a triangular motif on a coordinate grid. The original and image are shown. Identify the equation of the mirror line.',
+     'Two copies of a triangle are related by reflection, with corresponding letters marked. Work backwards from the coordinates to find the line used.',
+     'Which straight line is the perpendicular bisector of AA′, BB′ and CC′? Choose its equation.',
+     'A mapmaker draws a triangle and its mirror image. The primed letters show the image positions. Determine the equation of the reflection line.',
+     'The distances from A and A′ to the mirror line are equal. The same is true of B and B′ and C and C′. Which equation fits all three pairs?',
+     'A reflection has moved each vertex of ABC to the matching primed vertex. Find the line of symmetry of this pair of triangles.',
+     'The mirror itself is missing from the diagram. Use the two triangles to recover the equation of the horizontal or vertical mirror line.',
+     'Look at the coordinates of any original vertex and its matching image. Find their midpoint, then identify the mirror line shared by the three midpoints.',
+     'A triangular tile has been copied by reflection across an unknown grid line. Select the equation that maps A, B and C onto A′, B′ and C′.',
+     'A′B′C′ is the reflected image of ABC. Which line could be placed on the grid so that the two triangles match when folded along it?'
+   ],wording=rand(0,stems.length-1),a=original[0][axis],b=image[0][axis];
+   challenge=task(stems[wording],answer,{wording,mirrorChoices:choices,mirrorLine:{axis,k,min,max},hiddenPointLabels:[0,1,2,3,4,5],pointLabelOverrides:{0:'A',1:'B',2:'C',3:'A′',4:'B′',5:'C′'},solutionExplanation:'The '+(axis==='x'?'horizontal':'vertical')+' coordinate changes while the other stays the same. The midpoint of the corresponding '+axis+'-coordinates of A and A′ is ('+a+' + '+b+') ÷ 2 = '+k+'. All three corresponding pairs have the same midpoint '+axis+'-coordinate. The mirror line is '+answer+'.'});
  }else if(type==='coordinate-square-centre'){
    const offsets=[[1,2],[1,3],[2,3],[2,1],[3,1],[3,2]],u=offsets[rand(0,offsets.length-1)].map(v=>v*(rng()<.5?-1:1)),radius=Math.max(...u.map(Math.abs)),o={x:rand(min+radius+1,max-radius-1),y:rand(min+radius+1,max-radius-1)},vertex=(x,y)=>({x:o.x+x,y:o.y+y}),vertices=[vertex(...u),vertex(-u[1],u[0]),vertex(-u[0],-u[1]),vertex(u[1],-u[0])],solutionPoints=vertices.slice(1);
    points=[o,vertices[0]];
@@ -581,6 +627,8 @@ function coSolution(c){
 // Shared given and solution edges keep online and worksheet graphics identical.
 function coReasoningEdges(c,points,reveal=false){
  const edges=[],t=c?.solutionPoint;
+ if(c?.type==='coordinate-composite-region'&&points.length===6){points.forEach((a,i)=>edges.push({a,b:points[(i+1)%6],tag:'region-boundary'}));if(reveal&&c.regionPartition?.length===2)edges.push({a:c.regionPartition[0],b:c.regionPartition[1],tag:'region-partition',answer:true})}
+ if(c?.type==='coordinate-infer-mirror'&&points.length===6){for(let j=0;j<6;j+=3)for(let i=0;i<3;i++)edges.push({a:points[j+i],b:points[j+(i+1)%3],tag:j?'mirror-image-side':'polygon-side'});if(reveal&&c.mirrorLine){const {axis,k,min,max}=c.mirrorLine,p=v=>axis==='x'?{x:k,y:v}:{x:v,y:k};edges.push({a:p(min),b:p(max),tag:'mirror-line',answer:true})}}
  if(c?.type==='coordinate-square-centre'&&reveal&&points.length===2&&c.solutionPoints?.length===3){const all=[points[1],...c.solutionPoints];all.forEach((a,i)=>edges.push({a,b:all[(i+1)%4],tag:'set-completion',answer:true}))}
  if(c?.type==='coordinate-reflected-triangle-area'&&points.length===3){points.forEach((a,i)=>edges.push({a,b:points[(i+1)%3],tag:'polygon-side'}));if(reveal&&c.solutionPoints?.length===3)c.solutionPoints.forEach((a,i)=>edges.push({a,b:c.solutionPoints[(i+1)%3],tag:'set-completion',answer:true}))}
  if(c?.type==='coordinate-midpoint'&&points.length===2)edges.push({a:points[0],b:points[1],tag:'midpoint-segment'});
@@ -623,7 +671,7 @@ function coPaper(data,teacher=false){
  const boxes=[];
  points.forEach((p,i)=>{
    const {x,y}=pos(p),setAnswer=teacher&&c?.solutionPoints&&i>=setStart,answer=setAnswer||teacher&&(plot||(transform||reasoningName)&&i===points.length-1),hidden=!teacher&&c?.hiddenPointLabels?.map(Number).includes(i);
-   const label=c?.solutionPoints?(setAnswer?raw(p):String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i))+(teacher?' '+raw(p):'')):answer?(reasoningName?reasoningName+' ':plot||c.type==='inverse-translation'?'A ':'A′ ')+raw(p):reasoningName?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i))+(teacher?' '+raw(p):''):c?.type==='inverse-translation'?'A′ '+raw(p):hidden?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i)):task?'A '+raw(p):raw(p);
+   const label=c?.regionParts||c?.mirrorLine?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i)):c?.solutionPoints?(setAnswer?raw(p):String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i))+(teacher?' '+raw(p):'')):answer?(reasoningName?reasoningName+' ':plot||c.type==='inverse-translation'?'A ':'A′ ')+raw(p):reasoningName?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i))+(teacher?' '+raw(p):''):c?.type==='inverse-translation'?'A′ '+raw(p):hidden?String(c.pointLabelOverrides?.[i]??String.fromCharCode(65+i)):task?'A '+raw(p):raw(p);
    add('circle',{cx:x,cy:y,r:6,fill:answer?'#b76926':'#147d75',stroke:'#fff','stroke-width':1.5,'data-co-paper-point':i,'data-co-x':p.x,'data-co-y':p.y});
    const w=label.length*10+8,h=22,choices=[[11,-11],[-11,-11],[11,24],[-11,24],[11,-34],[-11,-34]];
    const options=choices.map(([dx,dy])=>{const tx=x+dx,ty=y+dy,left=dx<0?tx-w:tx;return {tx,ty,left,right:left+w,top:ty-h,bottom:ty+4,anchor:dx<0?'end':'start'}});
@@ -634,7 +682,7 @@ function coPaper(data,teacher=false){
  });
  if(!task)return svg;
  const lines=Math.max(data.settings?.responseLines||1,c.category==='reason'?2:1);
- return G.exportTools.composeWorksheetCardSvg(svg,{title:CO_TEMPLATES.find(t=>t.id===c.type)?.title||'Coordinates challenge',prompt:c.prompt,responseMode:plot?'none':lines>1?'lines':'box',responseLabel:'Answer',responseLines:lines,paperStyle:'plain',answer:c.answer,showAnswer:teacher,diagramMaxHeight:650});
+ return G.exportTools.composeWorksheetCardSvg(svg,{title:CO_TEMPLATES.find(t=>t.id===c.type)?.title||'Coordinates challenge',prompt:c.prompt+(c.mirrorChoices?' Choose from '+c.mirrorChoices.join('; ')+'.':''),responseMode:plot?'none':lines>1?'lines':'box',responseLabel:'Answer',responseLines:lines,paperStyle:'plain',answer:c.answer,showAnswer:teacher,diagramMaxHeight:650});
 }
 function coData(model){
  const c=model.challenge?JSON.parse(JSON.stringify(model.challenge)):null;
@@ -727,7 +775,7 @@ function coordinateTool(){
   }
   function pointLabel(index,p){
     if(challenge?.mode==='standard'&&challenge.type==='plot-coordinate')return pointName(index);
-    if(coReasoningName(challenge)||challenge?.solutionPoints)return String(challenge.pointLabelOverrides?.[index]??pointName(index));
+    if(coReasoningName(challenge)||challenge?.solutionPoints||challenge?.regionParts||challenge?.mirrorLine)return String(challenge.pointLabelOverrides?.[index]??pointName(index));
     if(challenge?.type==='inverse-translation')return 'A′ '+rawCoordinate(p);
     if(!hiddenPoint(index))return rawCoordinate(p);
     const overrides=challenge&&challenge.pointLabelOverrides&&typeof challenge.pointLabelOverrides==='object'?challenge.pointLabelOverrides:{};
@@ -1224,7 +1272,7 @@ function coordinateTool(){
       reasoningOverlay+='<g data-co-reasoning-answer="1" pointer-events="none"><circle cx="'+v.x+'" cy="'+v.y+'" r="7" fill="#b76926" stroke="white" stroke-width="2"/><text class="gd-co-point-label" x="'+l.x+'" y="'+l.y+'" text-anchor="'+l.anchor+'">'+(coReasoningName(challenge)||'A')+'</text></g>'
     }
     if(challenge?.revealed&&Array.isArray(challenge.solutionPoints))for(const p of challenge.solutionPoints){const v=pointPx(p),l=pointLabelLayout(v.x,v.y,pad,pad,W-pad);reasoningOverlay+='<g data-co-set-answer="1" pointer-events="none"><circle cx="'+v.x+'" cy="'+v.y+'" r="7" fill="#b76926" stroke="white" stroke-width="2"/><text class="gd-co-point-label" x="'+l.x+'" y="'+l.y+'" text-anchor="'+l.anchor+'">'+esc(rawCoordinate(p))+'</text></g>'}
-    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.solutionPoints?CK.pupilSpec('coordinate-set',{points:challenge.solutionPoints,area:challenge.solutionArea,explain:true}):challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
+    const banner=challenge&&CK?CK.bannerHtml(challenge,{label:'Coordinates challenge',pupil:(challenge.regionParts?CK.pupilSpec('ordered-parts',{parts:challenge.regionParts,explain:true}):challenge.mirrorChoices?CK.pupilSpec('choice',{choices:challenge.mirrorChoices,explain:true}):challenge.solutionPoints?CK.pupilSpec('coordinate-set',{points:challenge.solutionPoints,area:challenge.solutionArea,explain:true}):challenge.type==='plot-coordinate'?CK.pupilSpec('model',{check:()=>points.length===1&&rawCoordinate(points[0])===challenge.targetCoordinate}):challenge.type==='identify-quadrant'?CK.pupilSpec('choice',{choices:['Quadrant I','Quadrant II','Quadrant III','Quadrant IV']}):CK.pupilSpec(challenge.type==='missing-coordinate'?'number':'coordinate')),actions:challenge.mode==='standard'?[{action:'previous',label:'Previous',disabled:challengeIndex<=0},{action:'next',label:'Next',disabled:challengeIndex>=challengeHistory.length-1},{action:'another',label:'Another like this'},{action:'end',label:'Back to setup'}]:[{action:'end',label:'End challenge'}]}):'';
     q('#gd-stage').innerHTML=banner+'<div class="gd-vis gd-coord gd-coordinate-direct">'+
       '<svg id="co-svg" data-co-min="'+view.min+'" data-co-max="'+view.max+'" viewBox="0 0 '+W+' '+W+'" aria-label="Interactive coordinate grid">'+
         lines+
