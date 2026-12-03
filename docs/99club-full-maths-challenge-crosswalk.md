@@ -161,8 +161,8 @@ Parent mapping: Geometry Lab / Coordinates / Geoboard / Clock / Custom Worksheet
 | Sidebar topic | Current evidence / capability | Expansion or gap |
 |---|---|---|
 | Polygons | G angles/regular,polygon-sum,linked-radial-fraction; geoboard properties | Composite coordinate polygons, linked area and dissection. |
-| Reflection | G coordinates/reflect-axis; geoboard/reflect-vertical,reflect-horizontal,reflect-diagonal | Reflect entire polygon, unknown mirror, combined transforms and area. |
-| Squares | G angles/build-square,build-square-diagonal,linked-nested-squares; geoboard | Tilted square with three consecutive vertices: implemented on this branch (`coordinate-tilted-square`, 16 authored stems); square from centre/vertex and unordered-set responses still pending. |
+| Reflection | G coordinates/reflect-axis; geoboard/reflect-vertical,reflect-horizontal,reflect-diagonal | Reflect a whole triangle and calculate its preserved area (`coordinate-reflected-triangle-area`, 16 stems, pending QA). Unknown mirror, general polygons and combined transforms remain pending. |
+| Squares | G angles/build-square,build-square-diagonal,linked-nested-squares; geoboard | Tilted square with three consecutive vertices (`coordinate-tilted-square`, 16 stems, PR #603 merged); centre-and-vertex square (`coordinate-square-centre`, 16 stems, pending QA) uses order-independent coordinate-set assessment. |
 | Position and direction | G angles/route-direction,route-compass-turn; coordinates | Multi-leg routes, inverse directions, gears and clock turns. |
 | Triangles | G angles/build-sss,triangle-type,linked-crossed-triangles,linked-triangle-angle-ratio | Linked classification and calculation, multi-region dissection, exact geometry. |
 | Cubes and cuboids | W volume,same_volume_cuboids; shape-property providers | 3D views, unit cube stacks, packing, reverse dimensions from face areas. |
@@ -243,3 +243,13 @@ Parent mapping: Shared contextual question engine / owner widget / Custom Worksh
 ## Data work package: definition of done
 
 Current native statistics representations: table, tally, pictogram, block, bar, line, pie, timetable. Current types include read/total/difference/range/mean/rank/mean-missing/combined/complete, read-scale and change where applicable, pie angle/percent/fraction/build and timetable read/elapsed/complete. Current ordinary random contexts are five category datasets (fruit, travel, loans, stalls, colours), so the wording and semantic-data expansion is significant. Do not treat a line between unordered categories as a valid time series. Build typed dataset schemas for categorical, ordered-time, raw numeric samples, grouped/two-way tables, set membership and timetable; graph and question must share the same frozen data. Verify whether pie legends reveal counts for inference tasks. Add contextually valid units, scale intervals, rounding, ties and missing values. Include dataset and chart construction, reconstruction, linked multi-part questions, comparative/interpretive questions and evidence-based conclusions. Audit all eight sidebar statistics children against publicly visible question structures before closing statistics, then probability. 
+
+## Coordinate geometry implementation ledger
+
+| Family | Owner | Scope | Authored stems | Assessment and evidence | Remaining work |
+|---|---|---|---:|---|---|
+| coordinate-tilted-square | Coordinates | First and four quadrants | 16 | PR #603 merged; 512 seeded geometry checks, live coordinate pair assessment, reveal/history and teacher-only completion | Manual touch/print review |
+| coordinate-square-centre | Coordinates | First and four quadrants | 16 | Pending full CI; 512 seeded cases, six permutations of each three-point set, exact perpendicular/equal sides and shared centre, live assessment and teacher-only completion | Manual touch/print review |
+| coordinate-reflected-triangle-area | Coordinates | Four quadrants | 16 | Pending full CI; 256 seeded cases, exact reflection, independent shoelace area, six permutations and distinct area field | General reflected polygons, inferred mirror, composite coordinate regions; manual touch/print review |
+
+The shared coordinate-set response accepts three distinct integer coordinate pairs in arbitrary order; it rejects duplicates and malformed notation, preserves x/y association, and optionally assesses an additional independent numeric area response. No order is imposed by the solution key.
