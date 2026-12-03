@@ -251,7 +251,6 @@ Current native statistics representations: table, tally, pictogram, block, bar, 
 | coordinate-tilted-square | Coordinates | First and four quadrants | 16 | PR #603 merged; 512 seeded geometry checks, live coordinate pair assessment, reveal/history and teacher-only completion | Manual touch/print review |
 | coordinate-square-centre | Coordinates | First and four quadrants | 16 | PR #604 merged; 512 seeded cases, six permutations of each three-point set, exact perpendicular/equal sides and shared centre, live assessment and teacher-only completion | Manual touch/print review |
 | coordinate-reflected-triangle-area | Coordinates | Four quadrants | 16 | PR #604 merged; 256 seeded cases, exact reflection, independent shoelace area, six permutations and distinct area field | General reflected polygons and combined transformations; manual touch/print review |
-
 | coordinate-composite-region | Coordinates | First and four quadrants | 16 | Pending CI; 512 seeded cases, independent cell occupancy and edge-length perimeter, concavity, teacher-only partition, separate numeric answers | General compound regions; manual touch/print review |
 | coordinate-infer-mirror | Coordinates | First and four quadrants | 16 | Pending CI; 512 seeded cases, exact unique mirror equation, four distinct options, live and teacher-only mirror overlay | General polygon and multi-step transformations; manual touch/print review |
 
