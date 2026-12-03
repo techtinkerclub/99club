@@ -78,6 +78,31 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
   }
+  if(['linked-boundary-posts','linked-reverse-area-percent','linked-crossed-triangles'].includes(id)){
+   const m=M.linkedGeometry(t),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),area=M.polygonArea,perimeter=q=>q.reduce((sum,p,i)=>sum+dist(p,q[(i+1)%q.length]),0);
+   let expected;
+   if(id==='linked-boundary-posts'){
+     const P=perimeter(m.points),posts=new Set();
+     for(let i=0;i<4;i++){
+       const a=m.points[i],b=m.points[(i+1)%4],n=dist(a,b)/t.spacing;
+       assert(Number.isInteger(n)&&n>0,'Exact spacing on each boundary edge');
+       for(let j=0;j<n;j++)posts.add(a.map((v,k)=>Math.round((v+(b[k]-v)*j/n)*1e7)).join(','));
+     }
+     expected=[P,posts.size];assert(posts.size===P/t.spacing,'Closed perimeter posts counted exactly once');
+   }else if(id==='linked-reverse-area-percent'){
+     const A=area(m.points),S=area(m.shaded);assert(Number.isInteger(S)&&near(100*S/A,t.percent),'Exact covered percentage and integer given area');
+     expected=[A,dist(m.points[1],m.points[2]),A-S];
+   }else{
+     const [A,B,C,D,O]=m.points,angle=(a,o,b)=>{const u=a.map((x,i)=>x-o[i]),v=b.map((x,i)=>x-o[i]);return Math.atan2(Math.abs(u[0]*v[1]-u[1]*v[0]),u[0]*v[0]+u[1]*v[1])*180/Math.PI};
+     assert(near(angle(A,O,C),180)&&near(angle(B,O,D),180)&&near(angle(O,A,B),t.angle)&&near(angle(A,B,O),t.rightAngle)&&near(angle(O,D,C),t.offset),'Actual crossed triangles match all given angles and collinearity');
+     expected=[angle(A,O,B),angle(D,C,O),angle(B,O,C)];
+     assert(near(expected[0],angle(D,O,C))&&near(expected[0]+expected[2],180),'Vertical and adjacent angles are consistent');
+   }
+   assert(t.parts.length===expected.length&&t.parts.every((p,i)=>near(p.answer,expected[i])),'Independent linked problem answers: '+id);
+   const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts.map(p=>[p.answer,p.unit]))===JSON.stringify(m.parts.map(p=>[p.answer,p.unit]))),'Eight context variants preserve numerical answers and units: '+id);
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved wording and worked solution remain reproducible');
+  }
   if(id==='line-pair'){
    const m=M.linePairGeometry(t),[u,v]=m.lines.map(([a,b])=>b.map((x,i)=>x-a[i])),norm=Math.hypot(...u)*Math.hypot(...v),dot=(u[0]*v[0]+u[1]*v[1])/norm,cross=(u[0]*v[1]-u[1]*v[0])/norm;
    assert(t.relation==='Parallel'?Math.abs(cross)<1e-12:t.relation==='Perpendicular'?Math.abs(dot)<1e-12:Math.abs(dot)>1e-3&&Math.abs(cross)>1e-3,'Exact line relationship at every generated orientation');
