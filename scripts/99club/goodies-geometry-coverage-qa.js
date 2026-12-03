@@ -87,6 +87,22 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
   }
+  if(['linked-rectangle-algebra','linked-tiled-area-units'].includes(id)){
+   const m=M.linkedGeometry(t),near=(a,b)=>Math.abs(a-b)<1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),area=M.polygonArea,W=dist(m.points[0],m.points[1]),H=dist(m.points[1],m.points[2]);let expected;
+   if(id==='linked-rectangle-algebra'){
+     const parse=s=>{const m=s.match(/^(\d*)x \+ (\d+)$/);assert(m,'Well-formed linear side expression');return [Number(m[1]||1),Number(m[2])]},[a,c]=parse(m.expressions[0]),[b,d]=parse(m.expressions[1]),x=(d-c)/(a-b);
+     assert(a!==b&&Number.isInteger(x)&&x>0&&near(a*x+c,W)&&near(b*x+d,W)&&near(H,t.height),'Unique positive algebraic solution matches both actual opposite sides');
+     expected=[x,W,2*(W+H),area(m.points)];
+   }else{
+     const cols=W/t.length,rows=H/t.length,shaded=area(m.shaded),tile=t.length*t.length;
+     assert(Number.isInteger(cols)&&Number.isInteger(rows)&&Number.isInteger(shaded/tile)&&near(shaded/area(m.points),t.part/rows),'Whole square tiles cover exactly the given shaded fraction');
+     expected=[area(m.points)/tile,shaded/tile,shaded,shaded/10000];
+   }
+   assert(t.parts.length===expected.length&&t.parts.every((p,i)=>near(p.answer,expected[i])),'Independent algebra and square unit answers: '+id);
+   const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts.map(p=>[p.answer,p.unit]))===JSON.stringify(m.parts.map(p=>[p.answer,p.unit]))),'Eight equivalent original wordings preserve answers and units');
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved wording and solution reproducible');
+  }
   if(['linked-triangle-angle-ratio','linked-point-angle-ratio'].includes(id)){
    const m=M.linkedGeometry(t),tri=id==='linked-triangle-angle-ratio',total=tri?180:360,near=(a,b)=>Math.abs(a-b)<1e-7,angles=t.parts.map(p=>p.answer),r=t.angles;
    assert(angles.every(a=>Number.isInteger(a)&&a>0&&a<total)&&near(angles.reduce((a,b)=>a+b,0),total)&&angles.every((a,i)=>near(a*r[0],angles[0]*r[i])),'Integer angles preserve ratio and correct total');
