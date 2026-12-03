@@ -504,7 +504,7 @@ const FAMILIES=[
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
  ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
  ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6],
- ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6],['linked-rectangle-algebra','Rectangle: solve equal opposite side expressions','polygon',7],['linked-tiled-area-units','Tiled surface: fractions and square unit conversions','polygon',6],['linked-tetromino-repeat','T-shaped tiles: prove a complete rectangular tiling','polygon',6],['linked-tetromino-strip','T-shaped tiles: maximum packing in a narrow strip','polygon',6]
+ ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6],['linked-rectangle-algebra','Rectangle: solve equal opposite side expressions','polygon',7],['linked-tiled-area-units','Tiled surface: fractions and square unit conversions','polygon',6],['linked-tetromino-repeat','T-shaped tiles: prove a complete rectangular tiling','polygon',6],['linked-tetromino-strip','T-shaped tiles: maximum packing in a narrow strip','polygon',6],['linked-gear-train','Meshed gears: tooth counts and rotational ratios','polygon',6]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -629,7 +629,13 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='parallel-count'){const shape=pick(rng,['Square','Rectangle','Rhombus (not square)','Parallelogram (not rectangle)','Trapezium']);return task({shape},'How many pairs of parallel sides does this shape have?',shape==='Trapezium'?1:2,'Parallel sides remain the same distance apart.')}
  if(type.startsWith('linked-')){
    let extra;
-   if(type==='linked-tetromino-repeat'){
+   if(type==='linked-gear-train'){
+     const options=cfg.level==='easy'?[12,18,24,36]:cfg.level==='medium'?[12,15,18,20,24,30,36]:[12,15,18,20,24,30,36,40],teeth=[];
+     while(teeth.length<3){const available=options.filter(v=>!teeth.includes(v));teeth.push(pick(rng,available))}
+     const steps=rand(rng,3,cfg.level==='easy'?12:cfg.level==='hard'?30:20);
+     extra={baseLength:teeth[0],length:teeth[1],width:teeth[2],factor:steps,wording:rand(rng,0,15)};
+   }
+   else if(type==='linked-tetromino-repeat'){
      const cols=rand(rng,1,cfg.level==='easy'?2:3),rows=rand(rng,1,cfg.level==='hard'?3:2);
      extra={width:4*cols,height:4*rows,wording:rand(rng,0,15)};
    }
@@ -2283,6 +2289,28 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const part=(label,answer,unit)=>({label,answer,unit});
    const wording=variants=>variants[(Number.isInteger(d.wording)?d.wording:0)%variants.length]||variants[0];
    const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y-h],[x,y-h]];
+   if(d.type==='linked-gear-train'){
+     const counts=[d.baseLength,d.length,d.width],steps=d.factor,turns=counts.map(n=>steps*360/n),intro=wording([
+       'Three externally meshed gears are arranged in a straight line, A driving B and B driving C.',
+       'A model machine uses three gears, with the middle gear B transmitting the motion from A to C.',
+       'A pupil builds a simple gear train. Gear A meshes with B, and B meshes with C.',
+       'A mechanical puzzle contains three toothed wheels. Turning A drives B, which in turn drives C.',
+       'A robotics club investigates a train of three externally meshed gears, labelled A, B and C.',
+       'A designer links a small motor to gear A. The motion passes through gear B to gear C.',
+       'A model conveyor has three gears. A and B mesh, and B and C mesh; A and C do not touch.',
+       'Imagine a row of three toothed wheels transmitting a turn from A through B to C.',
+       'A teacher demonstrates gear ratios using a driver A, an intermediate gear B and an output gear C.',
+       'A workshop mechanism sends motion from the first gear to the third through a middle gear.',
+       'An engineer sketches a three-gear train to compare the total rotations of its wheels.',
+       'A science display shows a gear train with A as the driver, B as the intermediate wheel and C as the output.',
+       'A toy mechanism uses gears A, B and C. Each adjacent pair meshes externally.',
+       'A gear experiment starts with a known rotation of A; the teeth of A drive B, whose teeth drive C.',
+       'A pupil wants to predict the motion of the third gear without turning the real model. A drives B, then B drives C.',
+       'Three toothed wheels form a chain of external gear meshes. The input is A and the output is C.'
+     ]),prompt=intro+' A has '+counts[0]+' teeth, B has '+counts[1]+' teeth and C has '+counts[2]+' teeth. All teeth have the same pitch and the gears do not slip. Gear A turns through a total of '+turns[0]+'° clockwise. Find (a) the number of tooth pitches passing the A–B contact, (b) the total angle through which B turns and (c) the total angle through which C turns. Explain the direction of each driven gear. Angles are total rotations, not just the final positions.',
+     note='Each full turn of A moves '+counts[0]+' tooth pitches through the contact. '+turns[0]+' ÷ 360 × '+counts[0]+' = '+steps+' tooth pitches. B turns '+steps+' ÷ '+counts[1]+' × 360 = '+turns[1]+'° anticlockwise. C turns '+steps+' ÷ '+counts[2]+' × 360 = '+turns[2]+'° clockwise. Adjacent external gears turn in opposite directions; the intermediate gear reverses direction twice from A to C.';
+     return {points:[[0,0],[counts.reduce((a,b)=>a+b,0),0],[counts.reduce((a,b)=>a+b,0),-Math.max(...counts)],[0,-Math.max(...counts)]],counts,turns,parts:[part('a) Tooth pitches',steps,'number'),part('b) Angle of B',turns[1],'°'),part('c) Angle of C',turns[2],'°')],prompt,note};
+   }
    if(['linked-tetromino-repeat','linked-tetromino-strip'].includes(d.type)){
      const W=d.width,H=d.height,strip=d.type==='linked-tetromino-strip',unitCells=[[0,0],[1,0],[2,0],[1,1]],tiles=[];
      // A complete 4 x 4 block. Translation of disjoint blocks proves existence for every generated full rectangle.
@@ -3734,6 +3762,25 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(type==='linked-gear-train'){
+     const counts=m.counts,scale=Math.min(620/(2*counts.reduce((a,b)=>a+b,0)),108/Math.max(...counts)),radii=counts.map(n=>scale*n),total=2*radii.reduce((a,b)=>a+b,0),cy=215;
+     let left=400-total/2;
+     text(400,44,'Three externally meshed gears',24,{'font-weight':700});
+     for(let i=0;i<3;i++){
+       const r=radii[i],cx=left+r;left+=2*r;
+       add('circle',{cx,cy,r,fill:['#e1eeeb','#e0e9f7','#f5e9d6'][i],stroke:ink,'stroke-width':2.4,'data-ag-gear-pitch-circle':'1'});
+       for(let j=0;j<counts[i];j++){
+         const a=(j+.5)*2*Math.PI/counts[i],p=[cx+r*Math.cos(a),cy+r*Math.sin(a)],q=[cx+(r-7)*Math.cos(a),cy+(r-7)*Math.sin(a)];
+         line(p,q,ink,1);
+       }
+       add('circle',{cx,cy,r:3,fill:ink});
+       text(cx,cy-10,['A','B','C'][i],25,{'font-weight':700});text(cx,cy+20,counts[i]+' teeth',18);
+       if(i===0)text(cx,cy+r+28,m.turns[0]+'° CW',18,{'data-ag-linked-given':'1'});
+     }
+     text(400,357,'Pitch circles shown schematically',19);
+     if(teacher)text(400,397,'B: '+m.turns[1]+'° anticlockwise; C: '+m.turns[2]+'° clockwise',20,{'data-ag-linked-answer':'1'});
+     return frame(0,0,800,430);
+   }
    if(['linked-tetromino-repeat','linked-tetromino-strip'].includes(type)){
      const W=d.width,H=d.height,s=Math.min(360/W,240/H),x=265-W*s/2,y=220-H*s/2,us=34,ux=635-1.5*us,uy=220-us,colors=['#87bfb1','#93b5df','#e3b97e','#c3a8cf'];
      const cells=(tile,ox,oy,scale,fill,answer=false)=>{
