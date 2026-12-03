@@ -6040,6 +6040,49 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       state.restore('coordinates',marked);await tick();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct')&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reopen preserves assessed reasoning and givens');
     }
     nav('previous').click();await tick();assert(cap().challenge.type==='coordinate-midpoint'&&doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'History restores assessed midpoint challenge');
+    // Multi-coordinate answers use unordered pairs, not independently sorted x/y values.
+    const ck=w.TT99Goodies.challengeKit,permutations=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]],pair=p=>'('+p.x+', '+p.y+')';
+    for(const [type,scopes] of [['coordinate-square-centre',['first','four']],['coordinate-reflected-triangle-area',['four']]]){
+      const variants=new Set();
+      for(const scope of scopes)for(let i=0;i<256;i++){
+        const d=model.generate(type,{scope},rng),c=d.challenge,p=d.diagram.points,t=c.solutionPoints,lo=scope==='first'?0:-10;
+        assert(t.length===3&&new Set(t.map(pair)).size===3&&[...p,...t].every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>lo&&v.x<10&&v.y>lo&&v.y<10),'Distinct integer coordinates inside grid');
+        if(type==='coordinate-square-centre'){
+          const [o,v]=p,verts=[v,...t],edges=verts.map((q,j)=>[verts[(j+1)%4].x-q.x,verts[(j+1)%4].y-q.y]),norm=a=>a[0]**2+a[1]**2;
+          assert(edges.every(e=>norm(e)===norm(edges[0])&&norm(e)>0)&&edges.every((e,j)=>e[0]*edges[(j+1)%4][0]+e[1]*edges[(j+1)%4][1]===0),'Four equal sides and perpendicular adjacent sides');
+          assert(verts.every(q=>(q.x-o.x)**2+(q.y-o.y)**2===(v.x-o.x)**2+(v.y-o.y)**2)&&verts.reduce((a,q)=>a+q.x,0)===4*o.x&&verts.reduce((a,q)=>a+q.y,0)===4*o.y,'Given centre is exact centre of square');
+        }else{
+          const area=q=>Math.abs(q.reduce((sum,v,j)=>sum+v.x*q[(j+1)%q.length].y-v.y*q[(j+1)%q.length].x,0))/2;
+          assert(t.every((v,j)=>c.reflectionAxis==='x'?v.x===p[j].x&&v.y===-p[j].y:v.x===-p[j].x&&v.y===p[j].y),'Exact mirror transformation for every vertex');
+          assert(area(p)>0&&area(p)===area(t)&&area(t)===c.solutionArea,'Independent shoelace area invariant');
+        }
+        const spec=ck.pupilSpec('coordinate-set',{points:t,area:c.solutionArea}),tail=c.solutionArea===undefined?[]:[String(c.solutionArea)];
+        for(const perm of permutations)assert(ck.pupilAnswerCorrect(spec,[...perm.map(j=>pair(t[j])),...tail],c.answer),'All six pair orders accepted');
+        assert(!ck.pupilAnswerCorrect(spec,[pair(t[0]),pair(t[0]),pair(t[2]),...tail],c.answer),'Duplicate coordinates rejected');
+        assert(!ck.pupilAnswerCorrect(spec,['(999, 999)',pair(t[1]),pair(t[2]),...tail],c.answer),'Incorrect pair rejected');
+        assert(!ck.pupilAnswerCorrect(spec,['('+t[0].x+', '+t[0].y,pair(t[1]),pair(t[2]),...tail],c.answer),'Unbalanced pair notation rejected');
+        if(tail.length)assert(!ck.pupilAnswerCorrect(spec,[...t.map(pair),String(c.solutionArea+1)],c.answer),'Wrong area rejected even if all vertices correct');
+        variants.add(c.wording);
+      }
+      assert(variants.size===16,'Every authored wording generated: '+type);
+    }
+    assert(!model.types({scope:'first'}).some(t=>t.id==='coordinate-reflected-triangle-area'),'Axis reflection correctly excluded from first-quadrant scope');
+    for(const [type,category,count] of [['coordinate-square-centre','reason',2],['coordinate-reflected-triangle-area','transform',3]]){
+      const scope=doc.getElementById('co-scope');if(scope){scope.value='four';scope.dispatchEvent(new w.Event('change',{bubbles:true}));await tick()}
+      doc.querySelector('[data-co-challenge-cat="'+category+'"]').click();
+      doc.querySelector('[data-co-challenge-type="'+type+'"]').click();doc.getElementById('co-generate').click();await tick();
+      const original=JSON.parse(JSON.stringify(cap())),c=original.challenge,fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],check=doc.querySelector('[data-gd-pupil-check]'),values=[...c.solutionPoints.slice().reverse().map(pair),...(c.solutionArea===undefined?[]:[String(c.solutionArea)])];
+      assert(c.type===type&&original.diagram.points.length===count&&fields.length===values.length&&check.disabled&&!doc.querySelector('[data-co-set-answer]'),'Fresh set challenge has correct response count and hides answers');
+      const put=(i,v)=>{fields[i].value=v;fields[i].dispatchEvent(new w.Event('input',{bubbles:true}))};
+      values.forEach((v,i)=>put(i,i===1?values[0]:v));check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-wrong'),'Live duplicate pair rejected');
+      values.forEach((v,i)=>put(i,v));check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Live unordered coordinates accepted');
+      const marked=state.capture('coordinates');doc.querySelector('[data-board-action="reveal"]').click();await tick();
+      assert(doc.querySelectorAll('[data-co-set-answer]').length===3&&doc.querySelectorAll('[data-co-set-completion]').length===(count===2?4:3)&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reveal overlays complete solution without changing givens');
+      const item=P.record('coordinates','challenge',model.generate(type,{scope:'four'},rng)),pupil=P.renderItem(item,false),teacher=P.answerGraphic(item);
+      assert(pupil.querySelectorAll('[data-co-paper-point]').length===count&&!pupil.querySelector('[data-co-set-completion]')&&teacher.querySelectorAll('[data-co-paper-point]').length===count+3&&teacher.querySelector('[data-co-set-completion]'),'Teacher-only set solution in publication');
+      state.restore('coordinates',marked);await tick();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Saved unordered answer remains correct');
+    }
+
     api.remove(fixture.record.id);
   }
   const qaRuler=await addForSave('measurement'),rulerDoc=qaRuler.doc;
