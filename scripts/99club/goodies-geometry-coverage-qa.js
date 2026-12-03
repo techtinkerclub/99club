@@ -117,6 +117,12 @@ for(const [id,label,mode,year] of M.FAMILIES){
      assert(t.parts.length===4&&t.parts.every((v,i)=>near(v.answer,expected[i])&&v.unit==='cm'&&v.tolerance===(i===3?.3:.1)),'All route lengths and total assessed with stated tolerances');
    }
   }
+  if(id==='geometry-reasoning-table'){
+   const expectedCount=level==='easy'?3:level==='hard'?5:4,classes=['Always','Sometimes','Never'];
+   assert(t.parts.length===expectedCount&&new Set(t.reasoningRows).size===expectedCount,'Distinct statements at requested difficulty');
+   assert(classes.every(c=>t.parts.some(p=>p.answer===c))&&t.parts.every(p=>p.choices.join('|')===classes.join('|')),'All truth classes and consistent response choices');
+   assert(t.parts.every((p,i)=>p.label.startsWith((i+1)+'. ')&&t.note.includes((i+1)+'. '+p.answer+':')),'Numbered marking notes align with shuffled statements');
+  }
   if(id==='line-pair'){
    const m=M.linePairGeometry(t),[u,v]=m.lines.map(([a,b])=>b.map((x,i)=>x-a[i])),norm=Math.hypot(...u)*Math.hypot(...v),dot=(u[0]*v[0]+u[1]*v[1])/norm,cross=(u[0]*v[1]-u[1]*v[0])/norm;
    assert(t.relation==='Parallel'?Math.abs(cross)<1e-12:t.relation==='Perpendicular'?Math.abs(dot)<1e-12:Math.abs(dot)>1e-3&&Math.abs(cross)>1e-3,'Exact line relationship at every generated orientation');
@@ -435,7 +441,7 @@ for(const [id,label,mode,year] of M.FAMILIES){
   assert(t.type===id&&t.mode===mode&&typeof t.prompt==='string'&&t.prompt.length&&typeof t.answer==='string'&&t.answer.length&&typeof t.note==='string'&&t.note.length,'Missing task/answer/marking data: '+id+' '+level);
   let route;
   if(t.choices){route='Choice';counts.choice++;assert(t.choices.includes(t.answer),'Expected answer missing from choices: '+id)}
-  else if(t.parts){route='Multi-part';counts.multipart++;assert(t.parts.length>=2&&t.parts.every(p=>Number.isFinite(p.answer)&&p.label&&p.unit),'Invalid subparts: '+id)}
+  else if(t.parts){route='Multi-part';counts.multipart++;assert(t.parts.length>=2&&t.parts.every(p=>p.label&&(Array.isArray(p.choices)?p.choices.includes(p.answer):Number.isFinite(p.answer)&&p.unit)),'Invalid subparts: '+id)}
   else if(M.labTypes.includes(id)||['draw','draw-reflex'].includes(id)){route='Drawing / construction';counts.construction++}
   else{route='Response';counts.response++}
   routes.add(route);
