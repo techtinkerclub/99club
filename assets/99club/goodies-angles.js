@@ -504,7 +504,7 @@ const FAMILIES=[
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
  ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
  ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6],
- ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6],['linked-rectangle-algebra','Rectangle: solve equal opposite side expressions','polygon',7],['linked-tiled-area-units','Tiled surface: fractions and square unit conversions','polygon',6]
+ ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6],['linked-rectangle-algebra','Rectangle: solve equal opposite side expressions','polygon',7],['linked-tiled-area-units','Tiled surface: fractions and square unit conversions','polygon',6],['linked-tetromino-repeat','T-shaped tiles: prove a complete rectangular tiling','polygon',6],['linked-tetromino-strip','T-shaped tiles: maximum packing in a narrow strip','polygon',6]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -629,7 +629,14 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='parallel-count'){const shape=pick(rng,['Square','Rectangle','Rhombus (not square)','Parallelogram (not rectangle)','Trapezium']);return task({shape},'How many pairs of parallel sides does this shape have?',shape==='Trapezium'?1:2,'Parallel sides remain the same distance apart.')}
  if(type.startsWith('linked-')){
    let extra;
-   if(type==='linked-rectangle-algebra'){
+   if(type==='linked-tetromino-repeat'){
+     const cols=rand(rng,1,cfg.level==='easy'?2:3),rows=rand(rng,1,cfg.level==='hard'?3:2);
+     extra={width:4*cols,height:4*rows,wording:rand(rng,0,15)};
+   }
+   else if(type==='linked-tetromino-strip'){
+     extra={width:2*rand(rng,2,cfg.level==='easy'?4:cfg.level==='hard'?7:5),height:2,wording:rand(rng,0,15)};
+   }
+   else if(type==='linked-rectangle-algebra'){
      const factor=rand(rng,2,cfg.level==='hard'?15:9),a=rand(rng,2,cfg.level==='easy'?2:4),b=cfg.level==='easy'?1:rand(rng,1,a-1),offset=rand(rng,1,6),width=a*factor+offset,height=rand(rng,3,Math.max(3,Math.min(width-1,12)));
      extra={factor,baseLength:a,length:b,offset,width,height,wording:rand(rng,0,7)};
    }
@@ -2276,6 +2283,53 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const part=(label,answer,unit)=>({label,answer,unit});
    const wording=variants=>variants[(Number.isInteger(d.wording)?d.wording:0)%variants.length]||variants[0];
    const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y-h],[x,y-h]];
+   if(['linked-tetromino-repeat','linked-tetromino-strip'].includes(d.type)){
+     const W=d.width,H=d.height,strip=d.type==='linked-tetromino-strip',unitCells=[[0,0],[1,0],[2,0],[1,1]],tiles=[];
+     // A complete 4 x 4 block. Translation of disjoint blocks proves existence for every generated full rectangle.
+     const block=[[[0,0],[1,0],[2,0],[1,1]],[[3,0],[3,1],[3,2],[2,1]],[[0,3],[0,2],[0,1],[1,2]],[[3,3],[2,3],[1,3],[2,2]]];
+     if(strip){for(let x=1,i=0;x<=W-2;x+=2,i++){const y=i%2;tiles.push([[x-1,y],[x,y],[x+1,y],[x,1-y]])}}
+     else for(let y=0;y<H;y+=4)for(let x=0;x<W;x+=4)for(const tile of block)tiles.push(tile.map(([u,v])=>[x+u,y+v]));
+     const bound=W*H/4,N=tiles.length,unused=W*H-4*N,board=W+' × '+H+' grid',rules=' Each T-shaped tile covers four unit squares, as shown. Tiles may be turned through multiples of 90°, but must lie on the grid without cutting, overlapping or extending outside it. ';
+     const repeat=[
+       'A rectangular mosaic uses identical T-shaped tiles on a '+board+'.',
+       'A craft club wants to cover every square of a '+board+' using T-shaped pieces.',
+       'A puzzle designer prepares a '+board+' to be filled with the same T-shaped tile.',
+       'An artist is making a rectangular pattern on a '+board+' from copies of one T-shaped motif.',
+       'A school floor-plan model uses a '+board+' and tiles made from four joined squares in a T.',
+       'A board-game maker needs a complete covering of a '+board+' with identical T-shaped pieces.',
+       'A pupil claims that the '+board+' can be tiled completely with the T-shaped pieces shown.',
+       'A decorative panel is divided into a '+board+'. Its maker wants to fill it with T-shaped tiles.',
+       'Imagine assembling a rectangular mat on a '+board+' from identical four-square T shapes.',
+       'A tiling competition asks entrants to fill a '+board+' using only the pictured T-shaped tile.',
+       'A rectangular display has a '+board+' printed on it. The whole display must be covered with T-shaped paper pieces.',
+       'A designer plans a repeating pattern of T shapes across a '+board+'.',
+       'The workshop has a rectangular '+board+' and a supply of identical T-shaped pieces.',
+       'A class explores whether copies of the T shape can cover a rectangular '+board+' exactly.',
+       'A rectangular puzzle tray has a '+board+' of unit squares. Every tile has the T shape shown.',
+       'A model-maker wants a gap-free arrangement of T-shaped pieces on a '+board+'.'
+     ],narrow=[
+       'A narrow mosaic strip contains '+W+' columns and two rows of unit squares.',
+       'A puzzle tray is only two squares high and '+W+' squares wide.',
+       'A pupil tries to pack T-shaped tiles onto a '+board+'.',
+       'A designer wants to cover as much as possible of a two-row strip of '+W+' columns.',
+       'A craft club is making a border that is '+W+' unit squares long and two squares wide.',
+       'A rectangular shelf has room for a '+board+' of unit squares.',
+       'A game board has two rows, each containing '+W+' squares. Only the pictured T-shaped pieces are available.',
+       'A maker discovers that a long rectangular strip is too narrow for some orientations of a T-shaped tile. The strip has a '+board+'.',
+       'An artist has a '+board+' and wants to use the greatest possible number of whole T shapes.',
+       'A tiling puzzle uses a '+board+' and a supply of identical four-square T-shaped pieces.',
+       'A school display has a two-square-wide border with '+W+' columns.',
+       'Imagine laying T-shaped pieces along a strip of '+W+' columns and two rows.',
+       'A class investigates whether all the squares in a '+board+' can be covered using T shapes.',
+       'A rectangular strip of '+W*2+' unit squares is arranged in two rows of '+W+'.',
+       'A rectangular puzzle has a height of two unit squares and a length of '+W+' unit squares.',
+       'A designer needs the most efficient arrangement of whole T-shaped tiles in a '+board+'.'
+     ];
+     const prompt=wording(strip?narrow:repeat)+rules+(strip?'Find (a) the upper bound from area alone, (b) the actual maximum number of whole tiles that fit and (c) the number of squares left uncovered. Sketch or explain why no larger arrangement is possible.':'Find (a) the number of 4 × 4 blocks in the board, (b) the number of T-shaped tiles in a complete covering and (c) the number of uncovered unit squares. Sketch a way to tile one 4 × 4 block exactly, and explain how repeating it covers the whole board.');
+     const parts=strip?[part('a) Area-only upper bound',bound,'number'),part('b) Actual maximum',N,'number'),part('c) Uncovered squares',unused,'number')]:[part('a) 4 × 4 blocks',W*H/16,'number'),part('b) Tiles in a complete covering',N,'number'),part('c) Uncovered squares',unused,'number')];
+     const note=strip?'Area gives an upper bound of '+bound+' tiles. In a two-row strip every T must have a horizontal bar of three squares and a stem in the other row. Its central column occupies both rows, so it cannot be an end column or next to another central column. There are '+(W-2)+' eligible interior columns; at most '+N+' non-adjacent centres can be chosen. Use every other interior column and alternate top and bottom bars to attain '+N+' tiles. '+W*H+' − 4 × '+N+' = '+unused+' squares remain.':'A 4 × 4 block can be covered exactly by four T tiles (see the solution diagram). The board contains '+W/4+' × '+H/4+' = '+W*H/16+' disjoint blocks. Repeat the block without gaps or overlap. There are '+N+' tiles, covering '+W*H+' unit squares, with no uncovered squares.';
+     return {points:[[0,0],[W,0],[W,H],[0,H]],unitCells,tiles,parts,prompt,note};
+   }
    if(d.type==='linked-rectangle-algebra'){
      const a=d.baseLength,b=d.length,c=d.offset,x=d.factor,k=(a-b)*x+c,w=a*x+c,h=d.height,p=2*(w+h),A=w*h,expr=(n,k)=>(n===1?'x':n+'x')+' + '+k,first=expr(a,c),second=expr(b,k);
      const intro=wording([
@@ -3680,6 +3734,24 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(['linked-tetromino-repeat','linked-tetromino-strip'].includes(type)){
+     const W=d.width,H=d.height,s=Math.min(360/W,240/H),x=265-W*s/2,y=220-H*s/2,us=34,ux=635-1.5*us,uy=220-us,colors=['#87bfb1','#93b5df','#e3b97e','#c3a8cf'];
+     const cells=(tile,ox,oy,scale,fill,answer=false)=>{
+       const occupied=new Set(tile.map(p=>p.join(',')));
+       for(const [a,b] of tile){
+         add('rect',{x:ox+a*scale,y:oy+b*scale,width:scale,height:scale,fill,'fill-opacity':.72,stroke:'none',...(answer?{'data-ag-linked-answer':'1','data-ag-tetromino-cell':'1'}:{})});
+         for(const [dx,dy,start,end] of [[0,-1,[0,0],[1,0]],[1,0,[1,0],[1,1]],[0,1,[1,1],[0,1]],[-1,0,[0,1],[0,0]]])if(!occupied.has((a+dx)+','+(b+dy)))line([ox+(a+start[0])*scale,oy+(b+start[1])*scale],[ox+(a+end[0])*scale,oy+(b+end[1])*scale],ink,2.3,answer?{'data-ag-linked-answer':'1'}:{});
+       }
+     };
+     text(265,44,'Board: '+W+' × '+H,24,{'font-weight':700});text(635,44,'One T tile',24,{'font-weight':700});
+     if(teacher)m.tiles.forEach((t,i)=>cells(t,x,y,s,colors[i%colors.length],true));
+     for(let i=0;i<=W;i++)line([x+i*s,y],[x+i*s,y+H*s],ink,i===0||i===W?2:0.8);
+     for(let j=0;j<=H;j++)line([x,y+j*s],[x+W*s,y+j*s],ink,j===0||j===H?2:0.8);
+     cells(m.unitCells,ux,uy,us,'#87bfb1');
+     line([ux+us,uy],[ux+us,uy+us],ink,.9);line([ux+2*us,uy],[ux+2*us,uy+us],ink,.9);line([ux+us,uy+us],[ux+2*us,uy+us],ink,.9);
+     if(teacher)text(265,390,m.tiles.length+' tiles · '+(W*H-4*m.tiles.length)+' uncovered',23,{'data-ag-linked-answer':'1'});
+     return frame(0,0,800,420);
+   }
    if(type==='linked-rectangle-algebra'){
      polygon(pts);dim(0,m.expressions[0]+' cm',[400,550]);dim(2,m.expressions[1]+' cm',[400,-150]);dim(1,d.height+' cm',[900,210]);
      if(teacher){const y=Math.max(...pts.map(p=>p[1]))+105;text(400,y,'x = '+m.parts[0].answer+'; horizontal length = '+m.parts[1].answer+' cm',20,{'data-ag-linked-answer':'1'});return polygonFrame([...pts,[120,y],[680,y]],90)}
