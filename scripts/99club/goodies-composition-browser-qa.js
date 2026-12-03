@@ -5586,7 +5586,7 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       const statementTask=row=>({type:M.QUAD_REASONING.includes(row)?'quad-reasoning':'geometry-reasoning',quadStatement:row.id,reasoningId:row.id});
       for(const row of reasoningRows){
         const task=statementTask(row),m=M.geometryReasoning(row.id);
-        if(['three-right','two-obtuse','triangle-three-right'].includes(row.id)){assert(M.reasoningDrawingCheck(M.labEmpty(true),task).manual,'Impossible angle premise requires proof rather than invented drawing');continue}
+        if(['three-right','two-obtuse','triangle-three-right','equilateral-obtuse'].includes(row.id)){assert(M.reasoningDrawingCheck(M.labEmpty(true),task).manual,'Impossible angle premise requires proof rather than invented drawing');continue}
         const groups=m.examples.flatMap(ex=>ex.points.map(p=>ex.points.length===2?p.map(([x,y])=>[40*x,40*y]):p));
         const st=evidenceState(groups),result=M.reasoningDrawingCheck(st,task);
         assert(result.complete,'Valid drawn witnesses accepted: '+row.id+' '+result.message);
