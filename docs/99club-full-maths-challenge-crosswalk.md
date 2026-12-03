@@ -262,7 +262,17 @@ The shared coordinate-set response accepts distinct integer coordinate pairs in 
 
 | Family | Owner | Authored stems | Evidence | Remaining |
 |---|---|---:|---|---|
-| linked-tetromino-repeat | Geometry Lab | 16 | Pending CI; every generated rectangle is tiled by translations of an exact 4 × 4 construction, independently checked unit-cell occupancy and T adjacency | Manual print/touch review; optional interactive tile manipulation |
-| linked-tetromino-strip | Geometry Lab | 16 | Pending CI; valid alternating placement and proof via nonadjacent centre columns, independently checked by exhaustive memoised occupancy search | Manual print/touch review; optional interactive tile manipulation |
+| linked-tetromino-repeat | Geometry Lab | 16 | PR #607 merged; every generated rectangle is tiled by translations of an exact 4 × 4 construction, independently checked unit-cell occupancy and T adjacency | Manual print/touch review; optional interactive tile manipulation |
+| linked-tetromino-strip | Geometry Lab | 16 | PR #607 merged; valid alternating placement and proof via nonadjacent centre columns, independently checked by exhaustive memoised occupancy search | Manual print/touch review; optional interactive tile manipulation |
 
 The narrow strip deliberately distinguishes the area-only upper bound from a constructive maximum. Area divisibility alone is not a tiling proof. These reasoning tasks reuse the Geometry Lab renderer and assessment; they do not introduce a draggable tile-placement editor. The existing Geoboard cutting families remain the owner for actual geometric cuts.
+
+## Clock geometry and rotational ratios ledger
+
+| Family | Owner | Authored stems | Assessment and evidence | Remaining |
+|---|---|---:|---|---|
+| clock-angle-pair | Clock & time | 16 | Pending CI; 256 seeded cases, independent vector angle oracle; smaller/reflex angles including half-degrees; exact continuous hour hand, live assessment and teacher-only arc | Manual touch/print review |
+| clock-minute-hand-turn | Clock & time | 16 | Pending CI; 256 seeded cases, clockwise/anticlockwise rotation of minute ray with hour ray explicitly fixed; independent angle oracle and teacher-only rotated ray | Manual touch/print review |
+| linked-gear-train | Geometry Lab | 16 | Pending CI; 72 seeded cases, exact tooth-pitch conservation across two external meshes, integer total rotations and proportional schematic pitch circles | Direction explanation assessed by teacher; manual touch/print review |
+
+A frozen clock geometry task is not an elapsed-time task. A gear train diagram is a pitch-circle schematic, not a mechanical CAD/tooth profile; direction reasoning is explicitly requested but the three numeric fields assess tooth pitches and total angles. Real-time clock angle geometry uses 0.5° per minute for the hour hand and 6° per minute for the minute hand.
