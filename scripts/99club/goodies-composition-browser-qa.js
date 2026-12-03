@@ -2012,6 +2012,19 @@ async function run(){
         undoNote();assert(note()?.textContent==='x + 45° = 180°','Undo removal restores note');
         doc.querySelector('[data-ag-aux="erase"]').click();tap(paperPoint);assert(!note(),'Paper eraser also removes a text note');
         assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Text operations never alter given question geometry');
+        select('arrow');const arrowStart=[300,80],arrowEnd=[400,110],newTail=[300,160],arrow=()=>layer.querySelector('[data-ag-aux-arrow]'),pointAttr=k=>arrow().getAttribute('data-ag-aux-arrow-'+k).split(',').map(Number),near=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<2;
+        tap(arrowStart);
+        const previewPoint=new iw.DOMPoint(...arrowEnd).matrixTransform(inspectSvg.getScreenCTM());inspectSvg.dispatchEvent(new iw.PointerEvent('pointermove',{bubbles:true,cancelable:true,pointerType:'touch',clientX:previewPoint.x,clientY:previewPoint.y}));
+        assert(layer.querySelector('[data-ag-aux-arrow-preview]')&&!arrow(),'Pointer arrow previews before committing');
+        tap(arrowEnd);assert(arrow()&&near(pointAttr('start'),arrowStart)&&near(pointAttr('end'),arrowEnd)&&!layer.querySelector('[data-ag-aux-arrow-preview]'),'Two arbitrary points create a paper pointer arrow');
+        assert(!layer.querySelector('[data-ag-aux-edge-guide]')&&!layer.querySelector('[data-ag-aux-mark="segment"]'),'Paper arrows are not geometric straight-line construction marks');
+        select('arrow-edit');tap([350,95]);assert(arrow().hasAttribute('data-ag-aux-arrow-selected'),'Arrow shaft can be selected');
+        noteAction('move').click();tap(newTail);assert(near(pointAttr('start'),newTail)&&near(pointAttr('end'),[400,190]),'Moving a pointer arrow preserves its direction and length');
+        undoNote();assert(near(pointAttr('start'),arrowStart)&&near(pointAttr('end'),arrowEnd),'Undo restores original arrow position');
+        tap([350,95]);noteAction('remove').click();assert(!arrow()&&layer.querySelector('[data-ag-aux-annotation="angle1"]'),'Remove pointer arrow without changing mathematical marks');
+        undoNote();assert(arrow(),'Undo restores removed pointer arrow');
+        doc.querySelector('[data-ag-aux="erase"]').click();tap([350,95]);assert(!arrow(),'Eraser hits the pointer arrow shaft');
+        assert(inspectSvg.querySelector('[data-ag-inspect-polygon]').getAttribute('points')===questionOutline,'Paper arrow operations leave question geometry unchanged');
         doc.querySelector('[data-ag-inspect="clear"]').click();assert(!layer.children.length,'Clear removes pupil annotations, not question diagram');
       }
 
