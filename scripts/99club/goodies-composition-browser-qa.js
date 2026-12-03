@@ -6083,6 +6083,54 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       state.restore('coordinates',marked);await tick();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Saved unordered answer remains correct');
     }
 
+    // Independent grid-cell occupancy and mirror equations, both grid scopes.
+    for(const type of ['coordinate-composite-region','coordinate-infer-mirror'])for(const scope of ['first','four']){
+      const variants=new Map(),orientations=new Set(),lo=scope==='first'?0:-10;
+      for(let i=0;i<256;i++){
+        const d=model.generate(type,{scope},rng),c=d.challenge,p=d.diagram.points;
+        assert(p.length===6&&new Set(p.map(pair)).size===6&&p.every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>lo&&v.x<10&&v.y>lo&&v.y<10),'Six distinct interior integer grid vertices');
+        if(type==='coordinate-composite-region'){
+          const e=p.map((v,j)=>[p[(j+1)%6].x-v.x,p[(j+1)%6].y-v.y]),perimeter=e.reduce((s,v)=>s+Math.abs(v[0])+Math.abs(v[1]),0);
+          assert(e.every(v=>(v[0]===0)!==(v[1]===0))&&e.every((v,j)=>v[0]*e[(j+1)%6][0]+v[1]*e[(j+1)%6][1]===0),'Every side is a positive axis-aligned length and adjacent sides perpendicular');
+          const inside=(x,y)=>{let result=false;for(let j=0,k=p.length-1;j<p.length;k=j++){const a=p[j],b=p[k];if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)result=!result}return result};
+          let cells=0;for(let y=lo;y<10;y++)for(let x=lo;x<10;x++)if(inside(x+.5,y+.5))cells++;
+          const signed=p.reduce((s,v,j)=>s+v.x*p[(j+1)%6].y-v.y*p[(j+1)%6].x,0)/2,turns=e.map((v,j)=>Math.sign(v[0]*e[(j+1)%6][1]-v[1]*e[(j+1)%6][0]));
+          assert(cells===Math.abs(signed)&&cells>0&&turns.filter(v=>v!==Math.sign(signed)).length===1,'Region has exactly one concave corner and area matches independent unit cell occupancy');
+          assert(c.regionParts[0].answer===cells&&c.regionParts[1].answer===perimeter,'Area and perimeter equal independent geometric oracles');
+          const [a,b]=c.regionPartition;
+          assert(b.x===p[3].x&&b.y===p[3].y&&a.y===b.y&&inside((a.x+b.x)/2,a.y+.01)&&inside((a.x+b.x)/2,a.y-.01),'Teacher partition reaches the inward corner through the interior');
+          const spec=ck.pupilSpec('ordered-parts',{parts:c.regionParts});
+          assert(ck.pupilAnswerCorrect(spec,[String(cells),String(perimeter)],c.answer)&&!ck.pupilAnswerCorrect(spec,[String(cells+1),String(perimeter)],c.answer)&&!ck.pupilAnswerCorrect(spec,[String(cells),String(perimeter+1)],c.answer),'Both region answers independently assessed');
+          orientations.add(turns[0]+':'+Math.sign(e[0][0]));
+        }else{
+          const m=c.mirrorLine,valid=opt=>{const [axis,value]=opt.split(' = '),k=Number(value),other=axis==='x'?'y':'x';return p.slice(0,3).every((a,j)=>a[other]===p[j+3][other]&&a[axis]+p[j+3][axis]===2*k&&a[axis]!==p[j+3][axis])};
+          assert(m.min===lo&&m.max===10&&m.k>=lo&&m.k<=10&&new Set(c.mirrorChoices).size===4&&c.mirrorChoices.filter(valid).length===1&&valid(c.answer),'Unique mirror equation among four distinct choices');
+          const spec=ck.pupilSpec('choice',{choices:c.mirrorChoices});
+          assert(c.mirrorChoices.every(opt=>ck.pupilAnswerCorrect(spec,[opt],c.answer)===valid(opt)),'Choice marking matches exact inverse reflection');
+          orientations.add(m.axis);
+        }
+        variants.set(c.wording,true);
+      }
+      assert(variants.size===16&&orientations.size===(type==='coordinate-composite-region'?4:2),'All sixteen stems and geometric orientations generated on each grid');
+    }
+    for(const [type,category] of [['coordinate-composite-region','reason'],['coordinate-infer-mirror','transform']]){
+      doc.querySelector('[data-co-challenge-cat="'+category+'"]').click();doc.querySelector('[data-co-challenge-type="'+type+'"]').click();doc.getElementById('co-generate').click();await tick();
+      const original=JSON.parse(JSON.stringify(cap())),c=original.challenge,check=doc.querySelector('[data-gd-pupil-check]'),isRegion=type==='coordinate-composite-region',tag=isRegion?'region-partition':'mirror-line',selector='[data-co-'+tag+']';
+      assert(c.type===type&&original.diagram.points.length===6&&check.disabled&&!doc.querySelector(selector),'Fresh coordinate task hides construction evidence');
+      if(isRegion){
+        const fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],put=(i,v)=>{fields[i].value=String(v);fields[i].dispatchEvent(new w.Event('input',{bubbles:true}))};
+        assert(fields.length===2,'Separate area and perimeter fields');put(0,c.regionParts[0].answer);assert(check.disabled,'Partial response not checked');put(1,c.regionParts[1].answer+1);check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-wrong'),'Incorrect perimeter rejected');put(1,c.regionParts[1].answer);
+      }else{
+        const choices=[...doc.querySelectorAll('[data-gd-pupil-choice]')];assert(choices.length===4,'Four unique mirror equations presented');choices.find(el=>el.dataset.gdPupilChoice!==c.answer).click();check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-wrong'),'Wrong mirror rejected');choices.find(el=>el.dataset.gdPupilChoice===c.answer).click();
+      }
+      check.click();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct region or reflection answer accepted');
+      const marked=state.capture('coordinates');doc.querySelector('[data-board-action="reveal"]').click();await tick();
+      assert(doc.querySelector(selector)&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reveal adds working without mutating givens');
+      const item=P.record('coordinates','challenge',model.generate(type,{scope:'four'},rng)),pupil=P.renderItem(item,false),teacher=P.answerGraphic(item);
+      assert(pupil.querySelectorAll('[data-co-paper-point]').length===6&&teacher.querySelectorAll('[data-co-paper-point]').length===6&&!pupil.querySelector(selector)&&teacher.querySelector(selector),'Teacher-only construction evidence in print');
+      state.restore('coordinates',marked);await tick();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct assessment persists after save and restore');
+    }
+
     api.remove(fixture.record.id);
   }
   const qaRuler=await addForSave('measurement'),rulerDoc=qaRuler.doc;
