@@ -4598,11 +4598,31 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
  function squareGeometry(o,base,kind,corner=0,hand=1){const angles=kind==='square45'?[90,45,45]:[90,30,60],opening=angles[corner],other=angles[(corner+1)%3],last=angles[(corner+2)%3],scale=140/Math.sin(angles[2]*D),edge=scale*Math.sin(last*D),r=scale*Math.sin(other*D);const exact=(length,angle)=>[o[0]+length*Math.cos(angle*D),o[1]-length*Math.sin(angle*D)];return {angles,opening,other,last,v:exact(edge,base),w:exact(r,base+hand*opening)}}
  function drawSquare(layer,o,base,kind,corner=0,hand=1){const {opening,other,last,v,w}=squareGeometry(o,base,kind,corner,hand),g=G.instruments.setSquare(layer,{points:[o,v,w],angles:[opening,other,last],unitsPerCm:LAB_UNIT,kind});g.setAttribute('pointer-events','none');return g}
  // One floating-palette implementation for free, fixed and constrained geometry.
+ function geometryPanelBounds(overlay,panel){
+   const parent=panel.offsetParent||overlay,b=parent.getBoundingClientRect(),sx=b.width/(parent.offsetWidth||b.width||1),sy=b.height/(parent.offsetHeight||b.height||1);
+   if(!sx||!sy||!parent.clientWidth||!parent.clientHeight)return null;
+   const originX=b.left+parent.clientLeft*sx-parent.scrollLeft*sx,originY=b.top+parent.clientTop*sy-parent.scrollTop*sy;
+   const area=overlay.getBoundingClientRect(),win=overlay.ownerDocument.defaultView;
+   let left=area.left,top=area.top,right=area.right,bottom=area.bottom;
+   // Work in screen coordinates while intersecting real clipping ancestors.
+   // Do not clamp normal document scrolling to the browser viewport.
+   for(let node=overlay;node&&node!==overlay.ownerDocument.body&&node!==overlay.ownerDocument.documentElement;node=node.parentElement){
+     const style=win.getComputedStyle(node),r=node.getBoundingClientRect(),x=r.width/(node.offsetWidth||r.width||1),y=r.height/(node.offsetHeight||r.height||1);
+     if(/hidden|clip|auto|scroll/.test(style.overflowX)){left=Math.max(left,r.left+node.clientLeft*x);right=Math.min(right,r.left+(node.clientLeft+node.clientWidth)*x)}
+     if(/hidden|clip|auto|scroll/.test(style.overflowY)){top=Math.max(top,r.top+node.clientTop*y);bottom=Math.min(bottom,r.top+(node.clientTop+node.clientHeight)*y)}
+   }
+   if(right<=left||bottom<=top)return null;
+   return {sx,sy,originX,originY,left:(left-originX)/sx,top:(top-originY)/sy,right:(right-originX)/sx,bottom:(bottom-originY)/sy};
+ }
  function clampGeometryPanel(overlay,panel){
    if(!overlay||panel.hidden||panel.style.display==='none')return;
-   const b=overlay.getBoundingClientRect();if(!b.width||!b.height)return;panel.style.maxHeight=Math.max(0,b.height-8)+'px';const r=panel.getBoundingClientRect();if(!r.width||!r.height)return;
-   panel.style.left=Math.max(4,Math.min(r.left-b.left,b.width-r.width-4))+'px';
-   panel.style.top=Math.max(4,Math.min(r.top-b.top,b.height-r.height-4))+'px';
+   const bounds=geometryPanelBounds(overlay,panel);if(!bounds)return;
+   const {sx,sy,originX,originY,left,top,right,bottom}=bounds;
+   panel.style.maxHeight=Math.max(0,bottom-top-8)+'px';
+   panel.style.setProperty('--gd-ag-panel-available-width',Math.max(0,right-left-8)+'px');
+   const r=panel.getBoundingClientRect();if(!r.width||!r.height)return;
+   panel.style.left=Math.max(left+4,Math.min((r.left-originX)/sx,right-r.width/sx-4))+'px';
+   panel.style.top=Math.max(top+4,Math.min((r.top-originY)/sy,bottom-r.height/sy-4))+'px';
  }
  function geometryPalette(overlay,title,nodes,left,top,{dynamic=false,onClose=null,collapsible=true}={}){
    const panel=document.createElement('section');panel.className='gd-ag-full-panel';panel.dataset[dynamic?'agDynamicPanel':'agFullPanel']=title;panel.style.left=left;panel.style.top=top;panel.setAttribute('aria-label',title);
@@ -4613,8 +4633,9 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    fold.onclick=()=>{content.hidden=!content.hidden;sync();clampGeometryPanel(overlay,panel)};
    panel.addEventListener('pointerdown',()=>{for(const other of overlay.querySelectorAll('.gd-ag-full-panel'))other.style.zIndex=other===panel?'3':'2'});
    let drag=null;head.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.button!==0)return;const r=panel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};try{head.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
-   head.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const b=overlay.getBoundingClientRect();panel.style.left=e.clientX-b.left-drag.x+'px';panel.style.top=e.clientY-b.top-drag.y+'px';clampGeometryPanel(overlay,panel)});
+   head.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const b=geometryPanelBounds(overlay,panel);if(!b)return;panel.style.left=(e.clientX-b.originX-drag.x)/b.sx+'px';panel.style.top=(e.clientY-b.originY-drag.y)/b.sy+'px';clampGeometryPanel(overlay,panel)});
    for(const t of ['pointerup','pointercancel','lostpointercapture'])head.addEventListener(t,e=>{if(drag?.id===e.pointerId)drag=null});
+   if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>{if(!panel.isConnected){observer.disconnect();return}clampGeometryPanel(overlay,panel)});observer.observe(panel);observer.observe(overlay)}
    return panel;
  }
  function geometryNavigation(){
