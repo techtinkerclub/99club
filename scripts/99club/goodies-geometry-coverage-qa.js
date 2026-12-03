@@ -87,6 +87,15 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
   }
+  if(id==='linked-gear-train'){
+   const m=M.linkedGeometry(t),[A,B,C]=m.counts,[a,b,c]=m.turns,parts=t.parts.map(p=>p.answer);
+   assert(new Set(m.counts).size===3&&m.counts.every(n=>Number.isInteger(n)&&n>0)&&m.turns.every(n=>Number.isInteger(n)&&n>0),'Distinct positive tooth counts and exact integer total rotations');
+   assert(A*a===B*b&&B*b===C*c&&parts[0]*360===A*a&&parts[1]===b&&parts[2]===c,'Independent tooth-pitch conservation across each contact and exact angle answers');
+   assert(m.note.includes('anticlockwise')&&m.note.includes('clockwise'),'Worked explanation retains alternating external mesh directions');
+   const variants=Array.from({length:16},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===16&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Sixteen distinct wordings preserve the gear model and solutions');
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved gear wording reproducible');
+  }
   if(['linked-tetromino-repeat','linked-tetromino-strip'].includes(id)){
    const m=M.linkedGeometry(t),W=t.width,H=t.height,strip=id==='linked-tetromino-strip',occupied=new Set();
    assert(m.tiles.length>0&&M.polygonArea(m.points)===W*H,'Board area agrees with geometry');
