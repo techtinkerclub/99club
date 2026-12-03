@@ -5994,7 +5994,22 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       if(type==='inverse-translation')assert(!/\b0 (left|right|up|down)\b/.test(c.prompt),'Translation prompt omits zero components');
     }
     assert(orientationCoverage.size===8&&[...orientationCoverage].every(([key,s])=>s.size===(key.endsWith('rectangle-corner')?2:3)),'Both grids cover horizontal, vertical and diagonal cases where applicable');
-    for(const [type,category,count] of [['coordinate-missing-endpoint','reason',2],['coordinate-rectangle-corner','reason',3],['coordinate-midpoint','reason',2],['inverse-translation','transform',1]]){
+    // Check tilted squares against an independent geometric oracle on both grids.
+    for(const scope of ['first','four']){
+      const wording=new Map(),patterns=new Set(),lo=scope==='four'?-10:0;
+      for(let i=0;i<256;i++){
+        const d=model.generate('coordinate-tilted-square',{scope},rng),c=d.challenge,p=[...d.diagram.points,c.solutionPoint];
+        assert(p.length===4&&p.every(v=>Number.isInteger(v.x)&&Number.isInteger(v.y)&&v.x>lo&&v.x<10&&v.y>lo&&v.y<10),'All tilted square corners lie on interior integer grid points');
+        const e=p.map((v,j)=>({x:p[(j+1)%4].x-v.x,y:p[(j+1)%4].y-v.y})),norm=v=>v.x*v.x+v.y*v.y,dot=(a,b)=>a.x*b.x+a.y*b.y;
+        assert(e.every(v=>v.x&&v.y&&norm(v)===norm(e[0]))&&e.every((v,j)=>dot(v,e[(j+1)%4])===0),'Tilted square has four equal slanted sides and four right angles');
+        assert(p[0].x+p[2].x===p[1].x+p[3].x&&p[0].y+p[2].y===p[1].y+p[3].y,'Diagonals share their midpoint');
+        assert(c.answer==='('+p[3].x+', '+p[3].y+')'&&c.solutionExplanation.includes(c.answer),'Answer and worked solution agree with independent square geometry');
+        assert(!wording.has(c.wording)||wording.get(c.wording)===c.prompt,'Wording id is reproducible');
+        wording.set(c.wording,c.prompt);patterns.add(Math.sign(e[0].x)+','+Math.sign(e[0].y));
+      }
+      assert(wording.size===16&&new Set(wording.values()).size===16&&patterns.size===4,'All sixteen authored stems and all four slant directions are represented on each grid');
+    }
+    for(const [type,category,count] of [['coordinate-missing-endpoint','reason',2],['coordinate-rectangle-corner','reason',3],['coordinate-tilted-square','reason',3],['coordinate-midpoint','reason',2],['inverse-translation','transform',1]]){
       doc.querySelector('[data-co-challenge-cat="'+category+'"]').click();
       doc.querySelector('[data-co-challenge-type="'+type+'"]').click();doc.getElementById('co-generate').click();await tick();
       const original=JSON.parse(JSON.stringify(cap())),fields=[...doc.querySelectorAll('[data-gd-pupil-field]')],check=doc.querySelector('[data-gd-pupil-check]');
@@ -6012,15 +6027,15 @@ pp.querySelector('[data-ag-pythagoras-details]').open=true;assert(pp.querySelect
       doc.querySelector('[data-board-action="reveal"]').click();await tick();
       const overlay=doc.querySelector('[data-co-reasoning-answer]');
       assert(overlay&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reveal overlays solution without changing givens');
-      assert(overlay.querySelector('text').textContent===({'coordinate-midpoint':'M','coordinate-missing-endpoint':'B','coordinate-rectangle-corner':'D','inverse-translation':'A'}[type]),'Live answer uses a concise point label');
+      assert(overlay.querySelector('text').textContent===({'coordinate-midpoint':'M','coordinate-missing-endpoint':'B','coordinate-rectangle-corner':'D','coordinate-tilted-square':'D','inverse-translation':'A'}[type]),'Live answer uses a concise point label');
       if(type==='inverse-translation')assert(doc.querySelector('[data-co-inverse-path]'),'Reveal illustrates the reverse move');
       if(type==='coordinate-missing-endpoint')assert(doc.querySelector('[data-co-endpoint-segment]')&&doc.querySelector('[data-co-endpoint-completion]'),'Reveal extends the segment through the midpoint');
-      if(type==='coordinate-rectangle-corner')assert(doc.querySelectorAll('[data-co-rectangle-side]').length===2&&doc.querySelectorAll('[data-co-rectangle-completion]').length===2,'Reveal completes both missing rectangle sides');
+      if(['coordinate-rectangle-corner','coordinate-tilted-square'].includes(type))assert(doc.querySelectorAll('[data-co-rectangle-side]').length===2&&doc.querySelectorAll('[data-co-rectangle-completion]').length===2,'Reveal completes both missing rectangle sides');
       const item=P.record('coordinates','challenge',model.generate(type,{scope:'first'},rng)),pupil=P.renderItem(item,false),teacher=P.answerGraphic(item);
       assert(pupil.querySelectorAll('[data-co-paper-point]').length===count&&teacher.querySelectorAll('[data-co-paper-point]').length===count+1,'Only teacher print includes solution point');
       if(type==='coordinate-midpoint')assert(pupil.querySelector('[data-co-midpoint-segment]')&&teacher.querySelector('[data-co-midpoint-segment]'),'Both diagrams retain original segment');
       if(type==='coordinate-missing-endpoint')assert(pupil.querySelector('[data-co-endpoint-segment]')&&!pupil.querySelector('[data-co-endpoint-completion]')&&teacher.querySelector('[data-co-endpoint-completion]'),'Only teacher paper extends the segment to B');
-      if(type==='coordinate-rectangle-corner')assert(pupil.querySelectorAll('[data-co-rectangle-side]').length===2&&!pupil.querySelector('[data-co-rectangle-completion]')&&teacher.querySelectorAll('[data-co-rectangle-completion]').length===2,'Only teacher paper completes rectangle ABCD');
+      if(['coordinate-rectangle-corner','coordinate-tilted-square'].includes(type))assert(pupil.querySelectorAll('[data-co-rectangle-side]').length===2&&!pupil.querySelector('[data-co-rectangle-completion]')&&teacher.querySelectorAll('[data-co-rectangle-completion]').length===2,'Only teacher paper completes rectangle ABCD');
       doc.querySelector('[data-board-action="reveal"]').click();await tick();assert(!doc.querySelector('[data-co-reasoning-answer],[data-co-inverse-path],[data-co-endpoint-completion],[data-co-rectangle-completion]'),'Hide removes solution overlay and working path');
       state.restore('coordinates',marked);await tick();assert(doc.querySelector('.gd-pupil-feedback').classList.contains('is-correct')&&JSON.stringify(cap().diagram)===JSON.stringify(original.diagram),'Reopen preserves assessed reasoning and givens');
     }
