@@ -504,7 +504,7 @@ const FAMILIES=[
  ['linked-triangle-tiles','Triangular tiles: area and number needed','polygon',6],['linked-wire-rectangle','Wire rectangle: perimeter, ratio and area','polygon',6],['linked-pinwheel-frame','Four rotated tiles: inner and outer perimeter','polygon',6],
  ['linked-radial-fraction','Unpartitioned polygons: shaded fraction and percentage','polygon',6],['linked-parallel-equal-angles','Parallel lines with repeated unknown angles','polygon',6],['linked-hexagon-chain','Growing hexagon chains: shared edges and perimeter','polygon',6],
  ['linked-boundary-posts','Equal spacing around a closed boundary','polygon',6],['linked-reverse-area-percent','Reverse percentage: area and missing dimension','polygon',6],['linked-crossed-triangles','Crossed triangles: three linked angles','polygon',6],
- ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6],['linked-rectangle-algebra','Rectangle: solve equal opposite side expressions','polygon',7],['linked-tiled-area-units','Tiled surface: fractions and square unit conversions','polygon',6],['linked-tetromino-repeat','T-shaped tiles: prove a complete rectangular tiling','polygon',6],['linked-tetromino-strip','T-shaped tiles: maximum packing in a narrow strip','polygon',6],['linked-gear-train','Meshed gears: tooth counts and rotational ratios','polygon',6],['linked-cuboid-face-areas','Cuboid: reverse dimensions from face areas','polygon',6],['linked-cuboid-packing','Cuboid packing: compare all uniform orientations','polygon',6]
+ ['route-direction','Compass directions along a route','polygon',5],['measure-route-distance','Measure a route and return journey','polygon',6],['route-compass-turn','Compass turns: angle and direction','polygon',5],['linked-overlapping-regular-shapes','Overlapping square and equilateral triangle: linked angles','polygon',6],['linked-shared-height-regions','Triangles with a common height: shaded and remaining areas','polygon',6],['linked-hexagon-triangle-mosaic','Hexagon and triangle mosaic: area and fraction','polygon',6],['linked-rectangle-packing-grid','Rectangular packing: compare two grid orientations','polygon',6],['linked-rectangle-packing-mixed','Rectangular packing: prove a maximum with rotated tiles','polygon',6],['linked-triangle-angle-ratio','Triangle angles in a given ratio','polygon',6],['linked-point-angle-ratio','Angles around a point in a given ratio','polygon',6],['linked-rectangle-algebra','Rectangle: solve equal opposite side expressions','polygon',7],['linked-tiled-area-units','Tiled surface: fractions and square unit conversions','polygon',6],['linked-tetromino-repeat','T-shaped tiles: prove a complete rectangular tiling','polygon',6],['linked-tetromino-strip','T-shaped tiles: maximum packing in a narrow strip','polygon',6],['linked-gear-train','Meshed gears: tooth counts and rotational ratios','polygon',6],['linked-cuboid-face-areas','Cuboid: reverse dimensions from face areas','polygon',6],['linked-cuboid-packing','Cuboid packing: compare all uniform orientations','polygon',6],['linked-cube-net-opposites','Cube net: identify opposite faces','polygon',6],['linked-cube-net-choice','Cube nets: choose the foldable arrangement','polygon',6]
 ];
 const rand=(rng,a,b)=>a+Math.floor(rng()*(b-a+1)),pick=(rng,a)=>a[rand(rng,0,a.length-1)];
 function settings(s={}){return {level:LEVELS.some(x=>x[0]===s.level)?s.level:'medium',mode:MODES.some(x=>x[0]===s.mode)?s.mode:'angle',year:YEARS.some(x=>x[0]===String(s.year))?String(s.year):'custom',enrichment:s.enrichment===true||s.enrichment===1||s.enrichment==='1'||s.enrichment==='true'}}
@@ -629,7 +629,13 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
  if(type==='parallel-count'){const shape=pick(rng,['Square','Rectangle','Rhombus (not square)','Parallelogram (not rectangle)','Trapezium']);return task({shape},'How many pairs of parallel sides does this shape have?',shape==='Trapezium'?1:2,'Parallel sides remain the same distance apart.')}
  if(type.startsWith('linked-')){
    let extra;
-   if(type==='linked-cuboid-face-areas'){
+   if(['linked-cube-net-opposites','linked-cube-net-choice'].includes(type)){
+     const catalog=cubeNetCatalogue(),shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(rng,0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+     const make=valid=>{const cells=cubeNetTransform(pick(rng,catalog.filter(n=>n.valid===valid)).cells,rand(rng,0,7)),labels=shuffle([1,2,3,4,5,6]);return cells.map(([x,y],i)=>[x,y,labels[i]])};
+     const nets=[make(true)];if(type==='linked-cube-net-choice'){nets.push(make(false));if(rng()<.5)nets.reverse()}
+     extra={nets,wording:rand(rng,0,15)};
+   }
+   else if(type==='linked-cuboid-face-areas'){
      const max=cfg.level==='easy'?6:cfg.level==='hard'?15:10;
      extra={width:rand(rng,2,max),height:rand(rng,2,max),length:rand(rng,2,max),wording:rand(rng,0,15)};
    }
@@ -2293,10 +2299,96 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const points=m.points.map(p=>p.map(v=>v/LAB_UNIT)),triangles=m.polygon.triangles.map(indices=>({indices,area:polygonArea(indices.map(i=>points[i]))})),edges=points.map((p,i)=>({from:i,to:(i+1)%points.length,length:labDist(p,points[(i+1)%points.length])}));
    return {points,triangles,edges,area:triangles.reduce((sum,t)=>sum+t.area,0),perimeter:edges.reduce((sum,e)=>sum+e.length,0),regular:m.polygon.regular};
  }
+ // Free hexominoes, modulo translation, quarter turns and reflections.
+ // The fold model assigns each square a right/down/normal orthonormal frame.
+ // A genuine net covers each of the six signed coordinate normals once.
+ const cubeNetSteps=[[1,0],[-1,0],[0,1],[0,-1]];
+ const cubeNetKey=(x,y)=>x+','+y;
+ function cubeNetTransform(cells,k){
+   const transformed=cells.map(([x,y])=>{if(k>=4)x=-x;for(let i=0;i<k%4;i++)[x,y]=[-y,x];return [x,y]}),
+   minX=Math.min(...transformed.map(p=>p[0])),minY=Math.min(...transformed.map(p=>p[1]));
+   return transformed.map(([x,y])=>[x-minX,y-minY]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+ }
+ function cubeNetFold(cells){
+   if(cells.length!==6)return null;
+   const byCell=new Map(cells.map((p,i)=>[cubeNetKey(p[0],p[1]),i]));if(byCell.size!==6)return null;
+   const neg=v=>v.map(x=>-x),frames=new Map([[0,[[1,0,0],[0,1,0],[0,0,1]]]]),queue=[0];
+   for(let head=0;head<queue.length;head++){
+     const i=queue[head],[x,y]=cells[i],[u,v,n]=frames.get(i);
+     const next=[[neg(n),v,u],[n,v,neg(u)],[u,neg(n),v],[u,n,neg(v)]];
+     for(let k=0;k<4;k++){
+       const [dx,dy]=cubeNetSteps[k],j=byCell.get(cubeNetKey(x+dx,y+dy));if(j===undefined)continue;
+       if(frames.has(j)){if(JSON.stringify(frames.get(j))!==JSON.stringify(next[k]))return null}
+       else{frames.set(j,next[k]);queue.push(j)}
+     }
+   }
+   if(frames.size!==6)return null;
+   const normals=cells.map((_,i)=>frames.get(i)[2]);
+   if(new Set(normals.map(n=>n.join(','))).size!==6)return null;
+   return normals;
+ }
+ let cubeNetCache;
+ function cubeNetCatalogue(){
+   if(cubeNetCache)return cubeNetCache;
+   let shapes=[[[0,0]]];
+   for(let n=2;n<=6;n++){
+     const unique=new Map();
+     for(const cells of shapes)for(const [x,y] of cells)for(const [dx,dy] of cubeNetSteps){
+       const p=[x+dx,y+dy];if(cells.some(q=>q[0]===p[0]&&q[1]===p[1]))continue;
+       const key=Array.from({length:8},(_,k)=>JSON.stringify(cubeNetTransform([...cells,p],k))).sort()[0];
+       if(!unique.has(key))unique.set(key,JSON.parse(key));
+     }
+     shapes=[...unique.values()];
+   }
+   cubeNetCache=shapes.map(cells=>({cells,valid:!!cubeNetFold(cells)}));return cubeNetCache;
+ }
  function linkedGeometry(d){
    const part=(label,answer,unit)=>({label,answer,unit});
    const wording=variants=>variants[(Number.isInteger(d.wording)?d.wording:0)%variants.length]||variants[0];
    const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y-h],[x,y-h]];
+   if(['linked-cube-net-opposites','linked-cube-net-choice'].includes(d.type)){
+     const choice=d.type==='linked-cube-net-choice',nets=d.nets,folds=nets.map(cubeNetFold),good=folds.findIndex(Boolean),cells=nets[good],normals=folds[good],
+     opposite=label=>{const i=cells.findIndex(p=>p[2]===label),n=normals[i],j=normals.findIndex(v=>v.every((x,k)=>x===-n[k]));return cells[j][2]},
+     other=opposite(1)===2?3:2,opp1=opposite(1),opp2=opposite(other);
+     const intro=wording(choice?[
+       'A packaging designer sketches two patterns for a small cube.',
+       'Two pupils each draw an arrangement of six connected squares.',
+       'A craft club has two paper patterns for making a cube.',
+       'A teacher shows two possible cube nets on the board.',
+       'An engineer compares two flat layouts for a cubic model.',
+       'A puzzle book shows two connected arrangements of six squares.',
+       'A model maker must choose between two patterns before cutting card.',
+       'Two different arrangements of identical squares are ready to be folded.',
+       'A school display asks visitors to recognise a genuine cube net.',
+       'A pupil is checking two designs for a numbered cubic box.',
+       'A games designer tries two patterns for a custom numbered cube.',
+       'Two teams propose different templates for a six-faced model.',
+       'A mathematics club compares two arrangements of six joined squares.',
+       'A designer wants to avoid making a cube with overlapping faces.',
+       'A paper-folding puzzle offers two possible layouts.',
+       'A workshop has two candidate nets for a closed cube.'
+     ]:[
+       'A pupil unfolds a numbered cube and draws its net.',
+       'A craft club is making a cubic box with numbered faces.',
+       'A designer prints six distinct numbers on a cube template.',
+       'A model maker has drawn a flat pattern for a closed cube.',
+       'A paper-folding puzzle starts with the numbered net shown.',
+       'A teacher asks pupils to visualise a cube from its net.',
+       'A museum activity uses a cube with a different number on every face.',
+       'A mathematics club investigates which squares meet when a net is folded.',
+       'A board-game designer labels the faces of a custom cube.',
+       'A child cuts out the six connected squares of a cube net.',
+       'A workshop prepares a numbered cardboard cube from a flat pattern.',
+       'A spatial reasoning task shows six squares that can fold into a cube.',
+       'A puzzle maker has arranged six numbered squares into a net.',
+       'A class investigates how the faces of a cube are related.',
+       'A designer wants to predict which labels will face away from each other.',
+       'Imagine folding the numbered arrangement along its shared edges.'
+     ]),prompt=intro+' Each square has the same size. Fold only along shared edges, without overlapping any faces. The numbering is arbitrary, not a standard dice convention. '+(choice?'(a) Which diagram can form a closed cube? Enter its diagram number. (b) In that cube, which face is opposite face 1?':'(a) Which face is opposite face 1? (b) Which face is opposite face '+other+'?')+' Enter face labels as numbers.',
+     pairs=[1,2,3,4,5,6].filter(i=>i<opposite(i)).map(i=>i+' and '+opposite(i)).join('; '),
+     note=(choice?'Diagram '+(good+1)+' covers all six different cube faces. The other arrangement cannot fold to a closed cube without overlap or conflicting folds. ':'The shown net covers all six cube faces. ')+'Opposite face pairs are '+pairs+'. Face 1 is opposite '+opp1+'.'+(choice?'':' Face '+other+' is opposite '+opp2+'.');
+     return {points:rect(0,0,6,4),nets,good,oppositePairs:[1,2,3,4,5,6].filter(i=>i<opposite(i)).map(i=>[i,opposite(i)]),parts:choice?[part('a) Diagram number',good+1,'number'),part('b) Opposite face 1',opp1,'number')]:[part('a) Opposite face 1',opp1,'number'),part('b) Opposite face '+other,opp2,'number')],prompt,note};
+   }
    if(d.type==='linked-cuboid-face-areas'){
      const L=d.width,H=d.height,D=d.length,F=L*H,T=L*D,R=H*D,V=L*H*D,S=2*(F+T+R);
      const intro=wording([
@@ -3107,7 +3199,7 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    }finally{n.at=p.slice()}
    return true;
  }
- const model={linePairGeometry,calibratedGeometry,basicAreaProgress,basicAreaGraphic,measurementEnrichment,transformationInvestigation,shapeMeasureProgress,shapeMeasureModel,shapeMeasureGraphic,shapeMeasureNote,shapeReferenceGraphic,linkedGeometry,basicAreaModel,geometryReasoning,reasoningDrawingTask,reasoningDrawingCheck,GEOMETRY_REASONING,areaComparison,pythagorasProof,polygonFormulaProof,circleTheoremModel,circleTheoremMove,triangleFamilyModel,triangleFamilyExample,quadrilateralFamilyModel,reflectionInvestigation,rotationInvestigation,shapeAreaProof,shapeTeachingReference,shapeSymmetry,transversalModel,protractorReading,utensilAlignment,squareGeometry,isLabArc,labArcContains,labCircleExtents,labContentBounds,locusFitBounds,customBounds,fitGeometryBounds,INDEPENDENT_METHOD_DIMENSIONS,INDEPENDENT_METHOD_ROLES,independentConstructionCheck,challengeConstructionMethod,CONSTRUCTION_METHODS_BY_TASK,loadConstructionLibrary,constructionFrame,constructionMethodGraphic,CUSTOM_OPERATIONS,customInitial,customName,customResolve,customAppend,customMove,customLineCircle,tangentContacts,circleContacts,LOCUS_PRESETS,LOCUS_PARAMETERS,locusParameters,locusPreset,labNotation,labLineMarks,labSetLineMark,labAngleAnnotation,labSameAngle,labAngleArms,labAngleSectors,labAnglePair,labSectorMark,labSectorPreview,labDimensionText,labRulerTargets,labIndependentDimensions,labSquareBaseReferences,labSquareComparison,labParallelMarkPlan,labSquareSlideSnap,labMeasurementTarget,labApplyMeasurement,labAngleText,labProtractorDirection,labAngleGraphics,labAnnotationPlan,boxesOverlap,labelBox,labFaces,labFaceAt,labRegionShapes,labMarks,labRayAngle,labRayDefinition,labAbsoluteRay,labDirectRay,labReferenceArm,labRelativeRay,labDetachReferences,labStraightEnds,rayEnd,labLabel,labPointText,labConstruction,labVisible,labStyleKey,labOutside,workspaceSize,workspaceState,workspaceFits,datumState,datumCoordinates,datumPoint,datumSnap,datumDirection,datumGridStart,datumGraphic,locusInitial,locusProject,locusPoints,locusTraceMove,traceParts,traceAdd,traceToggle,shapeGeometry,freeTrianglePoints,triangleComparison,triangleComparisonResult,triangleCriterion,TRIANGLE_CRITERIA,triangleInequality,inequalitySettings,triangleProperties,triangleCentres,eulerLineModel,quadrilateralProperties,freeQuadrilateralPoints,circleInvestigation,circleInvestigationMove,CIRCLE_VIEWS,polygonProperties,freePolygonPoints,polygonInvestigationExamples,polygonInvestigationTurns,QUAD_REASONING,quadReasoningPoints,angleVertexPlacement,labelCorners,dimensionPlacement,labelIntersectsLine,angleLabelPlacement,validRegion,polygonArea,vertexLabel,labEmpty,labSnap,labIntersections,labIntersectionSettings,labNewIntersections,labCheck,labReadiness,labCheckFeedback,labSolution,labTypes,MODES,LEVELS,YEARS,FAMILIES,settings,types,challengeGroups,generate,polar,classify,polyInterior,polyExterior,trianglePoints};
+ const model={linePairGeometry,calibratedGeometry,basicAreaProgress,basicAreaGraphic,measurementEnrichment,transformationInvestigation,shapeMeasureProgress,shapeMeasureModel,shapeMeasureGraphic,shapeMeasureNote,shapeReferenceGraphic,linkedGeometry,cubeNetFold,cubeNetCatalogue,cubeNetTransform,basicAreaModel,geometryReasoning,reasoningDrawingTask,reasoningDrawingCheck,GEOMETRY_REASONING,areaComparison,pythagorasProof,polygonFormulaProof,circleTheoremModel,circleTheoremMove,triangleFamilyModel,triangleFamilyExample,quadrilateralFamilyModel,reflectionInvestigation,rotationInvestigation,shapeAreaProof,shapeTeachingReference,shapeSymmetry,transversalModel,protractorReading,utensilAlignment,squareGeometry,isLabArc,labArcContains,labCircleExtents,labContentBounds,locusFitBounds,customBounds,fitGeometryBounds,INDEPENDENT_METHOD_DIMENSIONS,INDEPENDENT_METHOD_ROLES,independentConstructionCheck,challengeConstructionMethod,CONSTRUCTION_METHODS_BY_TASK,loadConstructionLibrary,constructionFrame,constructionMethodGraphic,CUSTOM_OPERATIONS,customInitial,customName,customResolve,customAppend,customMove,customLineCircle,tangentContacts,circleContacts,LOCUS_PRESETS,LOCUS_PARAMETERS,locusParameters,locusPreset,labNotation,labLineMarks,labSetLineMark,labAngleAnnotation,labSameAngle,labAngleArms,labAngleSectors,labAnglePair,labSectorMark,labSectorPreview,labDimensionText,labRulerTargets,labIndependentDimensions,labSquareBaseReferences,labSquareComparison,labParallelMarkPlan,labSquareSlideSnap,labMeasurementTarget,labApplyMeasurement,labAngleText,labProtractorDirection,labAngleGraphics,labAnnotationPlan,boxesOverlap,labelBox,labFaces,labFaceAt,labRegionShapes,labMarks,labRayAngle,labRayDefinition,labAbsoluteRay,labDirectRay,labReferenceArm,labRelativeRay,labDetachReferences,labStraightEnds,rayEnd,labLabel,labPointText,labConstruction,labVisible,labStyleKey,labOutside,workspaceSize,workspaceState,workspaceFits,datumState,datumCoordinates,datumPoint,datumSnap,datumDirection,datumGridStart,datumGraphic,locusInitial,locusProject,locusPoints,locusTraceMove,traceParts,traceAdd,traceToggle,shapeGeometry,freeTrianglePoints,triangleComparison,triangleComparisonResult,triangleCriterion,TRIANGLE_CRITERIA,triangleInequality,inequalitySettings,triangleProperties,triangleCentres,eulerLineModel,quadrilateralProperties,freeQuadrilateralPoints,circleInvestigation,circleInvestigationMove,CIRCLE_VIEWS,polygonProperties,freePolygonPoints,polygonInvestigationExamples,polygonInvestigationTurns,QUAD_REASONING,quadReasoningPoints,angleVertexPlacement,labelCorners,dimensionPlacement,labelIntersectsLine,angleLabelPlacement,validRegion,polygonArea,vertexLabel,labEmpty,labSnap,labIntersections,labIntersectionSettings,labNewIntersections,labCheck,labReadiness,labCheckFeedback,labSolution,labTypes,MODES,LEVELS,YEARS,FAMILIES,settings,types,challengeGroups,generate,polar,classify,polyInterior,polyExterior,trianglePoints};
 if(typeof module==='object'&&module.exports){module.exports=model;return}
 const G=root.TT99Goodies;if(!G)return;G.angles=model;
 const {q,qa,esc,field,btn,setPanels}=G,CK=G.challengeKit;
@@ -3816,6 +3908,22 @@ function diagramRaw(d,teacher=false,options={}){
    // Put whole-shape givens in a separate caption above the figure, rather
    // than crowding short edges or introducing unasked-for unknown labels.
    const given=value=>{const y=Math.min(...pts.map(p=>p[1]))-105;text(400,y,value,19,{'data-ag-linked-given':'1','font-weight':700});return [400,y-15]};
+   if(['linked-cube-net-opposites','linked-cube-net-choice'].includes(type)){
+     const dual=m.nets.length===2;
+     m.nets.forEach((cells,i)=>{
+       const cols=1+Math.max(...cells.map(p=>p[0])),rows=1+Math.max(...cells.map(p=>p[1])),cx=dual?200+400*i:400,sz=Math.min(dual?310/cols:560/cols,260/rows,dual?72:94),ox=cx-cols*sz/2,oy=85+(260-rows*sz)/2;
+       text(cx,44,dual?'Diagram '+(i+1):'Numbered cube net',24,{'font-weight':700});
+       for(const [x,y,label] of cells){
+         add('rect',{x:ox+x*sz,y:oy+y*sz,width:sz,height:sz,fill:'#fff',stroke:ink,'stroke-width':2,'data-ag-net-cell':label,'data-ag-net-diagram':i+1});
+         text(ox+(x+.5)*sz,oy+(y+.5)*sz+8,String(label),23,{'font-weight':700,'data-ag-net-label':label});
+       }
+     });
+     if(teacher){
+       if(dual)text(400,385,'Valid net: diagram '+(m.good+1),21,{'data-ag-linked-answer':'1'});
+       text(400,425,'Opposite pairs: '+m.oppositePairs.map(p=>p.join(' ↔ ')).join('   ·   '),20,{'data-ag-linked-answer':'1'});
+     }
+     return frame(0,0,800,teacher?450:370);
+   }
    if(['linked-cuboid-face-areas','linked-cuboid-packing'].includes(type)){
      const face=type==='linked-cuboid-face-areas';
      const solid=(x,y,w,h,dx,dy)=>{
