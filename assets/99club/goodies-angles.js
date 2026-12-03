@@ -5549,10 +5549,17 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
    const originalStyle=surface.style.cssText;let active=false,bounds=null,overlay=null,dock=null,panels=[],hidden=false,camera=null,pan=false,drag=null,nav=null,panButton=null;
    surface.dataset.agDynamicWorkspace='1';
    const clamp=panel=>clampGeometryPanel(overlay,panel),size=()=>[Math.max(1,surface.clientWidth),Math.max(1,surface.clientHeight)];
-   const resize=()=>{if(!active)return;const [w,h]=size(),next=camera?[camera.x-w/(2*camera.scale),camera.y-h/(2*camera.scale),w/camera.scale,h/camera.scale]:fitGeometryBounds(getBounds(),w,h);if(!bounds||next.some((v,i)=>Math.abs(v-bounds[i])>.01)){bounds=next;redraw()}panels.forEach(clamp)};
+   const resize=()=>{if(!active)return;const [w,h]=size(),next=camera?[camera.x-w/(2*camera.scale),camera.y-h/(2*camera.scale),w/camera.scale,h/camera.scale]:fitGeometryBounds(getBounds(),w,h);if(!bounds||next.some((v,i)=>Math.abs(v-bounds[i])>1e-6)){bounds=next;redraw()}panels.forEach(clamp)};
    const current=()=>{const [w]=size();return {x:bounds[0]+bounds[2]/2,y:bounds[1]+bounds[3]/2,scale:w/bounds[2]}};
    function setPan(value){cancelGeometry();pan=value;drag=null;if(panButton){panButton.setAttribute('aria-pressed',String(pan));panButton.classList.toggle('gd-btn--primary',pan)}surface.style.cursor=pan?'grab':''}
-   function zoom(factor){if(!active||!bounds)return;camera=current();camera.scale=Math.max(.005,Math.min(12,camera.scale*factor));resize()}
+   function worldAt(e){const m=surface.querySelector('svg')?.getScreenCTM();return m?new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()):null}
+   function zoom(factor,event=null){
+     if(!active||!bounds||drag||geometryBusy())return;
+     const anchor=event?worldAt(event):null,c=current(),scale=Math.max(.005,Math.min(12,c.scale*factor)),ratio=c.scale/scale;
+     if(scale===c.scale)return;
+     camera={x:anchor?anchor.x+(c.x-anchor.x)*ratio:c.x,y:anchor?anchor.y+(c.y-anchor.y)*ratio:c.y,scale};resize();
+     if(anchor){const actual=worldAt(event);if(actual&&Math.hypot(anchor.x-actual.x,anchor.y-actual.y)>1e-7){const next=current();camera={...next,x:next.x+anchor.x-actual.x,y:next.y+anchor.y-actual.y};resize()}}
+   }
    function fit(){if(!active)return;const [w,h]=size(),[x,y,bw,bh]=fitGeometryBounds(getFitBounds(),w,h);camera={x:x+bw/2,y:y+bh/2,scale:Math.max(.005,Math.min(12,w/bw))};resize()}
    function makeNavigation(){
      nav=geometryNavigation();overlay.append(nav);
@@ -5564,10 +5571,24 @@ if(G.publishing)G.publishing.register(ID,{label:'Angles & geometry',types:s=>typ
      if(i&&surface.clientWidth<600)panel.querySelector('.gd-ag-full-panel-head button').click();
    }
    // Capture navigation gestures before construction/constraint handlers.
-   surface.addEventListener('pointerdown',e=>{if(geometryBusy())return;if(drag){e.preventDefault();e.stopImmediatePropagation();return}if(e.target.closest?.('[data-ag-local-instrument]')||!active||e.button!==0||!bounds||(!pan&&!canPan(e)))return;e.preventDefault();e.stopImmediatePropagation();drag={id:e.pointerId,x:e.clientX,y:e.clientY,c:current(),pending:!pan};try{surface.setPointerCapture(e.pointerId)}catch(_){}},true);
-   surface.addEventListener('pointermove',e=>{if(!active||(!pan&&drag?.id!==e.pointerId))return;e.preventDefault();e.stopImmediatePropagation();if(drag?.id!==e.pointerId)return;if(drag.pending&&Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5)return;drag.pending=false;const c=drag.c;camera={...c,x:c.x+(drag.x-e.clientX)/c.scale,y:c.y+(drag.y-e.clientY)/c.scale};resize()},true);
-   for(const type of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(type,e=>{if(!active||(!pan&&drag?.id!==e.pointerId))return;e.stopImmediatePropagation();if(drag?.id===e.pointerId)drag=null},true);
-   surface.addEventListener('wheel',e=>{if(!active)return;e.preventDefault();zoom(e.deltaY<0?1.25:.8)},{passive:false});
+   surface.addEventListener('pointerdown',e=>{
+     if(!active||!bounds)return;
+     const middle=e.button===1&&e.pointerType==='mouse';
+     if(middle)e.preventDefault();
+     if(geometryBusy())return;
+     if(drag){e.preventDefault();e.stopImmediatePropagation();return}
+     if(e.target.closest?.('[data-ag-local-instrument]')||(!middle&&(e.button!==0||(!pan&&!canPan(e)))))return;
+     e.preventDefault();e.stopImmediatePropagation();drag={id:e.pointerId,x:e.clientX,y:e.clientY,c:current(),pending:!pan&&!middle};try{surface.setPointerCapture(e.pointerId)}catch(_){}
+   },true);
+   function moveCamera(e){
+     if(drag?.id!==e.pointerId)return;
+     if(drag.pending&&Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5)return;
+     drag.pending=false;const c=drag.c;camera={...c,x:c.x+(drag.x-e.clientX)/c.scale,y:c.y+(drag.y-e.clientY)/c.scale};resize()
+   }
+   surface.addEventListener('pointermove',e=>{if(!active||(!pan&&drag?.id!==e.pointerId))return;e.preventDefault();e.stopImmediatePropagation();moveCamera(e)},true);
+   for(const type of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(type,e=>{if(!active||(!pan&&drag?.id!==e.pointerId))return;e.stopImmediatePropagation();if(drag?.id===e.pointerId){if(type==='pointerup')moveCamera(e);drag=null}},true);
+   surface.addEventListener('auxclick',e=>{if(active&&e.button===1)e.preventDefault()});
+   surface.addEventListener('wheel',e=>{if(!active||!e.deltaY)return;e.preventDefault();zoom(e.deltaY<0?1.25:.8,e)},{passive:false});
    for(const [,node] of groups)node.addEventListener('click',e=>{if(pan&&e.target.closest('button,select,input'))setPan(false)},true);
    surface._tt99SetFullBoard=value=>{value=!!value;if(value===active){if(value)resize();return}active=value;camera=null;setPan(false);surface.dataset.agFullActive=String(active);box.classList.toggle('gd-ag-full-board',active);box.closest('#gd-stage')?.classList.toggle('gd-ag-full-stage',active);document.documentElement.classList.toggle('gd-ag-full-page',active);
      if(active){surface.style.cssText='position:absolute;inset:0;width:100%;height:100%;touch-action:none;background:white';overlay=document.createElement('div');overlay.className='gd-ag-lab-toolbar gd-ag-full-tools';box.append(overlay);makeNavigation();groups.forEach(makePanel);hidden=false;dock=geometryPaletteDock(overlay,value=>{hidden=value;panels.forEach(p=>p.hidden=hidden);if(!hidden)panels.forEach(clamp)});resize()
