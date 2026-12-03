@@ -3582,6 +3582,38 @@ if(mode==='prepare'){
     document.querySelector('[data-cl-workflow="explore"]').click();
     assert(document.getElementById('cl-snap').value==='1','Ending a Clock challenge restores the teacher 1-minute snapping');
     Math.random=realClockRandom;
+    const angleModel=TT99Goodies.clockPaperModel,angleKit=TT99Goodies.challengeKit;
+    let angleSeed=987321;const angleRng=()=>((angleSeed=(Math.imul(angleSeed,1664525)+1013904223)>>>0)/4294967296);
+    for(const type of ['clock-angle-pair','clock-minute-hand-turn']){
+      const wording=new Set(),turnDirections=new Set();let halfDegrees=0;
+      for(let i=0;i<256;i++){
+        const d=angleModel.generate(type,{clockCount:1},angleRng),c=d.challenge,v=d.diagram,turn=c.angleTurn,hr=(v.hour%12)*Math.PI/6+v.minute*Math.PI/360,mr=v.minute*Math.PI/30+turn*Math.PI/180;
+        const u=[Math.sin(hr),-Math.cos(hr)],w=[Math.sin(mr),-Math.cos(mr)],small=Math.atan2(Math.abs(u[0]*w[1]-u[1]*w[0]),u[0]*w[0]+u[1]*w[1])*180/Math.PI,large=360-small;
+        assert(Math.abs(c.angleParts[0].answer-small)<1e-7&&Math.abs(c.angleParts[1].answer-large)<1e-7&&small>0&&small<180,'Independent trigonometric oracle for smaller and reflex angles');
+        assert(c.angleParts.every(p=>Number.isInteger(p.answer*2)&&p.unit==='°')&&c.freezeHands&&c.hiddenReadouts.length===2,'Exact half-degree answers and frozen hand evidence');
+        if(c.angleParts[0].answer%1)halfDegrees++;
+        assert(type==='clock-angle-pair'?turn===0:turn!==0&&turn%30===0&&c.prompt.includes('Keep the hour hand fixed'),'Independent hand rotation clearly distinguished from elapsed time');
+        turnDirections.add(Math.sign(turn));wording.add(c.wording);
+        const spec=angleKit.pupilSpec('ordered-parts',{parts:c.angleParts});
+        assert(angleKit.pupilAnswerCorrect(spec,c.angleParts.map(p=>String(p.answer)),c.answer)&&!angleKit.pupilAnswerCorrect(spec,c.angleParts.slice().reverse().map(p=>String(p.answer)),c.answer),'Distinct smaller/reflex responses assessed in stated order');
+      }
+      assert(wording.size===16&&halfDegrees>0&&turnDirections.size===(type==='clock-angle-pair'?1:2),'All authored clock stems, half-degree cases and requested turn directions represented');
+      const d=angleModel.generate(type,{clockCount:1},angleRng),pupil=angleModel.render(d,false),teacher=angleModel.render(d,true);
+      assert(!pupil.querySelector('[data-cl-angle-solution]')&&teacher.querySelectorAll('[data-cl-angle-solution]').length===(type==='clock-angle-pair'?1:2),'Only teacher clock diagram shows angle construction and rotated ray');
+      document.querySelector('[data-cl-workflow="challenge"]').click();document.querySelector('[data-cl-challenge-cat="angles"]').click();
+      document.querySelector('[data-cl-challenge-type="'+type+'"]').click();document.getElementById('cl-generate').click();
+      const c=TT99Goodies.lessonState.capture('clock').model.challenge;
+      const fields=[...document.querySelectorAll('[data-gd-pupil-field]')],check=document.querySelector('[data-gd-pupil-check]');
+      assert(c.type===type&&fields.length===2&&check.disabled&&document.getElementById('cl-face').dataset.clFrozen==='true'&&!document.querySelector('[data-cl-line="second"]')&&!document.querySelector('[data-cl-angle-solution]'),'Live clock task freezes original hands and hides angle evidence');
+      const put=(i,value)=>{fields[i].value=String(value);fields[i].dispatchEvent(new Event('input',{bubbles:true}))};
+      put(0,c.angleParts[0].answer);assert(check.disabled,'Both clock angle parts required');put(1,c.angleParts[1].answer+1);check.click();
+      assert(document.querySelector('.gd-pupil-feedback').classList.contains('is-wrong'),'Wrong reflex angle rejected');
+      put(1,c.angleParts[1].answer);check.click();assert(document.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Correct exact angle pair accepted');
+      const saved=TT99Goodies.lessonState.capture('clock');document.querySelector('[data-board-action="reveal"]').click();
+      assert(document.querySelectorAll('[data-cl-angle-solution]').length===(type==='clock-angle-pair'?1:2),'Live reveal displays the exact solution arc');
+      TT99Goodies.lessonState.restore('clock',saved);assert(document.querySelector('.gd-pupil-feedback').classList.contains('is-correct'),'Saved clock angle assessment restored');
+      document.getElementById('cl-clear-challenge').click();
+    }
   }
 
   function testMeasurement(){
