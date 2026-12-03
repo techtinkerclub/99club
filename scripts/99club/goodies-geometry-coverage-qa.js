@@ -103,7 +103,7 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts.map(p=>[p.answer,p.unit]))===JSON.stringify(m.parts.map(p=>[p.answer,p.unit]))),'Eight context variants preserve numerical answers and units: '+id);
    assert(t.prompt===m.prompt&&t.note===m.note,'Saved wording and worked solution remain reproducible');
   }
-  if(['route-direction','measure-route-distance'].includes(id)){
+  if(['route-direction','measure-route-distance','route-compass-turn'].includes(id)){
    const p=t.measurePoints,m=M.calibratedGeometry(t),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),near=(a,b)=>Math.abs(a-b)<1e-8;
    const bearing=((Math.atan2(p[2][0]-p[1][0],p[1][1]-p[2][1])*180/Math.PI)%360+360)%360;
    const directions=['North','North-east','East','South-east','South','South-west','West','North-west'];
@@ -112,6 +112,11 @@ for(const [id,label,mode,year] of M.FAMILIES){
    assert(lengths.every((v,i)=>near(v,dist(m.points[i],m.points[(i+1)%3])/40)),'Route retains calibrated centimetre geometry');
    assert(M.polygonArea(p)>0.5,'Nondegenerate triangular route');
    if(id==='route-direction')assert(t.answer===directions[Math.round(bearing/45)%8]&&t.choices.length===8,'Compass direction matches actual B to C vector');
+   else if(id==='route-compass-turn'){
+     const u=p[1].map((v,i)=>v-p[0][i]),v=p[2].map((v,i)=>v-p[1][i]),cross=u[0]*v[1]-u[1]*v[0],dot=u[0]*v[0]+u[1]*v[1],signed=Math.atan2(cross,dot)*180/Math.PI,expected=Math.round(Math.abs(signed))+'° '+(signed>0?'clockwise':'anticlockwise');
+     assert([45,90,135].some(a=>near(a,Math.abs(signed)))&&t.answer===expected&&t.choices.length===6&&new Set(t.choices).size===6,'Turn angle and sense match actual incoming and outgoing travel vectors, not the interior angle');
+     assert(t.cfg.level!=='easy'||near(Math.abs(signed),90),'Easy compass turns are quarter-turns');
+   }
    else{
      const expected=[...lengths,lengths.reduce((sum,v)=>sum+v,0)].map(v=>Math.round(v*10)/10);
      assert(t.parts.length===4&&t.parts.every((v,i)=>near(v.answer,expected[i])&&v.unit==='cm'&&v.tolerance===(i===3?.3:.1)),'All route lengths and total assessed with stated tolerances');
