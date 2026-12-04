@@ -290,7 +290,17 @@ Packing is restricted to a single regular axis-aligned grid; the maximum is not 
 
 | Family | Owner | Authored stems | Assessment and evidence | Remaining |
 |---|---|---:|---|---|
-| linked-cube-net-opposites | Geometry Lab | 16 | Pending CI; 72 seeded labelled nets; opposite faces determined by signed 3D normals, checked independently by unit-cube vertex embedding | Physical folding, live marking/save/reopen and manual print/touch acceptance |
-| linked-cube-net-choice | Geometry Lab | 16 | Pending CI; 72 seeded valid/invalid pairs, randomly assigned diagram position and arbitrary distinct labels; only teacher reveals valid diagram and opposite pairs | Physical folding, live marking/save/reopen and manual print/touch acceptance |
+| linked-cube-net-opposites | Geometry Lab | 16 | PR #610 merged after Fast QA #1825; 72 seeded labelled nets; opposite faces determined by signed 3D normals, checked independently by unit-cube vertex embedding | Physical folding, live marking/save/reopen and manual print/touch acceptance |
+| linked-cube-net-choice | Geometry Lab | 16 | PR #610 merged after Fast QA #1825; 72 seeded valid/invalid pairs, randomly assigned diagram position and arbitrary distinct labels; only teacher reveals valid diagram and opposite pairs | Physical folding, live marking/save/reopen and manual print/touch acceptance |
 
 The complete free-hexomino catalogue contains 35 arrangements, including exactly 11 cube nets. All eight planar rotations/reflections of every arrangement are checked against an independent vertex-based folding oracle (280 cases); valid nets cover all six cube planes exactly once. No standard dice-numbering convention is assumed. These are static net reasoning challenges, not an interactive folding simulator. The next spatial work covers proper 3D rotations, orthographic projections and hidden cubes.
+
+## Cube rotations and spatial projections ledger
+
+| Family | Owner | Authored stems | Assessment and evidence | Remaining |
+|---|---|---:|---|---|
+| linked-cube-rotations | Geometry Lab | 16 | Pending CI; 72 seeded tasks with one to three quarter rolls and arbitrary labels; independent signed-vector oracle verifies the complete group of 24 proper cube rotations and opposite-face preservation | Live marking, save/reopen, print and touch review |
+| linked-cube-stack-views | Geometry Lab | 16 | Pending CI; 72 seeded height plans with independent unit-cell projection sets checking total volume and front/right silhouette areas | Live marking, save/reopen, print and touch review |
+| linked-cube-stack-hidden | Geometry Lab | 16 | Pending CI; 72 seeded supported stacks, with generated axonometric faces and a labelled height plan ensuring unique cube counts; independent unit-cell sets verify total, top-view squares and cubes below column tops | Axonometric occlusion and print visual review, live marking/save-reopen and touch acceptance |
+
+The front of each plan is its bottom edge. A height plan records all columns, including empty cells, with no unsupported cubes or vertical gaps. These tasks assess projection counts and reconstruction, not freehand drawing of projections or unrestricted inference of hidden cubes from an ambiguous illustration. Rotations preserve the fixed viewing directions; arbitrary face labels avoid standard dice assumptions. Remaining spatial work includes minimum/maximum reconstruction from incomplete orthographic evidence, direct view recognition and mixed-orientation packing.
