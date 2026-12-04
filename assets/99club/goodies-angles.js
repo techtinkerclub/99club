@@ -2363,10 +2363,8 @@ const calibratedTypes=['measure-side-angle','measure-longest-largest','measure-q
    const rows=heights.length,cols=heights[0].length,voxels=[];
    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)for(let z=0;z<heights[y][x];z++)voxels.push([x,y,z]);
    const top=heights.flat().filter(h=>h>0).length,front=Array.from({length:cols},(_,x)=>Math.max(...heights.map(r=>r[x]))),right=heights.map(r=>Math.max(...r));
-   const max=Math.max(...heights.flat()),occupied=new Set(voxels.map(v=>v.join(',')));
-   // Three visible faces from the front-right-above viewing direction.
-   const visible=voxels.filter(([x,y,z])=>[[x,y,z+1],[x,y+1,z],[x+1,y,z]].some(v=>!occupied.has(v.join(','))));
-   return {rows,cols,voxels,top,front,right,max,visibleCount:visible.length,total:voxels.length};
+   const max=Math.max(...heights.flat());
+   return {rows,cols,voxels,top,front,right,max,total:voxels.length};
  }
  function linkedGeometry(d){
    const part=(label,answer,unit)=>({label,answer,unit});
@@ -3966,20 +3964,32 @@ function diagramRaw(d,teacher=false,options={}){
      return frame(0,0,800,340);
    }
    if(['linked-cube-stack-views','linked-cube-stack-hidden'].includes(type)){
-     const q=m.stack,sz=72,ox=400-q.cols*sz/2,oy=75;
-     text(400,40,'Height plan (unit cubes)',24,{'font-weight':700});
+     const q=m.stack,hidden=type==='linked-cube-stack-hidden',planX=hidden?200:400,sz=hidden?62:72,ox=planX-q.cols*sz/2,oy=75;
+     text(planX,40,'Height plan (unit cubes)',24,{'font-weight':700});
      for(let y=0;y<q.rows;y++)for(let x=0;x<q.cols;x++){
        const v=m.heights[y][x];add('rect',{x:ox+x*sz,y:oy+y*sz,width:sz,height:sz,fill:v?'#e1eeeb':'#fff',stroke:ink,'stroke-width':2,'data-ag-height-cell':y+','+x});text(ox+(x+.5)*sz,oy+(y+.5)*sz+9,String(v),24,{'font-weight':700});
      }
-     text(400,oy+q.rows*sz+35,'FRONT',21,{'font-weight':700});text(ox+q.cols*sz+68,oy+q.rows*sz/2,'RIGHT',21,{'font-weight':700});
+     text(planX,oy+q.rows*sz+35,'FRONT',21,{'font-weight':700});text(ox+q.cols*sz+50,oy+q.rows*sz/2,'RIGHT',21,{'font-weight':700});
+     if(hidden){
+       text(600,40,'Stacked-cube model',24,{'font-weight':700});
+       const occ=new Set(q.voxels.map(v=>v.join(','))),has=(x,y,z)=>occ.has([x,y,z].join(',')),step=Math.min(42,235/(q.max+(q.cols+q.rows)*.47)),originX=600+(q.rows-q.cols)*step*.5,originY=80+q.max*step;
+       const p=(x,y,z)=>[originX+(x-y)*step,originY+(x+y)*step*.47-z*step];
+       const face=(name,points,fill)=>add('polygon',{points:points.map(v=>p(...v).join(',')).join(' '),fill,stroke:ink,'stroke-width':1.3,'data-ag-stack-face':name});
+       const ordered=q.voxels.slice().sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]||a[2]-b[2]);
+       for(const [x,y,z] of ordered){
+         if(!has(x,y,z+1))face('top',[[x,y,z+1],[x+1,y,z+1],[x+1,y+1,z+1],[x,y+1,z+1]],'#f2e7cd');
+         if(!has(x+1,y,z))face('right',[[x+1,y,z],[x+1,y+1,z],[x+1,y+1,z+1],[x+1,y,z+1]],'#bdd7e3');
+         if(!has(x,y+1,z))face('front',[[x,y+1,z],[x+1,y+1,z],[x+1,y+1,z+1],[x,y+1,z+1]],'#c7e1d8');
+       }
+     }
      if(teacher){
-       const base=oy+q.rows*sz+105,cell=34;
+       const base=Math.max(hidden?365:0,oy+q.rows*sz+105),cell=34;
        const view=(cx,title,columns)=>{const left=cx-columns.length*cell/2;text(cx,base-10,title,20,{'data-ag-linked-answer':'1'});columns.forEach((h,i)=>{for(let z=0;z<h;z++)add('rect',{x:left+i*cell,y:base+q.max*cell-(z+1)*cell+8,width:cell,height:cell,fill:'#d6e8e3',stroke:ink,'stroke-width':1.5,'data-ag-linked-answer':'1','data-ag-projection-cell':title})})};
        view(220,'Front view',q.front);view(580,'Right view',q.right.slice().reverse());
        text(400,base+q.max*cell+55,'Total cubes: '+q.total+' · occupied columns: '+q.top,21,{'data-ag-linked-answer':'1'});
        return frame(0,0,800,base+q.max*cell+78);
      }
-     return frame(0,0,800,oy+q.rows*sz+65);
+     return frame(0,0,800,Math.max(hidden?350:0,oy+q.rows*sz+65));
    }
    if(['linked-cube-net-opposites','linked-cube-net-choice'].includes(type)){
      const dual=m.nets.length===2;
