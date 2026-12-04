@@ -27,6 +27,38 @@ for(const [id,answer,truths] of [['equilateral-isosceles','Always',[true]],['rig
    assert(M.reasoningDrawingCheck(st,{type:'geometry-reasoning',reasoningId:id}).complete,'Relevant drawing witnesses accepted: '+id);
  }
 }
+// Independent cube-fold oracle: map each face's four corners onto a
+// physical unit cube. Each neighbouring square must use the same shared
+// edge, with its other two corners on the adjoining cube face.
+function cubeVertexOracle(cells){
+ const keys=new Map(cells.map((p,i)=>[p.slice(0,2).join(','),i]));
+ if(cells.length!==6||keys.size!==6)return null;
+ const poses=new Map([[0,[[0,0,0],[1,0,0],[1,1,0],[0,1,0]]]]),todo=[0];
+ for(let head=0;head<todo.length;head++){
+   const i=todo[head],p=poses.get(i),[x,y]=cells[i],axis=[0,1,2].find(k=>p.every(v=>v[k]===p[0][k]));
+   if(axis===undefined)return null;
+   const step=p[0][axis]===0?1:-1,move=v=>v.map((a,k)=>a+(k===axis?step:0)),[A,B,C,D]=p;
+   const adjacent=[[1,0,[B,move(B),move(C),C]],[-1,0,[move(A),A,D,move(D)]],[0,1,[D,C,move(C),move(D)]],[0,-1,[move(A),move(B),B,A]]];
+   for(const [dx,dy,vertices] of adjacent){
+     const j=keys.get((x+dx)+','+(y+dy));if(j===undefined)continue;
+     if(poses.has(j)){if(JSON.stringify(poses.get(j))!==JSON.stringify(vertices))return null}
+     else{poses.set(j,vertices);todo.push(j)}
+   }
+ }
+ if(poses.size!==6)return null;
+ const planes=cells.map((_,i)=>{const p=poses.get(i),axis=[0,1,2].find(k=>p.every(v=>v[k]===p[0][k]));return [axis,p[0][axis]]});
+ if(planes.some(([a,b])=>a===undefined||![0,1].includes(b))||new Set(planes.map(p=>p.join(','))).size!==6)return null;
+ return planes;
+}
+const cubeCatalogue=M.cubeNetCatalogue();
+assert(cubeCatalogue.length===35&&cubeCatalogue.filter(n=>n.valid).length===11,'All 35 free hexominoes and exactly 11 foldable cube nets');
+for(const n of cubeCatalogue)for(let k=0;k<8;k++){
+ const cells=M.cubeNetTransform(n.cells,k),planes=cubeVertexOracle(cells),normals=M.cubeNetFold(cells);
+ assert(!!planes===n.valid&&!!normals===n.valid,'Independent vertex fold agrees for each of 280 transformed hexomino cases');
+ if(planes)for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){
+   assert((planes[i][0]===planes[j][0])===normals[i].every((v,k)=>v===-normals[j][k]),'Independent opposite-face relationship agrees');
+ }
+}
 let seed=12345;
 const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const counts={generated:0,choice:0,multipart:0,construction:0,response:0};
@@ -86,6 +118,17 @@ for(const [id,label,mode,year] of M.FAMILIES){
    const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
+  }
+  if(['linked-cube-net-opposites','linked-cube-net-choice'].includes(id)){
+   const m=M.linkedGeometry(t),dual=id==='linked-cube-net-choice',folds=t.nets.map(cubeVertexOracle),good=folds.findIndex(Boolean);
+   assert(t.nets.length===(dual?2:1)&&folds.filter(Boolean).length===1&&good===m.good,'Exactly one valid net, independently verified');
+   assert(t.nets.every(cells=>cells.map(p=>p[2]).sort().join(',')==='1,2,3,4,5,6'),'Each net uses each number exactly once');
+   const cells=t.nets[good],planes=folds[good],opposite=label=>{const i=cells.findIndex(p=>p[2]===label);return cells[planes.findIndex((p,j)=>j!==i&&p[0]===planes[i][0])][2]};
+   const other=opposite(1)===2?3:2,expected=dual?[good+1,opposite(1)]:[opposite(1),opposite(other)];
+   assert(t.parts.map(p=>p.answer).join(',')===expected.join(',')&&m.oppositePairs.length===3&&m.oppositePairs.every(([a,b])=>opposite(a)===b),'All opposite pairs and ordered answers match the independent cube vertices');
+   const variants=Array.from({length:16},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===16&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Sixteen original net stems preserve the model and answers');
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved net labels and wording reproduce exactly');
   }
   if(['linked-cuboid-face-areas','linked-cuboid-packing'].includes(id)){
    const m=M.linkedGeometry(t),answers=t.parts.map(p=>p.answer);
