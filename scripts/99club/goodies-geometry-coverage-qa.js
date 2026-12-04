@@ -59,6 +59,27 @@ for(const n of cubeCatalogue)for(let k=0;k<8;k++){
    assert((planes[i][0]===planes[j][0])===normals[i].every((v,k)=>v===-normals[j][k]),'Independent opposite-face relationship agrees');
  }
 }
+// Independent world-coordinate rotation oracle: x right, y towards the
+// observer, z up. Rotate signed face normals and recover their world labels.
+const worldNormals=[[0,0,1],[0,0,-1],[0,1,0],[0,-1,0],[1,0,0],[-1,0,0]];
+function cubeRotationOracle(labels,sequence){
+ const positions=worldNormals.map(n=>n.slice());
+ for(const k of sequence)for(let i=0;i<6;i++){
+   const [x,y,z]=positions[i];positions[i]=k===0?[x,z,-y]:k===1?[x,-z,y]:k===2?[z,y,-x]:[-z,y,x];
+ }
+ return worldNormals.map(n=>labels[positions.findIndex(v=>v.every((a,i)=>a===n[i]))]);
+}
+const rotationLabels=[1,2,3,4,5,6],rotationStates=new Map([[rotationLabels.join(','),[]]]),rotationQueue=[[]];
+for(let i=0;i<rotationQueue.length;i++)for(let k=0;k<4;k++){
+ const sequence=[...rotationQueue[i],k],oracle=cubeRotationOracle(rotationLabels,sequence),actual=M.cubeRoll(rotationLabels,sequence);
+ assert(actual.join(',')===oracle.join(','),'Quarter turns agree with signed world-vector rotation');
+ const key=oracle.join(',');if(!rotationStates.has(key)){rotationStates.set(key,sequence);rotationQueue.push(sequence)}
+}
+assert(rotationStates.size===24,'All and only 24 proper cube orientations are reachable');
+for(const sequence of rotationStates.values()){
+ const a=M.cubeRoll(rotationLabels,sequence);
+ for(const [i,j] of [[0,1],[2,3],[4,5]])assert(Math.ceil(a[i]/2)===Math.ceil(a[j]/2),'Opposite labels remain opposite after every proper rotation');
+}
 let seed=12345;
 const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const counts={generated:0,choice:0,multipart:0,construction:0,response:0};
@@ -118,6 +139,28 @@ for(const [id,label,mode,year] of M.FAMILIES){
    const variants=Array.from({length:8},(_,wording)=>M.linkedGeometry({...t,wording}));
    assert(new Set(variants.map(v=>v.prompt)).size===8&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'Eight distinct equivalent wordings: '+id);
    assert(t.prompt===m.prompt,'Saved wording reproducible');
+  }
+  if(['linked-cube-rotations','linked-cube-stack-views','linked-cube-stack-hidden'].includes(id)){
+   const m=M.linkedGeometry(t),actual=t.parts.map(p=>p.answer);
+   if(id==='linked-cube-rotations'){
+     const labels=t.faceLabels,expected=cubeRotationOracle(labels,t.turnSequence);
+     assert(labels.slice().sort().join(',')==='1,2,3,4,5,6'&&m.final.join(',')===expected.join(','),'Every roll preserves arbitrary face labels and matches the independent vector oracle');
+     assert(actual.join(',')===[expected[0],expected[2],expected[4]].join(','),'Ordered top/front/right answers match final world orientation');
+     assert(t.turnSequence.length===({easy:1,medium:2,hard:3}[level]),'Difficulty controls roll count');
+   }else{
+     const heights=t.stackHeights,cubes=new Set(),top=new Set(),front=new Set(),right=new Set();
+     for(let y=0;y<heights.length;y++)for(let x=0;x<heights[y].length;x++){
+       const h=heights[y][x];assert(Number.isInteger(h)&&h>=0,'Height plan contains nonnegative integer columns');
+       for(let z=0;z<h;z++){cubes.add([x,y,z].join(','));top.add([x,y].join(','));front.add([x,z].join(','));right.add([y,z].join(','))}
+     }
+     const expected=id==='linked-cube-stack-views'?[cubes.size,front.size,right.size]:[cubes.size,top.size,cubes.size-top.size];
+     assert(actual.join(',')===expected.join(','),'Count and projection areas match independent unit-cell projections');
+     assert(m.stack.voxels.length===cubes.size&&m.stack.voxels.every(v=>cubes.has(v.join(','))),'Model volume contains exactly the supported unit cubes');
+     assert(top.size<heights.length*heights[0].length&&cubes.size>top.size,'Every challenge includes an empty cell and a multilayer column');
+   }
+   const variants=Array.from({length:16},(_,wording)=>M.linkedGeometry({...t,wording}));
+   assert(new Set(variants.map(v=>v.prompt)).size===16&&variants.every(v=>JSON.stringify(v.parts)===JSON.stringify(m.parts)&&v.note===m.note),'All sixteen original spatial wordings preserve givens and answer parts');
+   assert(t.prompt===m.prompt&&t.note===m.note,'Saved spatial challenge reproduces its original wording and solution');
   }
   if(['linked-cube-net-opposites','linked-cube-net-choice'].includes(id)){
    const m=M.linkedGeometry(t),dual=id==='linked-cube-net-choice',folds=t.nets.map(cubeVertexOracle),good=folds.findIndex(Boolean);
